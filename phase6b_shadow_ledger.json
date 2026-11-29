@@ -27305,7 +27305,13 @@
       "grade": null,
       "grade_sha256": null,
       "key": "icehockey_nhl|05bd16c51ce4454e77900af56cd8997c|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "mybookieag",
+        "captured_at": "2026-11-27T14:17:28.436597+00:00",
+        "delta_from_frozen_reference": 0.0,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": -1.5
+      }
     },
     {
       "first_recorded_at": "2026-11-26T17:00:28.528652+00:00",
@@ -27353,7 +27359,13 @@
       "grade": null,
       "grade_sha256": null,
       "key": "icehockey_nhl|05bd16c51ce4454e77900af56cd8997c|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "lowvig",
+        "captured_at": "2026-11-27T14:17:28.436597+00:00",
+        "delta_from_frozen_reference": 0.0,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": 6.0
+      }
     },
     {
       "first_recorded_at": "2026-11-26T17:00:28.528652+00:00",
@@ -27401,7 +27413,13 @@
       "grade": null,
       "grade_sha256": null,
       "key": "basketball_nba|3c522e32c3035d7dc3e1734903b84654|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "bovada",
+        "captured_at": "2026-11-27T14:17:28.436597+00:00",
+        "delta_from_frozen_reference": 1.0,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": 4.5
+      }
     },
     {
       "first_recorded_at": "2026-11-26T17:00:28.528652+00:00",
@@ -27449,7 +27467,13 @@
       "grade": null,
       "grade_sha256": null,
       "key": "basketball_nba|3c522e32c3035d7dc3e1734903b84654|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "bovada",
+        "captured_at": "2026-11-27T14:17:28.436597+00:00",
+        "delta_from_frozen_reference": -2.0,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": 222.5
+      }
     },
     {
       "first_recorded_at": "2026-11-26T17:00:28.528652+00:00",
@@ -27497,7 +27521,13 @@
       "grade": null,
       "grade_sha256": null,
       "key": "icehockey_nhl|26c93a0fb3baf8842c064fe3aad7082d|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "mybookieag",
+        "captured_at": "2026-11-27T14:17:28.436597+00:00",
+        "delta_from_frozen_reference": 0.0,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": 1.5
+      }
     },
     {
       "first_recorded_at": "2026-11-26T17:00:28.528652+00:00",
@@ -27545,7 +27575,13 @@
       "grade": null,
       "grade_sha256": null,
       "key": "icehockey_nhl|26c93a0fb3baf8842c064fe3aad7082d|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "lowvig",
+        "captured_at": "2026-11-27T14:17:28.436597+00:00",
+        "delta_from_frozen_reference": 0.5,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": 6.5
+      }
     },
     {
       "first_recorded_at": "2026-11-27T23:56:37.045671+00:00",
@@ -27689,7 +27725,13 @@
       "grade": null,
       "grade_sha256": null,
       "key": "basketball_nba|5b64071f3e3bf67b0fdea8d1ac81d0ec|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "bovada",
+        "captured_at": "2026-11-27T14:17:28.436597+00:00",
+        "delta_from_frozen_reference": 1.0,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": -3.5
+      }
     },
     {
       "first_recorded_at": "2026-11-26T17:00:28.528652+00:00",
@@ -27737,7 +27779,13 @@
       "grade": null,
       "grade_sha256": null,
       "key": "basketball_nba|5b64071f3e3bf67b0fdea8d1ac81d0ec|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "bovada",
+        "captured_at": "2026-11-27T14:17:28.436597+00:00",
+        "delta_from_frozen_reference": -4.5,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": 230.0
+      }
     },
     {
       "first_recorded_at": "2026-11-27T23:56:37.045671+00:00",
@@ -27881,7 +27929,13 @@
       "grade": null,
       "grade_sha256": null,
       "key": "icehockey_nhl|3553bd967a739912ede178eb373433b8|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "mybookieag",
+        "captured_at": "2026-11-27T14:17:28.436597+00:00",
+        "delta_from_frozen_reference": 0.0,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": 1.5
+      }
     },
     {
       "first_recorded_at": "2026-11-26T17:00:28.528652+00:00",
@@ -27929,7 +27983,13 @@
       "grade": null,
       "grade_sha256": null,
       "key": "icehockey_nhl|3553bd967a739912ede178eb373433b8|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "lowvig",
+        "captured_at": "2026-11-27T14:17:28.436597+00:00",
+        "delta_from_frozen_reference": 0.0,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": 6.5
+      }
     },
     {
       "first_recorded_at": "2026-11-26T17:00:28.528652+00:00",
@@ -27977,7 +28037,13 @@
       "grade": null,
       "grade_sha256": null,
       "key": "icehockey_nhl|6be85c97118cc429ba24770044f011cd|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "mybookieag",
+        "captured_at": "2026-11-27T14:17:28.436597+00:00",
+        "delta_from_frozen_reference": 0.0,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": 1.5
+      }
     },
     {
       "first_recorded_at": "2026-11-26T17:00:28.528652+00:00",
@@ -28025,7 +28091,13 @@
       "grade": null,
       "grade_sha256": null,
       "key": "icehockey_nhl|6be85c97118cc429ba24770044f011cd|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "lowvig",
+        "captured_at": "2026-11-27T14:17:28.436597+00:00",
+        "delta_from_frozen_reference": 0.0,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": 6.5
+      }
     },
     {
       "first_recorded_at": "2026-11-26T17:00:28.528652+00:00",
@@ -28073,7 +28145,13 @@
       "grade": null,
       "grade_sha256": null,
       "key": "basketball_nba|c5dc35b4116988de2c1425df17456478|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "bovada",
+        "captured_at": "2026-11-27T14:17:28.436597+00:00",
+        "delta_from_frozen_reference": -1.0,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": 8.5
+      }
     },
     {
       "first_recorded_at": "2026-11-26T17:00:28.528652+00:00",
@@ -28121,7 +28199,13 @@
       "grade": null,
       "grade_sha256": null,
       "key": "basketball_nba|c5dc35b4116988de2c1425df17456478|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "bovada",
+        "captured_at": "2026-11-27T14:17:28.436597+00:00",
+        "delta_from_frozen_reference": 2.5,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": 223.0
+      }
     },
     {
       "first_recorded_at": "2026-11-27T23:56:37.045671+00:00",
@@ -28361,7 +28445,13 @@
       "grade": null,
       "grade_sha256": null,
       "key": "basketball_nba|13d9ca3bcb664829c603755d31401002|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "bovada",
+        "captured_at": "2026-11-27T14:17:28.436597+00:00",
+        "delta_from_frozen_reference": 0.0,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": 6.5
+      }
     },
     {
       "first_recorded_at": "2026-11-26T17:00:28.528652+00:00",
@@ -28409,7 +28499,13 @@
       "grade": null,
       "grade_sha256": null,
       "key": "basketball_nba|13d9ca3bcb664829c603755d31401002|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "bovada",
+        "captured_at": "2026-11-27T14:17:28.436597+00:00",
+        "delta_from_frozen_reference": 0.5,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": 226.0
+      }
     },
     {
       "first_recorded_at": "2026-11-26T17:00:28.528652+00:00",
@@ -28457,7 +28553,13 @@
       "grade": null,
       "grade_sha256": null,
       "key": "basketball_nba|428050645d1dc8b16d84287e21de55fa|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "bovada",
+        "captured_at": "2026-11-27T14:17:28.436597+00:00",
+        "delta_from_frozen_reference": -0.5,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": -10.0
+      }
     },
     {
       "first_recorded_at": "2026-11-26T17:00:28.528652+00:00",
@@ -28505,7 +28607,13 @@
       "grade": null,
       "grade_sha256": null,
       "key": "basketball_nba|428050645d1dc8b16d84287e21de55fa|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "bovada",
+        "captured_at": "2026-11-27T14:17:28.436597+00:00",
+        "delta_from_frozen_reference": 1.0,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": 229.5
+      }
     },
     {
       "first_recorded_at": "2026-11-27T23:56:37.045671+00:00",
@@ -29757,5 +29865,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-11-28T22:25:40.023739+00:00"
+  "updated_at": "2026-11-29T13:02:16.036382+00:00"
 }

@@ -18,7 +18,9 @@ PT = ZoneInfo("America/Los_Angeles")
 
 class LatePublishingRecoveryTests(unittest.TestCase):
     def gate(self, hour, minute=0, manual=False, mode="cached", existing=0,
-             previous=None, processed=False, failure=False, month=11):
+             previous=None, processed=False, failure=False, month=11,
+             attempt="1", ref="refs/heads/main", prior_steps=None, details=False,
+             incomplete=False):
         workflow = (ROOT / ".github/workflows/daily-top5.yml").read_text()
         gate = workflow.split("id: gate", 1)[1].split("python - <<'PY'\n", 1)[1].split("\n          PY", 1)[0]
         gate = textwrap.dedent(gate)
@@ -36,22 +38,25 @@ class LatePublishingRecoveryTests(unittest.TestCase):
                 from urllib.error import URLError
                 raise URLError("fixture failure")
             if "/jobs?" in req.full_url:
-                payload = {"jobs": [{"steps": [{"name": "Generate predictions",
-                            "conclusion": "success" if processed else "skipped"}]}]}
+                payload = {"jobs": [{"steps": prior_steps if prior_steps is not None else
+                            [{"name": "Generate predictions", "conclusion": "success" if processed else "skipped"}]}]}
             else:
                 payload = {"workflow_runs": previous or []}
+                if incomplete:
+                    payload["total_count"] = len(previous or []) + 1
             return io.BytesIO(json.dumps(payload).encode())
         with tempfile.TemporaryDirectory() as temp:
             out = Path(temp) / "output"
             env = {"EVENT_NAME": "workflow_dispatch" if manual else "schedule",
                    "RUN_MODE": mode, "DATABASE_URL": "mock", "GH_TOKEN": "mock",
                    "GH_REPOSITORY": "test/repo", "GH_WORKFLOW": "daily-top5.yml",
-                   "GH_RUN_ID": "10", "GH_RUN_NUMBER": "10", "GITHUB_OUTPUT": str(out)}
+                   "GH_RUN_ID": "10", "GH_RUN_NUMBER": "10", "GH_RUN_ATTEMPT": attempt,
+                   "GH_REF": ref, "GITHUB_OUTPUT": str(out)}
             with patch.dict(os.environ, env, clear=True), patch.dict(sys.modules, {"psycopg": psycopg}), \
                  patch("datetime.datetime", Clock), patch("urllib.request.urlopen", side_effect=urlopen) as api:
                 exec(compile(gate, "daily-top5.yml gate", "exec"), {})
                 values = dict(line.split("=", 1) for line in out.read_text().splitlines())
-                return values, psycopg.connect.call_count, api.call_count
+                return (values if details else {k: values[k] for k in ("run","collect")}), psycopg.connect.call_count, api.call_count
 
     def test_scheduled_window_boundaries_and_dst(self):
         for month in (7, 11):
@@ -82,6 +87,45 @@ class LatePublishingRecoveryTests(unittest.TestCase):
         self.assertEqual(self.gate(13,manual=True)[0], {"run":"true","collect":"false"})
         self.assertEqual(self.gate(13,manual=True,existing=5)[0], {"run":"false","collect":"false"})
         self.assertEqual(self.gate(13,manual=True,mode="full")[0], {"run":"true","collect":"true"})
+
+    def test_external_morning_same_window_and_limits(self):
+        for month in (7,11):
+            self.assertEqual(self.gate(6,manual=True,mode="morning",month=month,details=True)[0],
+                             {"run":"true","collect":"true","morning":"true","settle":"true"})
+        for h,m in ((5,59),(12,0),(17,0)):
+            self.assertEqual(self.gate(h,m,manual=True,mode="morning",details=True),
+                             ({"run":"false","collect":"false","morning":"false","settle":"false"},0,0))
+        for manual in (True,False):
+            for kw in ({"attempt":"2"},{"ref":"refs/heads/test"}):
+                self.assertEqual(self.gate(6,manual=manual,mode="morning",details=True,**kw),
+                                 ({"run":"false","collect":"false","morning":"false","settle":"false"},0,0))
+
+    def test_cross_trigger_duplicate_even_later_run_number_and_empty_card(self):
+        prior = [dict(self.prior()[0],id=11,run_number=11,event="workflow_dispatch")]
+        for manual in (True,False):
+            values,db,api = self.gate(6,manual=manual,mode="morning",
+                                      previous=prior,processed=True,details=True)
+            self.assertEqual(values, {"run":"false","collect":"false","morning":"false","settle":"false"})
+            self.assertEqual((db,api),(0,2))
+
+    def test_failed_paid_attempt_blocks_second_automatic_collection(self):
+        prior = [dict(self.prior()[0],conclusion="failure",event="schedule")]
+        steps = [{"name":"Archive historical game, player and market data","conclusion":"failure"},
+                 {"name":"Generate predictions","conclusion":"skipped"}]
+        self.assertEqual(self.gate(7,manual=True,mode="morning",previous=prior,prior_steps=steps,details=True),
+                         ({"run":"false","collect":"false","morning":"false","settle":"false"},0,2))
+
+    def test_external_metadata_failure_and_incomplete_listing(self):
+        for kw in ({"failure":True},{"incomplete":True}):
+            self.assertEqual(self.gate(6,manual=True,mode="morning",details=True,**kw),
+                             ({"run":"false","collect":"false","morning":"false","settle":"false"},0,1))
+
+    def test_external_existing_card_and_native_delayed_settlement(self):
+        self.assertEqual(self.gate(6,manual=True,mode="morning",existing=5,details=True)[0],
+                         {"run":"false","collect":"false","morning":"false","settle":"false"})
+        self.assertEqual(self.gate(13,details=True),
+                         ({"run":"false","collect":"false","morning":"false","settle":"true"},0,0))
+        self.assertEqual(self.gate(13,manual=True,mode="cached",details=True)[0]["morning"],"false")
 
     def test_publication_filter_rejects_elapsed_and_near_start(self):
         source = (ROOT / "sports_betting_cloud/daily_top5.py").read_text()

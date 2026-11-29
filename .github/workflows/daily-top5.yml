@@ -5,13 +5,14 @@ on:
   workflow_dispatch:
     inputs:
       run_mode:
-        description: 'Manual recovery: cached skips historical collection and Odds API calls'
+        description: 'cached: manual without paid collection; full: manual collection; morning: guarded 6 AM external trigger'
         required: true
         type: choice
         default: cached
         options:
           - cached
           - full
+          - morning
   schedule:
     # 06:00 PDT / 06:00 PST; gate below handles DST and late starts.
     - cron: '0 13 * * *'
@@ -52,11 +53,13 @@ jobs:
           GH_WORKFLOW: daily-top5.yml
           GH_RUN_ID: ${{ github.run_id }}
           GH_RUN_NUMBER: ${{ github.run_number }}
+          GH_RUN_ATTEMPT: ${{ github.run_attempt }}
+          GH_REF: ${{ github.ref }}
         shell: bash
         run: |
           python - <<'PY'
           import os
-          from datetime import datetime
+          from datetime import datetime, timedelta
           from zoneinfo import ZoneInfo
           import psycopg
           import json
@@ -65,62 +68,79 @@ jobs:
 
           now = datetime.now(ZoneInfo('America/Los_Angeles'))
           today = now.date()
-          manual = os.environ.get('EVENT_NAME') == 'workflow_dispatch'
-          # Admit delayed scheduled starts from 06:00 up to (not including) noon PT.
-          # No extra cron entries; all existing duplicate and credit gates still apply.
+          event = os.environ.get('EVENT_NAME')
+          mode = os.environ.get('RUN_MODE') or 'cached'
+          native = event == 'schedule'
+          external = event == 'workflow_dispatch' and mode == 'morning'
+          automatic = native or external
+          manual = event == 'workflow_dispatch' and mode in ('cached', 'full')
+          first_attempt = os.environ.get('GH_RUN_ATTEMPT') == '1'
+          main_ref = os.environ.get('GH_REF') == 'refs/heads/main'
           in_window = 6 <= now.hour < 12
-          eligible = manual or in_window
+          eligible = manual or (automatic and first_attempt and main_ref and in_window)
           should_run = eligible
-          reason = 'manual trigger' if manual else ('Pacific morning/recovery window' if in_window else 'outside Pacific morning/recovery window')
+          duplicate = False
+          reason = 'manual trigger' if manual else ('Pacific morning/recovery window' if eligible else 'outside morning window, non-main ref, or automatic rerun')
 
-          # Prevent duplicate scheduled processing even if the earlier attempt
-          # published no picks. Inspect GitHub run metadata, not Supabase.
-          if eligible and not manual:
+          # Both automatic sources share the existing workflow concurrency group.
+          # Inspect ALL dispatch and schedule runs, irrespective of run number
+          # or final success. Never repeat an attempted collection/prediction/
+          # publication after a failure or an intentionally empty card.
+          # No extra database queries are needed for cross-trigger deduplication.
+          if eligible and automatic:
+              since = (today - timedelta(days=1)).isoformat()
               url = (f"https://api.github.com/repos/{os.environ['GH_REPOSITORY']}"
-                     f"/actions/workflows/{os.environ['GH_WORKFLOW']}/runs?event=schedule&per_page=50")
+                     f"/actions/workflows/{os.environ['GH_WORKFLOW']}/runs?branch=main&created=%3E%3D{since}&per_page=100")
               try:
                   req = Request(url, headers={
                       'Authorization': f"Bearer {os.environ['GH_TOKEN']}",
                       'Accept': 'application/vnd.github+json',
                       'User-Agent': 'sports-edge-daily-gate'})
                   with urlopen(req, timeout=15) as response:
-                      runs = json.load(response).get('workflow_runs', [])
+                      payload = json.load(response)
+                  runs = payload['workflow_runs']
+                  if not isinstance(runs, list) or len(runs) >= 100 or payload.get('total_count', len(runs)) > len(runs):
+                      raise ValueError('Incomplete workflow run listing')
                   prior = []
                   for run in runs:
-                      if int(run.get('run_number') or 0) >= int(os.environ['GH_RUN_NUMBER']):
+                      if str(run['id']) == os.environ['GH_RUN_ID']:
                           continue
-                      if run.get('status') != 'completed' or run.get('conclusion') != 'success':
+                      if run['status'] != 'completed':
                           continue
-                      created = datetime.fromisoformat(run['created_at'].replace('Z', '+00:00'))
-                      if created.astimezone(ZoneInfo('America/Los_Angeles')).date() != today:
+                      times = [run[k] for k in ('created_at', 'run_started_at', 'updated_at') if run.get(k)]
+                      if not times:
+                          raise ValueError('Missing run timestamps')
+                      if not any(datetime.fromisoformat(value.replace('Z', '+00:00')).astimezone(
+                              ZoneInfo('America/Los_Angeles')).date() == today for value in times):
                           continue
-                      # A green workflow may have skipped every pipeline step.
-                      # Verify that prediction generation actually executed before
-                      # treating an earlier run as a completed daily attempt.
                       jobs_url = (f"https://api.github.com/repos/{os.environ['GH_REPOSITORY']}"
-                                  f"/actions/runs/{run['id']}/jobs?per_page=100")
+                                  f"/actions/runs/{run['id']}/jobs?filter=all&per_page=100")
                       jobs_req = Request(jobs_url, headers={
                           'Authorization': f"Bearer {os.environ['GH_TOKEN']}",
                           'Accept': 'application/vnd.github+json',
                           'User-Agent': 'sports-edge-daily-gate'})
                       with urlopen(jobs_req, timeout=15) as jobs_response:
-                          jobs = json.load(jobs_response).get('jobs', [])
-                      processed = any(
-                          step.get('name') == 'Generate predictions'
-                          and step.get('conclusion') == 'success'
-                          for job in jobs for step in job.get('steps', [])
+                          job_payload = json.load(jobs_response)
+                      jobs = job_payload['jobs']
+                      if not isinstance(jobs, list) or len(jobs) >= 100 or job_payload.get('total_count', len(jobs)) > len(jobs):
+                          raise ValueError('Incomplete workflow job listing')
+                      attempted = any(
+                          step.get('name') in ('Archive historical game, player and market data',
+                                               'Generate predictions', 'Publish Top 5 once')
+                          and step.get('conclusion') not in (None, 'skipped')
+                          for job in jobs for step in job['steps']
                       )
-                      if processed:
+                      if attempted:
                           prior.append(run['id'])
                       else:
-                          print(f"Ignoring successful but non-processing scheduled run {run['id']}")
+                          print(f"Ignoring non-processing run {run['id']}")
                   if prior:
                       should_run = False
-                      reason = f'Previous successful scheduled run(s) today: {prior}; skip duplicate'
-              except (URLError, TimeoutError, ValueError, KeyError, OSError) as exc:
-                  # Fail closed to protect egress/credits; manual dispatch remains available.
+                      duplicate = True
+                      reason = f'Previous pipeline attempt(s) today: {prior}; skip duplicate'
+              except (URLError, TimeoutError, ValueError, KeyError, TypeError, OSError) as exc:
                   should_run = False
-                  reason = f'Cannot verify prior runs ({exc}); skip scheduled attempt safely'
+                  reason = f'Cannot verify prior runs ({exc}); skip automatic attempt safely'
 
           if should_run:
               with psycopg.connect(os.environ['DATABASE_URL'], connect_timeout=15) as conn:
@@ -137,16 +157,21 @@ jobs:
 
           with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as f:
               f.write(f"run={'true' if should_run else 'false'}\n")
-              f.write(f"collect={'true' if should_run and (not manual or os.environ.get('RUN_MODE') == 'full') else 'false'}\n")
+              f.write(f"collect={'true' if should_run and (automatic or mode == 'full') else 'false'}\n")
+              f.write(f"morning={'true' if should_run and automatic and first_attempt and main_ref else 'false'}\n")
+              # Preserve native settlement outside the publication window, but
+              # avoid another database pass after a confirmed pipeline attempt.
+              settle = manual or should_run or (native and first_attempt and main_ref and not duplicate)
+              f.write(f"settle={'true' if settle else 'false'}\n")
           print(f'Pacific timestamp: {now.isoformat()}')
           print(f'Trigger: {os.environ.get("EVENT_NAME")}')
           print(f'Run publishing pipeline: {should_run}; reason: {reason}')
           PY
 
-      # Settlement is independent of whether today's card needs publishing.
-      # This runs on scheduled and manual (including cached) invocations,
-      # even when the gate suppresses duplicate publishing.
+      # Native delayed settlement remains available; redundant automatic
+      # publishing attempts do not make an extra settlement database pass.
       - name: Settle unresolved picks from previous days (ESPN only)
+        if: steps.gate.outputs.settle == 'true'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python sports_betting_cloud/settle_picks.py
@@ -182,7 +207,8 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           REQUIRE_SIX_AM: '0'
-          # Only the existing scheduled publisher, on its first attempt, may use
-          # PropLine. Manual reruns and the legacy workflow never receive the key.
-          PROPLINE_API_KEY: ${{ github.event_name == 'schedule' && github.run_attempt == '1' && secrets.PROPLINE_API_KEY || '' }}
+          # Only an approved first-attempt morning trigger receives this key.
+          # Ordinary manual recovery, duplicate runs and the legacy workflow do not.
+          SPORTS_EDGE_MORNING_TRIGGER: ${{ steps.gate.outputs.morning == 'true' && '1' || '0' }}
+          PROPLINE_API_KEY: ${{ steps.gate.outputs.morning == 'true' && secrets.PROPLINE_API_KEY || '' }}
         run: python sports_betting_cloud/daily_top5.py

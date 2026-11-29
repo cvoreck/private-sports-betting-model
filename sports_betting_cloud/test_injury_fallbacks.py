@@ -74,6 +74,17 @@ class InjuryFallbackTests(unittest.TestCase):
             self.assertEqual(f.fetch_college("College Football"), ())
             opener.assert_not_called()
 
+    def test_external_morning_only_first_attempt(self):
+        for attempt in ("1","2"):
+            f.fetch_college.cache_clear()
+            with patch.dict(os.environ, {"PROPLINE_API_KEY":"test","GITHUB_EVENT_NAME":"workflow_dispatch",
+                                        "GITHUB_RUN_ATTEMPT":attempt,"SPORTS_EDGE_MORNING_TRIGGER":"1"}, clear=True), patch.object(f.urllib.request,"build_opener") as opener:
+                response = opener.return_value.open.return_value.__enter__.return_value
+                response.headers = {"X-Daily-Limit":"1000","X-Daily-Used":"1","X-Daily-Remaining":"999"}
+                response.read.return_value = json.dumps({"players":[row()]}).encode()
+                self.assertEqual(len(f.fetch_college("College Football")), 1 if attempt=="1" else 0)
+                self.assertEqual(opener.return_value.open.call_count, 1 if attempt=="1" else 0)
+
     def test_one_attempt_and_quota_headers(self):
         with patch.dict(os.environ, {"PROPLINE_API_KEY": "test", "GITHUB_EVENT_NAME": "schedule",
                                     "GITHUB_RUN_ATTEMPT": "1"}, clear=True), patch.object(f.urllib.request, "build_opener") as opener:

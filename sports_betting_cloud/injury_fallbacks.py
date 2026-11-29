@@ -45,8 +45,9 @@ def parse_timestamp(value):
 def fetch_college(sport):
     """At most one attempt per supported sport, two total per process. Never retry.
 
-    The primary workflow grants credentials only to first-attempt scheduled
-    publishing runs; its pre-existing daily gate suppresses duplicate publishing.
+    The primary workflow grants credentials only to first-attempt morning
+    publishing runs (native schedule or guarded independent dispatch).
+    Its daily gate suppresses duplicate publishing.
     PropLine enforces its account-wide cap. Quota headers are available after
     the request, so this cannot pre-check other clients' usage.
     """
@@ -54,7 +55,10 @@ def fetch_college(sport):
     if _propline_blocked or sport not in PROPLINE_URLS:
         return ()
     key = os.environ.get("PROPLINE_API_KEY", "").strip()
-    if not key or os.environ.get("GITHUB_EVENT_NAME") != "schedule" or os.environ.get("GITHUB_RUN_ATTEMPT") != "1":
+    event = os.environ.get("GITHUB_EVENT_NAME")
+    morning = event == "schedule" or (
+        event == "workflow_dispatch" and os.environ.get("SPORTS_EDGE_MORNING_TRIGGER") == "1")
+    if not key or not morning or os.environ.get("GITHUB_RUN_ATTEMPT") != "1":
         return ()
     try:
         req = urllib.request.Request(PROPLINE_URLS[sport], headers={

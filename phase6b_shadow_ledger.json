@@ -26438,8 +26438,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "f1a23f4a9e222d99d73099a7e41c591b0c7b12b1716d351c9b35d795003b49b3",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 2.4931,
+          "baseline": 2.5174,
+          "market": 2.5,
+          "trained": 2.3612
+        },
+        "actual_value": 4.0,
+        "away_score": 3,
+        "canonical_played_at": "2026-11-27T18:00:00+00:00",
+        "final_event_id": "401892795",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 1,
+        "side_results": {
+          "over": "L",
+          "under": "W"
+        }
+      },
+      "grade_sha256": "d2f02cbc12a055e13b68dd2eb6e3c027e22fcb939c5f1ed7076c4d1717f717b1",
       "key": "icehockey_nhl|27cb678af08c1929cf19d9350d9f511e|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "lowvig",
@@ -26492,8 +26509,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "b1ad02374d9cf393dd8c4c11dd798f85329fecf0b0393e6460dee21196e7efaf",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 1.9953,
+          "baseline": 2.2048,
+          "market": 2.0,
+          "trained": 1.9054
+        },
+        "actual_value": 8.0,
+        "away_score": 3,
+        "canonical_played_at": "2026-11-27T18:00:00+00:00",
+        "final_event_id": "401892796",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 5,
+        "side_results": {
+          "over": "W",
+          "under": "L"
+        }
+      },
+      "grade_sha256": "46928a8f0510b320d8af9730d46972f472cf2ec1da1b979ec52ed930f6f528ef",
       "key": "icehockey_nhl|978dfc077c2cba5159882a1f65088b8d|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "lowvig",
@@ -26546,8 +26580,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "7ebb29f7588b598b30fac17854559e59528b90509a7818a9094341328e618071",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 4.5059,
+          "baseline": 4.5303,
+          "market": 4.5,
+          "trained": 4.6175
+        },
+        "actual_value": 11.0,
+        "away_score": 6,
+        "canonical_played_at": "2026-11-27T18:00:00+00:00",
+        "final_event_id": "401892797",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 5,
+        "side_results": {
+          "over": "W",
+          "under": "L"
+        }
+      },
+      "grade_sha256": "3206dc27e06c31b8353c0036a757cba6027cfef0d27aa626222227ddca904e82",
       "key": "icehockey_nhl|b5234ea5788fb4f5393efc6c33c8e5e7|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "lowvig",
@@ -26600,8 +26651,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "271be3a4e86c3e46551cbaaabf686e89ee09b7322a2aaa392457aa3ab77edf90",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 2.4584,
+          "baseline": 1.7029,
+          "market": 2.5,
+          "trained": 1.6679
+        },
+        "actual_value": 8.0,
+        "away_score": 3,
+        "canonical_played_at": "2026-11-27T19:00:00+00:00",
+        "final_event_id": "401892798",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 5,
+        "side_results": {
+          "over": "W",
+          "under": "L"
+        }
+      },
+      "grade_sha256": "74e3381fd6322cfc5c6f2836c8cfb153149a255a159012e7dbcbf83b07e04c7c",
       "key": "icehockey_nhl|f23fc3f7fb3bfb06c2bee42fcfe8f050|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "lowvig",
@@ -26654,8 +26722,25 @@
         "training_latest_eligible_start": "2026-11-23T14:16:44.381328+00:00"
       },
       "forecast_sha256": "38f715ac5e87816c6a377dc73d7dc5edaf89066b7c32cb7acc298b50ca4bfc38",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 24.6015,
+          "baseline": 22.966,
+          "market": 25.0,
+          "trained": 21.0152
+        },
+        "actual_value": 22.0,
+        "away_score": 5,
+        "canonical_played_at": "2026-11-27T20:00:00+00:00",
+        "final_event_id": "401873083",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 27,
+        "side_results": {
+          "away": "L",
+          "home": "W"
+        }
+      },
+      "grade_sha256": "5578fbbde3d4eadd8fe14fc35904434e631e1c1c7a93423de7ff99b41071cdaa",
       "key": "americanfootball_nfl|44a3bcf5bd002583ddef2207a92dd977|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "draftkings",
@@ -26708,8 +26793,25 @@
         "training_latest_eligible_start": "2026-11-23T14:16:44.381328+00:00"
       },
       "forecast_sha256": "eb99e0825e05f40934a9c19144bdfc06ac85e72dd234656c085f188d200d2c42",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 6.6908,
+          "baseline": 10.4767,
+          "market": 6.5,
+          "trained": 10.3161
+        },
+        "actual_value": 32.0,
+        "away_score": 5,
+        "canonical_played_at": "2026-11-27T20:00:00+00:00",
+        "final_event_id": "401873083",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 27,
+        "side_results": {
+          "over": "L",
+          "under": "W"
+        }
+      },
+      "grade_sha256": "6cdc3967038c8acad7844233de039eb56f49490ed311b8ba1f6c3c37257d5942",
       "key": "americanfootball_nfl|44a3bcf5bd002583ddef2207a92dd977|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "draftkings",
@@ -26762,8 +26864,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "7ac598ad2e49206f40224d3b7ab51432021c7a0526f2ef76d7b19bd6875ec2d8",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 0.5086,
+          "baseline": 0.5593,
+          "market": 0.5,
+          "trained": 0.6723
+        },
+        "actual_value": 7.0,
+        "away_score": 2,
+        "canonical_played_at": "2026-11-27T20:00:00+00:00",
+        "final_event_id": "401892800",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 5,
+        "side_results": {
+          "over": "W",
+          "under": "L"
+        }
+      },
+      "grade_sha256": "ce20dc14c6d21aaf4e934b67590dfef5810922d5b75683b1bc2152641a3b64c4",
       "key": "icehockey_nhl|a76ba8f9808ac21b09342afdd5df0b32|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "lowvig",
@@ -26816,8 +26935,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "187ef59058a3a6d47644483e3747cfe8671c5d0c113e01c4e12273335c77bdd1",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 1.9762,
+          "baseline": 1.0697,
+          "market": 2.0,
+          "trained": 1.5246
+        },
+        "actual_value": 8.0,
+        "away_score": 6,
+        "canonical_played_at": "2026-11-27T20:00:00+00:00",
+        "final_event_id": "401892799",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 2,
+        "side_results": {
+          "over": "W",
+          "under": "L"
+        }
+      },
+      "grade_sha256": "aed2946f86c9c5c963be9e50c49069a2588d2d2cc77bd6438598ed65e2e69e05",
       "key": "icehockey_nhl|e455a88aa787a29717a862a536046895|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "lowvig",
@@ -26870,8 +27006,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "adda1216335eac71a73a2f394c66debd87f86935fdb74f3b5e7d258b70a96dd4",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 4.0092,
+          "baseline": 3.8167,
+          "market": 4.0,
+          "trained": 4.184
+        },
+        "actual_value": 2.0,
+        "away_score": 2,
+        "canonical_played_at": "2026-11-27T20:00:00+00:00",
+        "final_event_id": "401892802",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 0,
+        "side_results": {
+          "over": "L",
+          "under": "W"
+        }
+      },
+      "grade_sha256": "7d40f3c27c6041d65f297b29eff57083a7ab0071c9fba8858e2ed2c4cf76b560",
       "key": "icehockey_nhl|f4f067c12199285d9589564210a2a7d5|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "lowvig",
@@ -26924,8 +27077,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "50670e4c68f5f155f86543da04658386b7caff9add63454b99eb4d3e612cb77a",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 1.4972,
+          "baseline": 1.6515,
+          "market": 1.5,
+          "trained": 1.4447
+        },
+        "actual_value": 5.0,
+        "away_score": 3,
+        "canonical_played_at": "2026-11-27T20:00:00+00:00",
+        "final_event_id": "401892801",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 2,
+        "side_results": {
+          "over": "L",
+          "under": "W"
+        }
+      },
+      "grade_sha256": "eac4445ced5ee3d37f385040c4dddfc2565291f16ab1897123860378d48850c1",
       "key": "icehockey_nhl|f59fbb4eb34e72efeecfce2b7adc2198|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "lowvig",
@@ -26978,8 +27148,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "ef2d693138b8536f5e9af5be5e7a370f5bbd6e02fc4ad826ef311263d6f78eb9",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 0.5881,
+          "baseline": 2.1575,
+          "market": 0.5,
+          "trained": 2.263
+        },
+        "actual_value": -2.0,
+        "away_score": 5,
+        "canonical_played_at": "2026-11-27T21:00:00+00:00",
+        "final_event_id": "401892804",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 3,
+        "side_results": {
+          "away": "W",
+          "home": "L"
+        }
+      },
+      "grade_sha256": "e7583a081de6f3f6fb51dae24b884654a666876ba6cf1fc34bd764b787972a01",
       "key": "icehockey_nhl|634c54722c6860c9773604c369f6e062|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "mybookieag",
@@ -27032,8 +27219,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "ce88def651e90e3878bc5a8e0af992e6786068ff3ecc69a9c7c664500a2ba59c",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 1.501,
+          "baseline": 0.8958,
+          "market": 1.5,
+          "trained": 1.5208
+        },
+        "actual_value": 8.0,
+        "away_score": 5,
+        "canonical_played_at": "2026-11-27T21:00:00+00:00",
+        "final_event_id": "401892804",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 3,
+        "side_results": {
+          "over": "W",
+          "under": "L"
+        }
+      },
+      "grade_sha256": "70cb8d2b6be73beaf502b2a283c8438ccd1a8b93c259977d9adc9d7223f4e1bc",
       "key": "icehockey_nhl|634c54722c6860c9773604c369f6e062|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "lowvig",
@@ -27086,8 +27290,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "a2d515b12e97914da9a1da388715600dc0294b4f00d104b48dd4994a84be8949",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 4.4525,
+          "baseline": 4.0141,
+          "market": 4.5,
+          "trained": 3.5498
+        },
+        "actual_value": 3.0,
+        "away_score": 1,
+        "canonical_played_at": "2026-11-27T21:00:00+00:00",
+        "final_event_id": "401892805",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 4,
+        "side_results": {
+          "away": "L",
+          "home": "W"
+        }
+      },
+      "grade_sha256": "f64480020ab79f4423261083819448ff128a5502f7e0af7a20f2f9f236c2041e",
       "key": "icehockey_nhl|80ad2e83d5b53a2f48a70cfdecd3dc5c|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "mybookieag",
@@ -27140,8 +27361,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "741b0ba53d224aeee1d9d752f1c6270437ae33fbf601d2eec1caaf7a32874823",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 1.4794,
+          "baseline": 0.7864,
+          "market": 1.5,
+          "trained": 1.0886
+        },
+        "actual_value": 5.0,
+        "away_score": 1,
+        "canonical_played_at": "2026-11-27T21:00:00+00:00",
+        "final_event_id": "401892805",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 4,
+        "side_results": {
+          "over": "L",
+          "under": "W"
+        }
+      },
+      "grade_sha256": "aee5c9123a45a31ac0314ca58d088dd9d27cd8333eaead757e6d0b772679d178",
       "key": "icehockey_nhl|80ad2e83d5b53a2f48a70cfdecd3dc5c|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "lowvig",
@@ -27194,8 +27432,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "3526eecb6eadc5eb8fc5c0325eca639b10dc0f0021ae0d5bd7e0a23631c2a111",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 2.4402,
+          "baseline": 0.9999,
+          "market": 2.5,
+          "trained": 1.3037
+        },
+        "actual_value": -1.0,
+        "away_score": 4,
+        "canonical_played_at": "2026-11-27T21:00:00+00:00",
+        "final_event_id": "401892803",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 3,
+        "side_results": {
+          "away": "W",
+          "home": "L"
+        }
+      },
+      "grade_sha256": "4c1d230e31e82aeaaa9c26dfa36f127063239ffda64b726a63ca058cc61f6a59",
       "key": "icehockey_nhl|d86dc755fe06568141403800fce290fb|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "mybookieag",
@@ -27248,8 +27503,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "80852cc0a045d2810980df0df5293fcc65400b26819fd65cdc54f71e7319d988",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 0.5161,
+          "baseline": 1.0884,
+          "market": 0.5,
+          "trained": 0.8213
+        },
+        "actual_value": 7.0,
+        "away_score": 4,
+        "canonical_played_at": "2026-11-27T21:00:00+00:00",
+        "final_event_id": "401892803",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 3,
+        "side_results": {
+          "over": "W",
+          "under": "L"
+        }
+      },
+      "grade_sha256": "0f58dc6ee32fa6f8436252367a2e0fd14bf8ed587892944883293e88c7c5ec65",
       "key": "icehockey_nhl|d86dc755fe06568141403800fce290fb|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "lowvig",
@@ -27302,8 +27574,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "b7ddc10ac3cc9d2685650716b5d88ca83402293ed33498d5e6e8f1ec9446666a",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 2.4561,
+          "baseline": 2.1179,
+          "market": 2.5,
+          "trained": 1.6215
+        },
+        "actual_value": 1.0,
+        "away_score": 1,
+        "canonical_played_at": "2026-11-27T22:30:00+00:00",
+        "final_event_id": "401892806",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 2,
+        "side_results": {
+          "away": "L",
+          "home": "W"
+        }
+      },
+      "grade_sha256": "b64260bf3a98d60fc71031170a330a83c66fc8df9472942d22cb173ae83446a1",
       "key": "icehockey_nhl|05bd16c51ce4454e77900af56cd8997c|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "mybookieag",
@@ -27356,8 +27645,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "d3f77eab290f1e6dff079aa31fe076aaa3ab9a5e21084134b06ca3413266d287",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 3.0152,
+          "baseline": 3.3282,
+          "market": 3.0,
+          "trained": 3.3048
+        },
+        "actual_value": 3.0,
+        "away_score": 1,
+        "canonical_played_at": "2026-11-27T22:30:00+00:00",
+        "final_event_id": "401892806",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 2,
+        "side_results": {
+          "over": "L",
+          "under": "W"
+        }
+      },
+      "grade_sha256": "ca138b4c520717acc68b8350049224ceb7ad3457b8c3a504a5ff90dab59efbe3",
       "key": "icehockey_nhl|05bd16c51ce4454e77900af56cd8997c|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "lowvig",
@@ -27410,8 +27716,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "52a0ebdae1c61e7a0089d51da7a90131d5fcad7afacdad6d32b38c703ca05e76",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 7.1374,
+          "baseline": 8.3154,
+          "market": 6.5,
+          "trained": 12.874
+        },
+        "actual_value": -3.0,
+        "away_score": 108,
+        "canonical_played_at": "2026-11-28T00:00:00+00:00",
+        "final_event_id": "401909326",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 105,
+        "side_results": {
+          "away": "W",
+          "home": "L"
+        }
+      },
+      "grade_sha256": "79f573c599495c2cf2753f8cf78e6531e7a70e7752ea46bb863b5fe5fec78555",
       "key": "basketball_nba|3c522e32c3035d7dc3e1734903b84654|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "bovada",
@@ -27464,8 +27787,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "a10e8fa77b5bfc3fd277963c563886c57c1042ad26e3ea9c949c2bb1465a91d1",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 11.5447,
+          "baseline": 13.5802,
+          "market": 11.5,
+          "trained": 12.3938
+        },
+        "actual_value": 213.0,
+        "away_score": 108,
+        "canonical_played_at": "2026-11-28T00:00:00+00:00",
+        "final_event_id": "401909326",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 105,
+        "side_results": {
+          "over": "L",
+          "under": "W"
+        }
+      },
+      "grade_sha256": "4e54c2f26461ef8e70f82c994b0ee2540f13872825254ef1e84b5f0f19b16f63",
       "key": "basketball_nba|3c522e32c3035d7dc3e1734903b84654|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "bovada",
@@ -27518,8 +27858,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "9a60f04d5c3d20c1c67010e2ad7dbc9118ef01f601fb49402429d28583b403cb",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 3.4287,
+          "baseline": 1.7791,
+          "market": 3.5,
+          "trained": 2.0747
+        },
+        "actual_value": -2.0,
+        "away_score": 3,
+        "canonical_played_at": "2026-11-28T00:30:00+00:00",
+        "final_event_id": "401892807",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 1,
+        "side_results": {
+          "away": "W",
+          "home": "L"
+        }
+      },
+      "grade_sha256": "b5ecba7f80a27c3e5684d8a5043bf419bb63982b7f29d2543e40dab0772aada7",
       "key": "icehockey_nhl|26c93a0fb3baf8842c064fe3aad7082d|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "mybookieag",
@@ -27572,8 +27929,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "258333bde074c964759ce9a60f5143c46c7068e322f030f4338e27f86ab730e9",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 2.0229,
+          "baseline": 2.7308,
+          "market": 2.0,
+          "trained": 2.457
+        },
+        "actual_value": 4.0,
+        "away_score": 3,
+        "canonical_played_at": "2026-11-28T00:30:00+00:00",
+        "final_event_id": "401892807",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 1,
+        "side_results": {
+          "over": "L",
+          "under": "W"
+        }
+      },
+      "grade_sha256": "c7f9ea3d4f11d878bd7f5a56170fe1a9f6f79966a189a55c63943e7769042b7e",
       "key": "icehockey_nhl|26c93a0fb3baf8842c064fe3aad7082d|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "lowvig",
@@ -27626,8 +28000,25 @@
         "training_latest_eligible_start": "2026-11-26T14:17:28.436597+00:00"
       },
       "forecast_sha256": "6eb7b9b4bc505358e2ccd3998107a16f68f7cb5d456c893f87d48b37ce847b21",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 4.8796,
+          "baseline": 3.2422,
+          "market": 5.5,
+          "trained": 0.704
+        },
+        "actual_value": 15.0,
+        "away_score": 98,
+        "canonical_played_at": "2026-11-28T00:30:00+00:00",
+        "final_event_id": "401909327",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 113,
+        "side_results": {
+          "away": "L",
+          "home": "W"
+        }
+      },
+      "grade_sha256": "fbee7364c7988042ac9c1570a7568a6eb7c0623e92d89c6f64cd33c77633a7b7",
       "key": "basketball_nba|326e8215b0369df0d4d65e5c0afe9ff5|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": null
     },
@@ -27674,8 +28065,25 @@
         "training_latest_eligible_start": "2026-11-26T14:17:28.436597+00:00"
       },
       "forecast_sha256": "31291a859b1392706f1c46a78b001977b2911b0d72b7b61c11eb62f3212f57c9",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 8.6694,
+          "baseline": 12.4426,
+          "market": 8.5,
+          "trained": 11.8878
+        },
+        "actual_value": 211.0,
+        "away_score": 98,
+        "canonical_played_at": "2026-11-28T00:30:00+00:00",
+        "final_event_id": "401909327",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 113,
+        "side_results": {
+          "over": "L",
+          "under": "W"
+        }
+      },
+      "grade_sha256": "f1da2a7477578877499c4acc81c347b37ca060c344e7b8e7c93ee7c6326eff46",
       "key": "basketball_nba|326e8215b0369df0d4d65e5c0afe9ff5|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": null
     },
@@ -27722,8 +28130,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "de71e3a462146b5211fcbadf42614414a85356437e1942d9f19be0a6c557d5c5",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 19.8774,
+          "baseline": 23.3719,
+          "market": 19.5,
+          "trained": 23.2741
+        },
+        "actual_value": -24.0,
+        "away_score": 111,
+        "canonical_played_at": "2026-11-28T00:30:00+00:00",
+        "final_event_id": "401909328",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 87,
+        "side_results": {
+          "away": "W",
+          "home": "L"
+        }
+      },
+      "grade_sha256": "fbed76b585b507f734151f6990927af57266756b95e2acb10f27d2c0188edda9",
       "key": "basketball_nba|5b64071f3e3bf67b0fdea8d1ac81d0ec|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "bovada",
@@ -27776,8 +28201,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "6943bb4e06939984208f580f7326e8af784a128e71e8762e0d1803ca4d2f7de2",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 35.9267,
+          "baseline": 24.3719,
+          "market": 36.5,
+          "trained": 25.033
+        },
+        "actual_value": 198.0,
+        "away_score": 111,
+        "canonical_played_at": "2026-11-28T00:30:00+00:00",
+        "final_event_id": "401909328",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 87,
+        "side_results": {
+          "over": "L",
+          "under": "W"
+        }
+      },
+      "grade_sha256": "55d18b1f98a8f862e72dbf997a65b7a8475ffac6aa7393f6ddbc3b63a9b54dc4",
       "key": "basketball_nba|5b64071f3e3bf67b0fdea8d1ac81d0ec|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "bovada",
@@ -27830,8 +28272,25 @@
         "training_latest_eligible_start": "2026-11-26T14:17:28.436597+00:00"
       },
       "forecast_sha256": "2efb44a6dfdcbf780c81a687b0878a1c757a6f6663df826933a253eeac67668f",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 14.709,
+          "baseline": 20.1062,
+          "market": 14.5,
+          "trained": 16.59
+        },
+        "actual_value": 24.0,
+        "away_score": 100,
+        "canonical_played_at": "2026-11-28T00:30:00+00:00",
+        "final_event_id": "401909329",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 124,
+        "side_results": {
+          "away": "L",
+          "home": "W"
+        }
+      },
+      "grade_sha256": "d0528218a684d3f15d88fd0979ef6d7e4353217e1d8d86506ffeb123fe2e5886",
       "key": "basketball_nba|709de4f76f95aebf383d180ac3c6f679|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": null
     },
@@ -27878,8 +28337,25 @@
         "training_latest_eligible_start": "2026-11-26T14:17:28.436597+00:00"
       },
       "forecast_sha256": "d102fa5095bd1c412f46ec3a0ef2075ac5887862dd658b3fa499a46ce75b11cb",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 4.2222,
+          "baseline": 1.3574,
+          "market": 4.5,
+          "trained": 1.0558
+        },
+        "actual_value": 224.0,
+        "away_score": 100,
+        "canonical_played_at": "2026-11-28T00:30:00+00:00",
+        "final_event_id": "401909329",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 124,
+        "side_results": {
+          "over": "W",
+          "under": "L"
+        }
+      },
+      "grade_sha256": "f025c6c05d3c0b621d7ac279fcc52b5e0c671f861ae503853c157e6278450488",
       "key": "basketball_nba|709de4f76f95aebf383d180ac3c6f679|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": null
     },
@@ -27926,8 +28402,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "eb942fe98c9ffaca90bf3558102965344f1903ff17f30c855f58e341ac89941f",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 4.4355,
+          "baseline": 2.9917,
+          "market": 4.5,
+          "trained": 3.2094
+        },
+        "actual_value": -3.0,
+        "away_score": 6,
+        "canonical_played_at": "2026-11-28T01:00:00+00:00",
+        "final_event_id": "401892808",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 3,
+        "side_results": {
+          "away": "W",
+          "home": "L"
+        }
+      },
+      "grade_sha256": "0140adf73549dd15a2cee75db109de7388141fd19ab15e2ed14856cb917ec058",
       "key": "icehockey_nhl|3553bd967a739912ede178eb373433b8|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "mybookieag",
@@ -27980,8 +28473,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "815134fb99df5cfa81533d2c5c7709bd3e76edc58d43b5ad1dabe3fa13a19fba",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 2.5039,
+          "baseline": 2.2518,
+          "market": 2.5,
+          "trained": 2.5771
+        },
+        "actual_value": 9.0,
+        "away_score": 6,
+        "canonical_played_at": "2026-11-28T01:00:00+00:00",
+        "final_event_id": "401892808",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 3,
+        "side_results": {
+          "over": "W",
+          "under": "L"
+        }
+      },
+      "grade_sha256": "a6e203d5f1e84e99b62e8717fd041a217150e3fa7bf3d204bd8762866ad3e101",
       "key": "icehockey_nhl|3553bd967a739912ede178eb373433b8|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "lowvig",
@@ -28034,8 +28544,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "f7d9eabbc7823f67f626164ad8b6973a2b1f7a3d9bf0185ec2adfdcddef015ad",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 3.4805,
+          "baseline": 3.1344,
+          "market": 3.5,
+          "trained": 3.11
+        },
+        "actual_value": -2.0,
+        "away_score": 4,
+        "canonical_played_at": "2026-11-28T01:00:00+00:00",
+        "final_event_id": "401892809",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 2,
+        "side_results": {
+          "away": "W",
+          "home": "L"
+        }
+      },
+      "grade_sha256": "82589482d9ac5c0198244bc9b640b8332056c432370d0cc61d22b529642e3bcb",
       "key": "icehockey_nhl|6be85c97118cc429ba24770044f011cd|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "mybookieag",
@@ -28088,8 +28615,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "68646e5dc530c3712e54e56686a7a27dc5140efd29e694f847be1978181199d7",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 0.4877,
+          "baseline": 0.1687,
+          "market": 0.5,
+          "trained": 0.2533
+        },
+        "actual_value": 6.0,
+        "away_score": 4,
+        "canonical_played_at": "2026-11-28T01:00:00+00:00",
+        "final_event_id": "401892809",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 2,
+        "side_results": {
+          "over": "L",
+          "under": "W"
+        }
+      },
+      "grade_sha256": "9e481fa90f0f27a774a43bef60b9ed4b8e29b9cf251e419751d7a267ce3017f5",
       "key": "icehockey_nhl|6be85c97118cc429ba24770044f011cd|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "lowvig",
@@ -28142,8 +28686,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "c2724fb0142359712336741c4a69c36de7ea6c2f09a3026c9bde65401aab0ef9",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 10.4971,
+          "baseline": 7.1809,
+          "market": 10.5,
+          "trained": 10.4713
+        },
+        "actual_value": -1.0,
+        "away_score": 87,
+        "canonical_played_at": "2026-11-28T01:00:00+00:00",
+        "final_event_id": "401909330",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 86,
+        "side_results": {
+          "away": "W",
+          "home": "L"
+        }
+      },
+      "grade_sha256": "1912f077e94be31c86e41cef388fc8afc6545bd9f75867e324e9123f2cf6846a",
       "key": "basketball_nba|c5dc35b4116988de2c1425df17456478|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "bovada",
@@ -28196,8 +28757,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "d90fc684cb65f7508d13ca2c3e717058b4a93a7b4bac655fa5b0f444686d94c8",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 47.7301,
+          "baseline": 52.7362,
+          "market": 47.5,
+          "trained": 52.1013
+        },
+        "actual_value": 173.0,
+        "away_score": 87,
+        "canonical_played_at": "2026-11-28T01:00:00+00:00",
+        "final_event_id": "401909330",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 86,
+        "side_results": {
+          "over": "L",
+          "under": "W"
+        }
+      },
+      "grade_sha256": "d06a4b41e2ce4a7f5bc58712502f0dfdc4d9d0ccf675f7ef530499dae11e01d5",
       "key": "basketball_nba|c5dc35b4116988de2c1425df17456478|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "bovada",
@@ -28250,8 +28828,25 @@
         "training_latest_eligible_start": "2026-11-26T14:17:28.436597+00:00"
       },
       "forecast_sha256": "d2d71f396f24845f943baa9aba0cbadec18073f09cb878d695921adc599c3c14",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 9.9762,
+          "baseline": 10.0012,
+          "market": 9.5,
+          "trained": 14.2622
+        },
+        "actual_value": -5.0,
+        "away_score": 114,
+        "canonical_played_at": "2026-11-28T01:30:00+00:00",
+        "final_event_id": "401909331",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 109,
+        "side_results": {
+          "away": "W",
+          "home": "L"
+        }
+      },
+      "grade_sha256": "442a5cac084e16a1c14b01b3c9378161ad8a381499fc72676d1158fe92277792",
       "key": "basketball_nba|f0bc60d1516d217dba58c1f4fa653a59|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": null
     },
@@ -28298,8 +28893,25 @@
         "training_latest_eligible_start": "2026-11-26T14:17:28.436597+00:00"
       },
       "forecast_sha256": "e7026e091fd6d2ecec200ca87b7f7c694e0d829dc63c53ef356a2c5f5b497f61",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 0.0802,
+          "baseline": 8.2507,
+          "market": 0.5,
+          "trained": 7.8951
+        },
+        "actual_value": 223.0,
+        "away_score": 114,
+        "canonical_played_at": "2026-11-28T01:30:00+00:00",
+        "final_event_id": "401909331",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 109,
+        "side_results": {
+          "over": "W",
+          "under": "L"
+        }
+      },
+      "grade_sha256": "6e7c07daf0e8d546c2edfb4b9855ae9611f6995bbf9aaff32916ad0fe8b818ef",
       "key": "basketball_nba|f0bc60d1516d217dba58c1f4fa653a59|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": null
     },
@@ -28346,8 +28958,25 @@
         "training_latest_eligible_start": "2026-11-26T14:17:28.436597+00:00"
       },
       "forecast_sha256": "06889c7bf104223bfcfa0b1fc753becac94e45ebdbf4ae733b8bbde621d54eef",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 6.1029,
+          "baseline": 0.0651,
+          "market": 6.5,
+          "trained": 2.5287
+        },
+        "actual_value": -4.0,
+        "away_score": 113,
+        "canonical_played_at": "2026-11-28T02:00:00+00:00",
+        "final_event_id": "401909332",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 109,
+        "side_results": {
+          "away": "W",
+          "home": "L"
+        }
+      },
+      "grade_sha256": "f7eeec7f5f38ea761ba0029b8745ab1e552363aa624181c18843487839967f9b",
       "key": "basketball_nba|46b1c571cf786a86e800d61fd1d79004|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": null
     },
@@ -28394,8 +29023,25 @@
         "training_latest_eligible_start": "2026-11-26T14:17:28.436597+00:00"
       },
       "forecast_sha256": "9926812ce7f3a16ef2fb30963e6d99ec06e9c6af1830826ef25134e5b04aa251",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 4.6072,
+          "baseline": 6.532,
+          "market": 4.5,
+          "trained": 6.6431
+        },
+        "actual_value": 222.0,
+        "away_score": 113,
+        "canonical_played_at": "2026-11-28T02:00:00+00:00",
+        "final_event_id": "401909332",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 109,
+        "side_results": {
+          "over": "L",
+          "under": "W"
+        }
+      },
+      "grade_sha256": "acaf371f92b63335fc61a8c87796fb7e2977f035fc9e41c490e6c58a0f5bfa98",
       "key": "basketball_nba|46b1c571cf786a86e800d61fd1d79004|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": null
     },
@@ -28442,8 +29088,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "ba708c6e41b855c15e8e2fd6fa6d333ec36d7cb700bf11e375baa109c3f58bb2",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 3.1565,
+          "baseline": 1.5621,
+          "market": 3.5,
+          "trained": 0.0652
+        },
+        "actual_value": 3.0,
+        "away_score": 96,
+        "canonical_played_at": "2026-11-28T02:30:00+00:00",
+        "final_event_id": "401909333",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 99,
+        "side_results": {
+          "away": "W",
+          "home": "L"
+        }
+      },
+      "grade_sha256": "25769c0465cf0df0a3f24d2a0ae8dea26885411ff7408c97105a00f708570ce1",
       "key": "basketball_nba|13d9ca3bcb664829c603755d31401002|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "bovada",
@@ -28496,8 +29159,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "563adf9510f14eff01cd1493f106541f63bff3f5eada0ac82714e658489347c0",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 30.8027,
+          "baseline": 37.1685,
+          "market": 30.5,
+          "trained": 36.5531
+        },
+        "actual_value": 195.0,
+        "away_score": 96,
+        "canonical_played_at": "2026-11-28T02:30:00+00:00",
+        "final_event_id": "401909333",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 99,
+        "side_results": {
+          "over": "L",
+          "under": "W"
+        }
+      },
+      "grade_sha256": "aa38ea0d0e85cf9259564e4a98da166e74c4177a45c389134ef8ae971cee7038",
       "key": "basketball_nba|13d9ca3bcb664829c603755d31401002|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "bovada",
@@ -28550,8 +29230,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "100e87d6cc8619ef25ef82300eda92ebb654bbf97acb7e99b093680cff633191",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 3.6419,
+          "baseline": 5.36,
+          "market": 3.5,
+          "trained": 4.9186
+        },
+        "actual_value": -13.0,
+        "away_score": 120,
+        "canonical_played_at": "2026-11-28T02:30:00+00:00",
+        "final_event_id": "401909334",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 107,
+        "side_results": {
+          "away": "W",
+          "home": "L"
+        }
+      },
+      "grade_sha256": "b5f0d8aaee71a780e6edc24e7404f67e838e3e2256ab4996f268dfc75e6ae272",
       "key": "basketball_nba|428050645d1dc8b16d84287e21de55fa|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "bovada",
@@ -28604,8 +29301,25 @@
         "training_latest_eligible_start": "2026-11-25T14:16:36.717138+00:00"
       },
       "forecast_sha256": "44db15ea7d5b32280795b9f3afcd66b53dc38fb5a766871287f1faf847eefa2b",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 1.5864,
+          "baseline": 3.914,
+          "market": 1.5,
+          "trained": 3.2282
+        },
+        "actual_value": 227.0,
+        "away_score": 120,
+        "canonical_played_at": "2026-11-28T02:30:00+00:00",
+        "final_event_id": "401909334",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 107,
+        "side_results": {
+          "over": "L",
+          "under": "W"
+        }
+      },
+      "grade_sha256": "bc66dcc6680dfab188976df62234592078637adc32d90cf4c731328f54d8515c",
       "key": "basketball_nba|428050645d1dc8b16d84287e21de55fa|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": {
         "bookmaker": "bovada",
@@ -28658,8 +29372,25 @@
         "training_latest_eligible_start": "2026-11-26T14:17:28.436597+00:00"
       },
       "forecast_sha256": "afbefd2ef67d0d3f4b92662a7085a09710cbf1f0206af2101d834f892830340c",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 13.2536,
+          "baseline": 22.9761,
+          "market": 12.5,
+          "trained": 20.0358
+        },
+        "actual_value": 22.0,
+        "away_score": 94,
+        "canonical_played_at": "2026-11-28T02:30:00+00:00",
+        "final_event_id": "401909336",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 116,
+        "side_results": {
+          "away": "L",
+          "home": "W"
+        }
+      },
+      "grade_sha256": "e9b319317c68c6a85692564fe3b91042d818f282850354dba2d55122e008cabb",
       "key": "basketball_nba|592a440c590415d43f5ffbfd922cd41e|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": null
     },
@@ -28706,8 +29437,25 @@
         "training_latest_eligible_start": "2026-11-26T14:17:28.436597+00:00"
       },
       "forecast_sha256": "e7c79511280727e1de721e93a9d7471d4c414c62ce054c4f802255754d5d0c1a",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 11.9642,
+          "baseline": 20.3469,
+          "market": 11.5,
+          "trained": 20.7835
+        },
+        "actual_value": 210.0,
+        "away_score": 94,
+        "canonical_played_at": "2026-11-28T02:30:00+00:00",
+        "final_event_id": "401909336",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 116,
+        "side_results": {
+          "over": "L",
+          "under": "W"
+        }
+      },
+      "grade_sha256": "8413cfe7a5ec97a5d7e7bec5d8f89851e5887018cfe8c112c65fc1bb1d24caff",
       "key": "basketball_nba|592a440c590415d43f5ffbfd922cd41e|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": null
     },
@@ -28754,8 +29502,25 @@
         "training_latest_eligible_start": "2026-11-26T14:17:28.436597+00:00"
       },
       "forecast_sha256": "41f9614938ce3e32914513af9dd38c41e4376647a189f52fd34e164921b9fc9b",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 3.9948,
+          "baseline": 3.254,
+          "market": 3.5,
+          "trained": 8.4482
+        },
+        "actual_value": -1.0,
+        "away_score": 105,
+        "canonical_played_at": "2026-11-28T02:30:00+00:00",
+        "final_event_id": "401909335",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 104,
+        "side_results": {
+          "away": "W",
+          "home": "L"
+        }
+      },
+      "grade_sha256": "e8b66cbbbdd8e3f10cf7b7d1b2a21fad2466dca3247f4c403db4947acfec8b64",
       "key": "basketball_nba|fecbaa4e1973217826262c63d8f52dea|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": null
     },
@@ -28802,8 +29567,25 @@
         "training_latest_eligible_start": "2026-11-26T14:17:28.436597+00:00"
       },
       "forecast_sha256": "bb7342ea62edc1df4623d86820a8514cbb81846304738d4e60e8a94bd99f2ae8",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 22.7421,
+          "baseline": 28.7783,
+          "market": 22.5,
+          "trained": 27.3421
+        },
+        "actual_value": 209.0,
+        "away_score": 105,
+        "canonical_played_at": "2026-11-28T02:30:00+00:00",
+        "final_event_id": "401909335",
+        "graded_at": "2026-11-29T22:33:23.179809+00:00",
+        "home_score": 104,
+        "side_results": {
+          "over": "L",
+          "under": "W"
+        }
+      },
+      "grade_sha256": "18c4588285df39dfecb5b916d0377b936e4d69e9b300bf712581ee33f6fafb17",
       "key": "basketball_nba|fecbaa4e1973217826262c63d8f52dea|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": null
     },
@@ -29672,6 +30454,390 @@
       "latest_observed_pregame_quote": null
     },
     {
+      "first_recorded_at": "2026-11-29T22:33:23.179809+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 10.9545,
+        "anchored_shift": 0.4545,
+        "away_team": "new orleans pelicans",
+        "baseline_forecast": 8.0584,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-11-29T23:10:00+00:00",
+        "home_team": "portland trail blazers",
+        "market": "spreads",
+        "market_reference": 10.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "5aeadcadff3284becae4c7279bd252ec",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -115,
+            "market_no_vig_conditional": 0.510834,
+            "point": 10.5,
+            "shadow_conditional_nonpush": 0.498644,
+            "shadow_unconditional_win": 0.498644
+          },
+          "home": {
+            "american_odds": -105,
+            "market_no_vig_conditional": 0.489166,
+            "point": -10.5,
+            "shadow_conditional_nonpush": 0.501356,
+            "shadow_unconditional_win": 0.501356
+          }
+        },
+        "source_quote_captured_at": "2026-11-29T19:23:51.319761+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-11-29T22:33:23.179809+00:00",
+        "source_report_generated_at": "2026-11-29T22:33:23.922182+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 15.0449,
+        "training_latest_eligible_start": "2026-11-28T19:23:51.319761+00:00"
+      },
+      "forecast_sha256": "f67396362a17487f933a71073ceadb98a655db39e57af6a3c2f894b2db2ed964",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|5aeadcadff3284becae4c7279bd252ec|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-11-29T22:33:23.179809+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 228.8611,
+        "anchored_shift": 0.3611,
+        "away_team": "new orleans pelicans",
+        "baseline_forecast": 237.5407,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-11-29T23:10:00+00:00",
+        "home_team": "portland trail blazers",
+        "market": "totals",
+        "market_reference": 228.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "5aeadcadff3284becae4c7279bd252ec",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": -110,
+            "market_no_vig_conditional": 0.5,
+            "point": 228.5,
+            "shadow_conditional_nonpush": 0.507539,
+            "shadow_unconditional_win": 0.507539
+          },
+          "under": {
+            "american_odds": -110,
+            "market_no_vig_conditional": 0.5,
+            "point": 228.5,
+            "shadow_conditional_nonpush": 0.492461,
+            "shadow_unconditional_win": 0.492461
+          }
+        },
+        "source_quote_captured_at": "2026-11-29T19:23:51.319761+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-11-29T22:33:23.179809+00:00",
+        "source_report_generated_at": "2026-11-29T22:33:23.922182+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 235.7226,
+        "training_latest_eligible_start": "2026-11-28T19:23:51.319761+00:00"
+      },
+      "forecast_sha256": "7a94f6d8b7d61c3e17bf62317edf98e3a1c7de93f6876cf398d8f5ed9d70a213",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|5aeadcadff3284becae4c7279bd252ec|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-11-29T22:33:23.179809+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 4.8163,
+        "anchored_shift": 0.3163,
+        "away_team": "orlando magic",
+        "baseline_forecast": 5.1114,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-11-29T23:10:00+00:00",
+        "home_team": "detroit pistons",
+        "market": "spreads",
+        "market_reference": 4.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "7410d74e93358cbc8124db3fb9af2e53",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -110,
+            "market_no_vig_conditional": 0.5,
+            "point": 4.5,
+            "shadow_conditional_nonpush": 0.491516,
+            "shadow_unconditional_win": 0.491516
+          },
+          "home": {
+            "american_odds": -110,
+            "market_no_vig_conditional": 0.5,
+            "point": -4.5,
+            "shadow_conditional_nonpush": 0.508484,
+            "shadow_unconditional_win": 0.508484
+          }
+        },
+        "source_quote_captured_at": "2026-11-29T19:23:51.319761+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-11-29T22:33:23.179809+00:00",
+        "source_report_generated_at": "2026-11-29T22:33:23.922182+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 7.6629,
+        "training_latest_eligible_start": "2026-11-28T19:23:51.319761+00:00"
+      },
+      "forecast_sha256": "c29c7cd4f53e8c160c4e50422943b632040e07794fb1d8f57be98156a78d3ead",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|7410d74e93358cbc8124db3fb9af2e53|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-11-29T22:33:23.179809+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 206.3634,
+        "anchored_shift": 0.8634,
+        "away_team": "orlando magic",
+        "baseline_forecast": 222.4718,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-11-29T23:10:00+00:00",
+        "home_team": "detroit pistons",
+        "market": "totals",
+        "market_reference": 205.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "7410d74e93358cbc8124db3fb9af2e53",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": -115,
+            "market_no_vig_conditional": 0.510834,
+            "point": 205.5,
+            "shadow_conditional_nonpush": 0.528854,
+            "shadow_unconditional_win": 0.528854
+          },
+          "under": {
+            "american_odds": -105,
+            "market_no_vig_conditional": 0.489166,
+            "point": 205.5,
+            "shadow_conditional_nonpush": 0.471146,
+            "shadow_unconditional_win": 0.471146
+          }
+        },
+        "source_quote_captured_at": "2026-11-29T19:23:51.319761+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-11-29T22:33:23.179809+00:00",
+        "source_report_generated_at": "2026-11-29T22:33:23.922182+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 222.7678,
+        "training_latest_eligible_start": "2026-11-28T19:23:51.319761+00:00"
+      },
+      "forecast_sha256": "2a9a0c8e1075e35a8a85215a6ab83d08cf183bab0f71e69febc27f35e9a8eb88",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|7410d74e93358cbc8124db3fb9af2e53|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-11-29T22:33:23.179809+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 5.723,
+        "anchored_shift": 0.223,
+        "away_team": "atlanta hawks",
+        "baseline_forecast": 4.4509,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-11-29T23:10:00+00:00",
+        "home_team": "new york knicks",
+        "market": "spreads",
+        "market_reference": 5.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "9e8c8437d6a8b9db51a082a9005f28a1",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -117,
+            "market_no_vig_conditional": 0.515184,
+            "point": 5.5,
+            "shadow_conditional_nonpush": 0.509202,
+            "shadow_unconditional_win": 0.509202
+          },
+          "home": {
+            "american_odds": -103,
+            "market_no_vig_conditional": 0.484816,
+            "point": -5.5,
+            "shadow_conditional_nonpush": 0.490798,
+            "shadow_unconditional_win": 0.490798
+          }
+        },
+        "source_quote_captured_at": "2026-11-29T19:23:51.319761+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-11-29T22:33:23.179809+00:00",
+        "source_report_generated_at": "2026-11-29T22:33:23.922182+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 7.7299,
+        "training_latest_eligible_start": "2026-11-28T19:23:51.319761+00:00"
+      },
+      "forecast_sha256": "80796d900d9c3e584cbebbcfe44d206b0170ae93e0d0634fdfa6c536587fbba0",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|9e8c8437d6a8b9db51a082a9005f28a1|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-11-29T22:33:23.179809+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 218.8108,
+        "anchored_shift": 0.3108,
+        "away_team": "atlanta hawks",
+        "baseline_forecast": 225.434,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-11-29T23:10:00+00:00",
+        "home_team": "new york knicks",
+        "market": "totals",
+        "market_reference": 218.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "9e8c8437d6a8b9db51a082a9005f28a1",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": -107,
+            "market_no_vig_conditional": 0.493504,
+            "point": 218.5,
+            "shadow_conditional_nonpush": 0.499992,
+            "shadow_unconditional_win": 0.499992
+          },
+          "under": {
+            "american_odds": -113,
+            "market_no_vig_conditional": 0.506496,
+            "point": 218.5,
+            "shadow_conditional_nonpush": 0.500008,
+            "shadow_unconditional_win": 0.500008
+          }
+        },
+        "source_quote_captured_at": "2026-11-29T19:23:51.319761+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-11-29T22:33:23.179809+00:00",
+        "source_report_generated_at": "2026-11-29T22:33:23.922182+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 224.716,
+        "training_latest_eligible_start": "2026-11-28T19:23:51.319761+00:00"
+      },
+      "forecast_sha256": "47521a8307d66b478be7b433e265e4095834e0f7af187ac7776f2fa32ba89ebe",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|9e8c8437d6a8b9db51a082a9005f28a1|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-11-29T22:33:23.179809+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": -2.2299,
+        "anchored_shift": 0.2701,
+        "away_team": "denver nuggets",
+        "baseline_forecast": -1.0877,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-11-29T23:10:00+00:00",
+        "home_team": "toronto raptors",
+        "market": "spreads",
+        "market_reference": -2.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "f66a6f648547af78d03e6650d6d7ccc6",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -115,
+            "market_no_vig_conditional": 0.510834,
+            "point": -2.5,
+            "shadow_conditional_nonpush": 0.50359,
+            "shadow_unconditional_win": 0.50359
+          },
+          "home": {
+            "american_odds": -105,
+            "market_no_vig_conditional": 0.489166,
+            "point": 2.5,
+            "shadow_conditional_nonpush": 0.49641,
+            "shadow_unconditional_win": 0.49641
+          }
+        },
+        "source_quote_captured_at": "2026-11-29T19:23:51.319761+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-11-29T22:33:23.179809+00:00",
+        "source_report_generated_at": "2026-11-29T22:33:23.922182+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 0.2007,
+        "training_latest_eligible_start": "2026-11-28T19:23:51.319761+00:00"
+      },
+      "forecast_sha256": "155e5aa16c35033645ba2907d1820dfc9134ed31474f01fa09985bd79aac9ffb",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|f66a6f648547af78d03e6650d6d7ccc6|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-11-29T22:33:23.179809+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 223.7535,
+        "anchored_shift": 0.2535,
+        "away_team": "denver nuggets",
+        "baseline_forecast": 229.2869,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-11-29T23:10:00+00:00",
+        "home_team": "toronto raptors",
+        "market": "totals",
+        "market_reference": 223.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "f66a6f648547af78d03e6650d6d7ccc6",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": -112,
+            "market_no_vig_conditional": 0.50433,
+            "point": 223.5,
+            "shadow_conditional_nonpush": 0.509623,
+            "shadow_unconditional_win": 0.509623
+          },
+          "under": {
+            "american_odds": -108,
+            "market_no_vig_conditional": 0.49567,
+            "point": 223.5,
+            "shadow_conditional_nonpush": 0.490377,
+            "shadow_unconditional_win": 0.490377
+          }
+        },
+        "source_quote_captured_at": "2026-11-29T19:23:51.319761+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-11-29T22:33:23.179809+00:00",
+        "source_report_generated_at": "2026-11-29T22:33:23.922182+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 228.5705,
+        "training_latest_eligible_start": "2026-11-28T19:23:51.319761+00:00"
+      },
+      "forecast_sha256": "ba0f4d662e1127f7b15fecf96592c7ba4cdac0b544843bfc8121fc19a1aabe71",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|f66a6f648547af78d03e6650d6d7ccc6|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
       "first_recorded_at": "2026-11-27T04:59:53.471595+00:00",
       "forecast": {
         "abstain_reason": null,
@@ -29765,6 +30931,678 @@
       "grade": null,
       "grade_sha256": null,
       "key": "americanfootball_nfl|eaa993c3d62d6b5aeb6142cdd7862fd5|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-11-29T22:33:23.179809+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 3.3018,
+        "anchored_shift": 0.8018,
+        "away_team": "los angeles clippers",
+        "baseline_forecast": 6.7805,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-11-30T01:40:00+00:00",
+        "home_team": "golden state warriors",
+        "market": "spreads",
+        "market_reference": 2.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "077041bb6b66ea722682979bcf86f66e",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -106,
+            "market_no_vig_conditional": 0.491336,
+            "point": 2.5,
+            "shadow_conditional_nonpush": 0.471336,
+            "shadow_unconditional_win": 0.471336
+          },
+          "home": {
+            "american_odds": -114,
+            "market_no_vig_conditional": 0.508664,
+            "point": -2.5,
+            "shadow_conditional_nonpush": 0.528664,
+            "shadow_unconditional_win": 0.528664
+          }
+        },
+        "source_quote_captured_at": "2026-11-29T19:23:51.319761+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-11-29T22:33:23.179809+00:00",
+        "source_report_generated_at": "2026-11-29T22:33:23.922182+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 10.518,
+        "training_latest_eligible_start": "2026-11-28T19:23:51.319761+00:00"
+      },
+      "forecast_sha256": "839a18f06141c545bb5e0dfbca0090dde03fb086386451e4865d03788cff993a",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|077041bb6b66ea722682979bcf86f66e|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-11-29T22:33:23.179809+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 216.2469,
+        "anchored_shift": 0.7469,
+        "away_team": "los angeles clippers",
+        "baseline_forecast": 230.5846,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-11-30T01:40:00+00:00",
+        "home_team": "golden state warriors",
+        "market": "totals",
+        "market_reference": 215.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "077041bb6b66ea722682979bcf86f66e",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": -115,
+            "market_no_vig_conditional": 0.510834,
+            "point": 215.5,
+            "shadow_conditional_nonpush": 0.526424,
+            "shadow_unconditional_win": 0.526424
+          },
+          "under": {
+            "american_odds": -105,
+            "market_no_vig_conditional": 0.489166,
+            "point": 215.5,
+            "shadow_conditional_nonpush": 0.473576,
+            "shadow_unconditional_win": 0.473576
+          }
+        },
+        "source_quote_captured_at": "2026-11-29T19:23:51.319761+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-11-29T22:33:23.179809+00:00",
+        "source_report_generated_at": "2026-11-29T22:33:23.922182+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 230.4381,
+        "training_latest_eligible_start": "2026-11-28T19:23:51.319761+00:00"
+      },
+      "forecast_sha256": "00a032a4971a2ca871bc37839249f7b59546163f1229669db84736acc8a91a7a",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|077041bb6b66ea722682979bcf86f66e|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-11-29T22:33:23.179809+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": -8.75,
+        "anchored_shift": -0.25,
+        "away_team": "minnesota timberwolves",
+        "baseline_forecast": -9.7261,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-11-30T02:10:00+00:00",
+        "home_team": "sacramento kings",
+        "market": "spreads",
+        "market_reference": -8.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "99e180a053ac5458a110ad902fa0dd6e",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -111,
+            "market_no_vig_conditional": 0.502165,
+            "point": -8.5,
+            "shadow_conditional_nonpush": 0.508872,
+            "shadow_unconditional_win": 0.508872
+          },
+          "home": {
+            "american_odds": -109,
+            "market_no_vig_conditional": 0.497835,
+            "point": 8.5,
+            "shadow_conditional_nonpush": 0.491128,
+            "shadow_unconditional_win": 0.491128
+          }
+        },
+        "source_quote_captured_at": "2026-11-29T19:23:51.319761+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-11-29T22:33:23.179809+00:00",
+        "source_report_generated_at": "2026-11-29T22:33:23.922182+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": -11.0004,
+        "training_latest_eligible_start": "2026-11-28T19:23:51.319761+00:00"
+      },
+      "forecast_sha256": "dfa2b4e507a9a9c5316dba5723b8baff8be4181cd8cfdc25a655daa92ab18f16",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|99e180a053ac5458a110ad902fa0dd6e|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-11-29T22:33:23.179809+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 220.9664,
+        "anchored_shift": 0.4664,
+        "away_team": "minnesota timberwolves",
+        "baseline_forecast": 228.5633,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-11-30T02:10:00+00:00",
+        "home_team": "sacramento kings",
+        "market": "totals",
+        "market_reference": 220.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "99e180a053ac5458a110ad902fa0dd6e",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": -110,
+            "market_no_vig_conditional": 0.5,
+            "point": 220.5,
+            "shadow_conditional_nonpush": 0.509737,
+            "shadow_unconditional_win": 0.509737
+          },
+          "under": {
+            "american_odds": -110,
+            "market_no_vig_conditional": 0.5,
+            "point": 220.5,
+            "shadow_conditional_nonpush": 0.490263,
+            "shadow_unconditional_win": 0.490263
+          }
+        },
+        "source_quote_captured_at": "2026-11-29T19:23:51.319761+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-11-29T22:33:23.179809+00:00",
+        "source_report_generated_at": "2026-11-29T22:33:23.922182+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 229.8288,
+        "training_latest_eligible_start": "2026-11-28T19:23:51.319761+00:00"
+      },
+      "forecast_sha256": "fc1c4474cf79df35defbeb207a43748db25c7d08d144fd7e3e8da6de52382075",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|99e180a053ac5458a110ad902fa0dd6e|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-11-29T22:33:23.179809+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": -1.4044,
+        "anchored_shift": 0.0956,
+        "away_team": "ottawa senators",
+        "baseline_forecast": 0.103,
+        "bookmaker": "betmgm",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-11-30T18:00:00+00:00",
+        "home_team": "nashville predators",
+        "market": "spreads",
+        "market_reference": -1.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "ca5adb5a5f74083e71eef04bfd6315bc",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": 180,
+            "market_no_vig_conditional": 0.34188,
+            "point": -1.5,
+            "shadow_conditional_nonpush": 0.32698,
+            "shadow_unconditional_win": 0.32698
+          },
+          "home": {
+            "american_odds": -220,
+            "market_no_vig_conditional": 0.65812,
+            "point": 1.5,
+            "shadow_conditional_nonpush": 0.67302,
+            "shadow_unconditional_win": 0.67302
+          }
+        },
+        "source_quote_captured_at": "2026-11-29T19:23:51.319761+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-11-29T22:33:23.179809+00:00",
+        "source_report_generated_at": "2026-11-29T22:33:23.922182+00:00",
+        "sport": "icehockey_nhl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 0.4112,
+        "training_latest_eligible_start": "2026-11-28T19:23:51.319761+00:00"
+      },
+      "forecast_sha256": "9c1244d46131e69b067f28fd23fc3bdf4316257efa3d31148df8ed26d98779f4",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "icehockey_nhl|ca5adb5a5f74083e71eef04bfd6315bc|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-11-29T22:33:23.179809+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 6.0135,
+        "anchored_shift": 0.0135,
+        "away_team": "ottawa senators",
+        "baseline_forecast": 6.1127,
+        "bookmaker": "betmgm",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-11-30T18:00:00+00:00",
+        "home_team": "nashville predators",
+        "market": "totals",
+        "market_reference": 6.0,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "ca5adb5a5f74083e71eef04bfd6315bc",
+        "push_probability_status": "NOT_ESTIMATED",
+        "selections": {
+          "over": {
+            "american_odds": -105,
+            "market_no_vig_conditional": 0.489166,
+            "point": 6.0,
+            "shadow_conditional_nonpush": 0.491522,
+            "shadow_unconditional_win": null
+          },
+          "under": {
+            "american_odds": -115,
+            "market_no_vig_conditional": 0.510834,
+            "point": 6.0,
+            "shadow_conditional_nonpush": 0.508478,
+            "shadow_unconditional_win": null
+          }
+        },
+        "source_quote_captured_at": "2026-11-29T19:23:51.319761+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-11-29T22:33:23.179809+00:00",
+        "source_report_generated_at": "2026-11-29T22:33:23.922182+00:00",
+        "sport": "icehockey_nhl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 6.2694,
+        "training_latest_eligible_start": "2026-11-28T19:23:51.319761+00:00"
+      },
+      "forecast_sha256": "45419be1ae16bb41fc6cd53c0cc7b4a70bda9a3005481a9b9c9dd90be44f0313",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "icehockey_nhl|ca5adb5a5f74083e71eef04bfd6315bc|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-11-29T22:33:23.179809+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 1.4387,
+        "anchored_shift": -0.0613,
+        "away_team": "columbus blue jackets",
+        "baseline_forecast": 0.1787,
+        "bookmaker": "betmgm",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-01T00:00:00+00:00",
+        "home_team": "pittsburgh penguins",
+        "market": "spreads",
+        "market_reference": 1.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "92e7c1d160b09ee3dd29c68a141d2029",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -235,
+            "market_no_vig_conditional": 0.674204,
+            "point": 1.5,
+            "shadow_conditional_nonpush": 0.683767,
+            "shadow_unconditional_win": 0.683767
+          },
+          "home": {
+            "american_odds": 195,
+            "market_no_vig_conditional": 0.325796,
+            "point": -1.5,
+            "shadow_conditional_nonpush": 0.316233,
+            "shadow_unconditional_win": 0.316233
+          }
+        },
+        "source_quote_captured_at": "2026-11-29T19:23:51.319761+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-11-29T22:33:23.179809+00:00",
+        "source_report_generated_at": "2026-11-29T22:33:23.922182+00:00",
+        "sport": "icehockey_nhl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 0.2736,
+        "training_latest_eligible_start": "2026-11-28T19:23:51.319761+00:00"
+      },
+      "forecast_sha256": "b7b557e86bd50d97882a5a35bbf3f03e5ce1c802ef90192ab45d457bb95ee7bd",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "icehockey_nhl|92e7c1d160b09ee3dd29c68a141d2029|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-11-29T22:33:23.179809+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 6.4833,
+        "anchored_shift": -0.0167,
+        "away_team": "columbus blue jackets",
+        "baseline_forecast": 6.174,
+        "bookmaker": "betmgm",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-01T00:00:00+00:00",
+        "home_team": "pittsburgh penguins",
+        "market": "totals",
+        "market_reference": 6.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "92e7c1d160b09ee3dd29c68a141d2029",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": 100,
+            "market_no_vig_conditional": 0.478261,
+            "point": 6.5,
+            "shadow_conditional_nonpush": 0.475346,
+            "shadow_unconditional_win": 0.475346
+          },
+          "under": {
+            "american_odds": -120,
+            "market_no_vig_conditional": 0.521739,
+            "point": 6.5,
+            "shadow_conditional_nonpush": 0.524654,
+            "shadow_unconditional_win": 0.524654
+          }
+        },
+        "source_quote_captured_at": "2026-11-29T19:23:51.319761+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-11-29T22:33:23.179809+00:00",
+        "source_report_generated_at": "2026-11-29T22:33:23.922182+00:00",
+        "sport": "icehockey_nhl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 6.1666,
+        "training_latest_eligible_start": "2026-11-28T19:23:51.319761+00:00"
+      },
+      "forecast_sha256": "f73d38a497d81505bf8b0e2eb56fa85aa4482a2676d4a56976ff49bb453841f2",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "icehockey_nhl|92e7c1d160b09ee3dd29c68a141d2029|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-11-29T22:33:23.179809+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": -1.4491,
+        "anchored_shift": 0.0509,
+        "away_team": "carolina hurricanes",
+        "baseline_forecast": -1.0879,
+        "bookmaker": "betmgm",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-01T00:00:00+00:00",
+        "home_team": "new york rangers",
+        "market": "spreads",
+        "market_reference": -1.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "e57f7eecd0a73bcdc59c19bbfac0a67e",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": 115,
+            "market_no_vig_conditional": 0.443623,
+            "point": -1.5,
+            "shadow_conditional_nonpush": 0.435684,
+            "shadow_unconditional_win": 0.435684
+          },
+          "home": {
+            "american_odds": -140,
+            "market_no_vig_conditional": 0.556377,
+            "point": 1.5,
+            "shadow_conditional_nonpush": 0.564316,
+            "shadow_unconditional_win": 0.564316
+          }
+        },
+        "source_quote_captured_at": "2026-11-29T19:23:51.319761+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-11-29T22:33:23.179809+00:00",
+        "source_report_generated_at": "2026-11-29T22:33:23.922182+00:00",
+        "sport": "icehockey_nhl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": -0.4819,
+        "training_latest_eligible_start": "2026-11-28T19:23:51.319761+00:00"
+      },
+      "forecast_sha256": "42a73111640644807bfe664461abc327afb724f9e83f1259f9402fbace87d2da",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "icehockey_nhl|e57f7eecd0a73bcdc59c19bbfac0a67e|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-11-29T22:33:23.179809+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 6.0213,
+        "anchored_shift": 0.0213,
+        "away_team": "carolina hurricanes",
+        "baseline_forecast": 6.376,
+        "bookmaker": "betmgm",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-01T00:00:00+00:00",
+        "home_team": "new york rangers",
+        "market": "totals",
+        "market_reference": 6.0,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "e57f7eecd0a73bcdc59c19bbfac0a67e",
+        "push_probability_status": "NOT_ESTIMATED",
+        "selections": {
+          "over": {
+            "american_odds": -118,
+            "market_no_vig_conditional": 0.517364,
+            "point": 6.0,
+            "shadow_conditional_nonpush": 0.521085,
+            "shadow_unconditional_win": null
+          },
+          "under": {
+            "american_odds": -102,
+            "market_no_vig_conditional": 0.482636,
+            "point": 6.0,
+            "shadow_conditional_nonpush": 0.478915,
+            "shadow_unconditional_win": null
+          }
+        },
+        "source_quote_captured_at": "2026-11-29T19:23:51.319761+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-11-29T22:33:23.179809+00:00",
+        "source_report_generated_at": "2026-11-29T22:33:23.922182+00:00",
+        "sport": "icehockey_nhl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 6.4255,
+        "training_latest_eligible_start": "2026-11-28T19:23:51.319761+00:00"
+      },
+      "forecast_sha256": "5a93209733a3816e85c79123b6ad55542809c61c0056bdb9ed127961ef01bdc3",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "icehockey_nhl|e57f7eecd0a73bcdc59c19bbfac0a67e|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-11-29T22:33:23.179809+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 1.4006,
+        "anchored_shift": -0.0994,
+        "away_team": "philadelphia flyers",
+        "baseline_forecast": -0.8072,
+        "bookmaker": "betmgm",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-01T00:30:00+00:00",
+        "home_team": "toronto maple leafs",
+        "market": "spreads",
+        "market_reference": 1.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "c4b95270452b6b1f7d3e24b0ebbc92a6",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -210,
+            "market_no_vig_conditional": 0.646522,
+            "point": 1.5,
+            "shadow_conditional_nonpush": 0.662014,
+            "shadow_unconditional_win": 0.662014
+          },
+          "home": {
+            "american_odds": 170,
+            "market_no_vig_conditional": 0.353478,
+            "point": -1.5,
+            "shadow_conditional_nonpush": 0.337986,
+            "shadow_unconditional_win": 0.337986
+          }
+        },
+        "source_quote_captured_at": "2026-11-29T19:23:51.319761+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-11-29T22:33:23.179809+00:00",
+        "source_report_generated_at": "2026-11-29T22:33:23.922182+00:00",
+        "sport": "icehockey_nhl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": -0.4871,
+        "training_latest_eligible_start": "2026-11-28T19:23:51.319761+00:00"
+      },
+      "forecast_sha256": "92547f154fbe11706bc817c3e7e4cb7801823ed997dafea4f1a2557bb386ab78",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "icehockey_nhl|c4b95270452b6b1f7d3e24b0ebbc92a6|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-11-29T22:33:23.179809+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 6.0152,
+        "anchored_shift": 0.0152,
+        "away_team": "philadelphia flyers",
+        "baseline_forecast": 6.6238,
+        "bookmaker": "betmgm",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-01T00:30:00+00:00",
+        "home_team": "toronto maple leafs",
+        "market": "totals",
+        "market_reference": 6.0,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "c4b95270452b6b1f7d3e24b0ebbc92a6",
+        "push_probability_status": "NOT_ESTIMATED",
+        "selections": {
+          "over": {
+            "american_odds": -120,
+            "market_no_vig_conditional": 0.521739,
+            "point": 6.0,
+            "shadow_conditional_nonpush": 0.5244,
+            "shadow_unconditional_win": null
+          },
+          "under": {
+            "american_odds": 100,
+            "market_no_vig_conditional": 0.478261,
+            "point": 6.0,
+            "shadow_conditional_nonpush": 0.4756,
+            "shadow_unconditional_win": null
+          }
+        },
+        "source_quote_captured_at": "2026-11-29T19:23:51.319761+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-11-29T22:33:23.179809+00:00",
+        "source_report_generated_at": "2026-11-29T22:33:23.922182+00:00",
+        "sport": "icehockey_nhl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 6.3043,
+        "training_latest_eligible_start": "2026-11-28T19:23:51.319761+00:00"
+      },
+      "forecast_sha256": "587516d39b17e49c0f7ed976e713e6f69f98447303bd59d9c216816e895f4ff0",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "icehockey_nhl|c4b95270452b6b1f7d3e24b0ebbc92a6|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-11-29T22:33:23.179809+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 1.4586,
+        "anchored_shift": -0.0414,
+        "away_team": "chicago blackhawks",
+        "baseline_forecast": 0.6613,
+        "bookmaker": "betmgm",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-01T00:30:00+00:00",
+        "home_team": "winnipeg jets",
+        "market": "spreads",
+        "market_reference": 1.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "e50f9ea415b1d9ac72776dc7b15ecdc2",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -105,
+            "market_no_vig_conditional": 0.489166,
+            "point": 1.5,
+            "shadow_conditional_nonpush": 0.495615,
+            "shadow_unconditional_win": 0.495615
+          },
+          "home": {
+            "american_odds": -115,
+            "market_no_vig_conditional": 0.510834,
+            "point": -1.5,
+            "shadow_conditional_nonpush": 0.504385,
+            "shadow_unconditional_win": 0.504385
+          }
+        },
+        "source_quote_captured_at": "2026-11-29T19:23:51.319761+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-11-29T22:33:23.179809+00:00",
+        "source_report_generated_at": "2026-11-29T22:33:23.922182+00:00",
+        "sport": "icehockey_nhl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 0.673,
+        "training_latest_eligible_start": "2026-11-28T19:23:51.319761+00:00"
+      },
+      "forecast_sha256": "e73073e4d27f2e9e0d658189b7bc4485f70c6e3cf09283b25f78f8d44d41c128",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "icehockey_nhl|e50f9ea415b1d9ac72776dc7b15ecdc2|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-11-29T22:33:23.179809+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 6.0228,
+        "anchored_shift": 0.0228,
+        "away_team": "chicago blackhawks",
+        "baseline_forecast": 6.8899,
+        "bookmaker": "betmgm",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-01T00:30:00+00:00",
+        "home_team": "winnipeg jets",
+        "market": "totals",
+        "market_reference": 6.0,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "e50f9ea415b1d9ac72776dc7b15ecdc2",
+        "push_probability_status": "NOT_ESTIMATED",
+        "selections": {
+          "over": {
+            "american_odds": -120,
+            "market_no_vig_conditional": 0.521739,
+            "point": 6.0,
+            "shadow_conditional_nonpush": 0.525723,
+            "shadow_unconditional_win": null
+          },
+          "under": {
+            "american_odds": 100,
+            "market_no_vig_conditional": 0.478261,
+            "point": 6.0,
+            "shadow_conditional_nonpush": 0.474277,
+            "shadow_unconditional_win": null
+          }
+        },
+        "source_quote_captured_at": "2026-11-29T19:23:51.319761+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-11-29T22:33:23.179809+00:00",
+        "source_report_generated_at": "2026-11-29T22:33:23.922182+00:00",
+        "sport": "icehockey_nhl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 6.4556,
+        "training_latest_eligible_start": "2026-11-28T19:23:51.319761+00:00"
+      },
+      "forecast_sha256": "e0e5bee19fa62f7ce07cb62bc58a1171cb6ef55f4a059aaadd1cca22c570dfd6",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "icehockey_nhl|e50f9ea415b1d9ac72776dc7b15ecdc2|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": null
     },
     {
@@ -29862,8 +31700,104 @@
       "grade_sha256": null,
       "key": "americanfootball_nfl|2cdaecba7c0bff9b58a48a82e6ee17a7|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-11-29T22:33:23.179809+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 1.4072,
+        "anchored_shift": -0.0928,
+        "away_team": "montreal canadiens",
+        "baseline_forecast": -0.7339,
+        "bookmaker": "betmgm",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-01T02:30:00+00:00",
+        "home_team": "utah mammoth",
+        "market": "spreads",
+        "market_reference": 1.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "0c0256e4976c6cc2f31e529e734f2831",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -250,
+            "market_no_vig_conditional": 0.681818,
+            "point": 1.5,
+            "shadow_conditional_nonpush": 0.696295,
+            "shadow_unconditional_win": 0.696295
+          },
+          "home": {
+            "american_odds": 200,
+            "market_no_vig_conditional": 0.318182,
+            "point": -1.5,
+            "shadow_conditional_nonpush": 0.303705,
+            "shadow_unconditional_win": 0.303705
+          }
+        },
+        "source_quote_captured_at": "2026-11-29T19:23:51.319761+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-11-29T22:33:23.179809+00:00",
+        "source_report_generated_at": "2026-11-29T22:33:23.922182+00:00",
+        "sport": "icehockey_nhl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": -0.3568,
+        "training_latest_eligible_start": "2026-11-28T19:23:51.319761+00:00"
+      },
+      "forecast_sha256": "21140b75301394c51bac8d8cfc0526bda8c67d4bf464bb2e58c59d618fa8273b",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "icehockey_nhl|0c0256e4976c6cc2f31e529e734f2831|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-11-29T22:33:23.179809+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 6.4911,
+        "anchored_shift": -0.0089,
+        "away_team": "montreal canadiens",
+        "baseline_forecast": 6.5651,
+        "bookmaker": "betmgm",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-01T02:30:00+00:00",
+        "home_team": "utah mammoth",
+        "market": "totals",
+        "market_reference": 6.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "0c0256e4976c6cc2f31e529e734f2831",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": -118,
+            "market_no_vig_conditional": 0.517364,
+            "point": 6.5,
+            "shadow_conditional_nonpush": 0.515811,
+            "shadow_unconditional_win": 0.515811
+          },
+          "under": {
+            "american_odds": -102,
+            "market_no_vig_conditional": 0.482636,
+            "point": 6.5,
+            "shadow_conditional_nonpush": 0.484189,
+            "shadow_unconditional_win": 0.484189
+          }
+        },
+        "source_quote_captured_at": "2026-11-29T19:23:51.319761+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-11-29T22:33:23.179809+00:00",
+        "source_report_generated_at": "2026-11-29T22:33:23.922182+00:00",
+        "sport": "icehockey_nhl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 6.3224,
+        "training_latest_eligible_start": "2026-11-28T19:23:51.319761+00:00"
+      },
+      "forecast_sha256": "cbc081529dc5060828550a70d038af210315d8318e2cf470d53885180bcfe358",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "icehockey_nhl|0c0256e4976c6cc2f31e529e734f2831|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-11-29T13:02:16.036382+00:00"
+  "updated_at": "2026-11-29T22:33:23.179809+00:00"
 }

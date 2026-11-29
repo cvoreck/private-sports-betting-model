@@ -66,10 +66,12 @@ jobs:
           now = datetime.now(ZoneInfo('America/Los_Angeles'))
           today = now.date()
           manual = os.environ.get('EVENT_NAME') == 'workflow_dispatch'
-          in_window = 6 <= now.hour <= 7
+          # Admit delayed scheduled starts from 06:00 up to (not including) noon PT.
+          # No extra cron entries; all existing duplicate and credit gates still apply.
+          in_window = 6 <= now.hour < 12
           eligible = manual or in_window
           should_run = eligible
-          reason = 'manual trigger' if manual else ('Pacific morning window' if in_window else 'outside Pacific morning window')
+          reason = 'manual trigger' if manual else ('Pacific morning/recovery window' if in_window else 'outside Pacific morning/recovery window')
 
           # Prevent duplicate scheduled processing even if the earlier attempt
           # published no picks. Inspect GitHub run metadata, not Supabase.

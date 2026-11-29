@@ -561,6 +561,20 @@ def record_card_run(conn, card_date, status, candidates, published):
       (card_date, status, candidates, published, detail))
 
 
+def upcoming_at_publication(candidates, card_date, now):
+    """Fail closed for elapsed starts, including time spent ranking or waiting for locks.
+
+    Leave a small two-minute buffer for the final database insert/commit.
+    No extra vendor requests or database reads.
+    """
+    cutoff = now + timedelta(minutes=2)
+    return [c for c in candidates
+            if isinstance(c.get('start'), datetime)
+            and c['start'].tzinfo is not None
+            and c['start'].astimezone(PT).date() == card_date
+            and c['start'] > cutoff]
+
+
 def main():
     logging.basicConfig(level=logging.INFO, format='%(levelname)s %(message)s')
     now = datetime.now(timezone.utc)
@@ -583,7 +597,7 @@ def main():
                 logging.info('Already have %s ranked hypothetical picks for %s; refreshed research on %s, preserved picks', existing, today, refreshed)
                 return
         candidates = find_candidates(conn, today, now)
-        top = rank_candidates(candidates, today)
+        top = rank_candidates(upcoming_at_publication(candidates, today, datetime.now(timezone.utc)), today)
         # Diagnostic summary reflects the chosen card, not merely eligible quotes.
         # Computed from in-memory selections; no extra SQL and no ranking changes.
         selected_by_sport = {
@@ -624,6 +638,15 @@ def main():
             if existing:
                 logging.info('Another run published; skipping')
                 return
+            # Recheck after taking the publication lock. If a candidate has
+            # elapsed, rerank the still-upcoming pool, not just the old top five.
+            publish_now = datetime.now(timezone.utc)
+            fresh = upcoming_at_publication(candidates, today, publish_now)
+            if len(upcoming_at_publication(top, today, publish_now)) != len(top):
+                top = rank_candidates(fresh, today)
+                status = ('published' if len(top) == 5 else
+                          'partial_card' if top else 'insufficient_verified_candidates')
+                logging.info('Publication time recheck: %s still-eligible picks', len(top))
             if top:
                 for rank, c in enumerate(top, 1):
                     pick_label = c['selection']

@@ -5,18 +5,22 @@ on:
   workflow_dispatch:
     inputs:
       run_mode:
-        description: 'cached: manual without paid collection; full: manual collection; morning: guarded 6 AM external trigger'
+        description: 'Manual recovery: cached skips historical collection and Odds API calls'
         required: true
         type: choice
         default: cached
         options:
           - cached
           - full
-          - morning
   schedule:
-    # 06:00 PDT / 06:00 PST; gate below handles DST and late starts.
-    - cron: '0 13 * * *'
-    - cron: '0 14 * * *'
+    # Primary remains exactly 06:00 Pacific year-round.
+    # Recovery checks at 06:15 and 07:15 use the same workflow and quota gates.
+    - cron: '0 6 * * *'
+      timezone: 'America/Los_Angeles'
+    - cron: '15 6 * * *'
+      timezone: 'America/Los_Angeles'
+    - cron: '15 7 * * *'
+      timezone: 'America/Los_Angeles'
 
 permissions:
   contents: read
@@ -71,8 +75,7 @@ jobs:
           event = os.environ.get('EVENT_NAME')
           mode = os.environ.get('RUN_MODE') or 'cached'
           native = event == 'schedule'
-          external = event == 'workflow_dispatch' and mode == 'morning'
-          automatic = native or external
+          automatic = native
           manual = event == 'workflow_dispatch' and mode in ('cached', 'full')
           first_attempt = os.environ.get('GH_RUN_ATTEMPT') == '1'
           main_ref = os.environ.get('GH_REF') == 'refs/heads/main'
@@ -82,11 +85,11 @@ jobs:
           duplicate = False
           reason = 'manual trigger' if manual else ('Pacific morning/recovery window' if eligible else 'outside morning window, non-main ref, or automatic rerun')
 
-          # Both automatic sources share the existing workflow concurrency group.
+          # Native primary and recovery schedules share one concurrency group.
           # Inspect ALL dispatch and schedule runs, irrespective of run number
           # or final success. Never repeat an attempted collection/prediction/
           # publication after a failure or an intentionally empty card.
-          # No extra database queries are needed for cross-trigger deduplication.
+          # No extra database queries are needed for scheduled-run deduplication.
           if eligible and automatic:
               since = (today - timedelta(days=1)).isoformat()
               url = (f"https://api.github.com/repos/{os.environ['GH_REPOSITORY']}"
@@ -207,8 +210,7 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           REQUIRE_SIX_AM: '0'
-          # Only an approved first-attempt morning trigger receives this key.
+          # Only a first-attempt native morning schedule receives this key.
           # Ordinary manual recovery, duplicate runs and the legacy workflow do not.
-          SPORTS_EDGE_MORNING_TRIGGER: ${{ steps.gate.outputs.morning == 'true' && '1' || '0' }}
           PROPLINE_API_KEY: ${{ steps.gate.outputs.morning == 'true' && secrets.PROPLINE_API_KEY || '' }}
         run: python sports_betting_cloud/daily_top5.py

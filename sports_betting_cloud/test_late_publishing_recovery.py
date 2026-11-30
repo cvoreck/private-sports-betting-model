@@ -88,41 +88,59 @@ class LatePublishingRecoveryTests(unittest.TestCase):
         self.assertEqual(self.gate(13,manual=True,existing=5)[0], {"run":"false","collect":"false"})
         self.assertEqual(self.gate(13,manual=True,mode="full")[0], {"run":"true","collect":"true"})
 
-    def test_external_morning_same_window_and_limits(self):
+    def test_github_only_schedule_exact_primary_and_recovery(self):
+        workflow = (ROOT / ".github/workflows/daily-top5.yml").read_text()
+        schedule = workflow.split("  schedule:",1)[1].split("\npermissions:",1)[0]
+        import re
+        self.assertEqual(re.findall(r"- cron: '([^']+)'", schedule),
+                         ["0 6 * * *", "15 6 * * *", "15 7 * * *"])
+        self.assertEqual(schedule.count("timezone: 'America/Los_Angeles'"),3)
+        self.assertNotIn("- morning", workflow)
+        self.assertNotIn("SPORTS_EDGE_MORNING_TRIGGER", workflow)
         for month in (7,11):
-            self.assertEqual(self.gate(6,manual=True,mode="morning",month=month,details=True)[0],
-                             {"run":"true","collect":"true","morning":"true","settle":"true"})
-        for h,m in ((5,59),(12,0),(17,0)):
+            for h,m in ((6,0),(6,15),(7,15)):
+                self.assertEqual(self.gate(h,m,month=month,details=True)[0],
+                                 {"run":"true","collect":"true","morning":"true","settle":"true"})
+
+    def test_removed_external_mode_and_native_reruns_rejected(self):
+        for h,m in ((6,0),(6,15),(12,0),(17,0)):
             self.assertEqual(self.gate(h,m,manual=True,mode="morning",details=True),
                              ({"run":"false","collect":"false","morning":"false","settle":"false"},0,0))
-        for manual in (True,False):
-            for kw in ({"attempt":"2"},{"ref":"refs/heads/test"}):
-                self.assertEqual(self.gate(6,manual=manual,mode="morning",details=True,**kw),
-                                 ({"run":"false","collect":"false","morning":"false","settle":"false"},0,0))
+        for kw in ({"attempt":"2"},{"ref":"refs/heads/test"}):
+            self.assertEqual(self.gate(6,details=True,**kw),
+                             ({"run":"false","collect":"false","morning":"false","settle":"false"},0,0))
 
-    def test_cross_trigger_duplicate_even_later_run_number_and_empty_card(self):
-        prior = [dict(self.prior()[0],id=11,run_number=11,event="workflow_dispatch")]
-        for manual in (True,False):
-            values,db,api = self.gate(6,manual=manual,mode="morning",
-                                      previous=prior,processed=True,details=True)
-            self.assertEqual(values, {"run":"false","collect":"false","morning":"false","settle":"false"})
-            self.assertEqual((db,api),(0,2))
+    def test_recovery_duplicate_even_later_run_number_and_empty_card(self):
+        for event in ("schedule","workflow_dispatch"):
+            prior = [dict(self.prior()[0],id=11,run_number=11,event=event)]
+            for h,m in ((6,15),(7,15)):
+                values,db,api = self.gate(h,m,previous=prior,processed=True,details=True)
+                self.assertEqual(values, {"run":"false","collect":"false","morning":"false","settle":"false"})
+                self.assertEqual((db,api),(0,2))
 
     def test_failed_paid_attempt_blocks_second_automatic_collection(self):
         prior = [dict(self.prior()[0],conclusion="failure",event="schedule")]
         steps = [{"name":"Archive historical game, player and market data","conclusion":"failure"},
                  {"name":"Generate predictions","conclusion":"skipped"}]
-        self.assertEqual(self.gate(7,manual=True,mode="morning",previous=prior,prior_steps=steps,details=True),
+        self.assertEqual(self.gate(7,15,previous=prior,prior_steps=steps,details=True),
                          ({"run":"false","collect":"false","morning":"false","settle":"false"},0,2))
 
-    def test_external_metadata_failure_and_incomplete_listing(self):
-        for kw in ({"failure":True},{"incomplete":True}):
-            self.assertEqual(self.gate(6,manual=True,mode="morning",details=True,**kw),
-                             ({"run":"false","collect":"false","morning":"false","settle":"false"},0,1))
+    def test_failed_settlement_before_collection_can_recover(self):
+        prior = [dict(self.prior()[0],conclusion="failure",event="schedule")]
+        steps = [{"name":"Settle unresolved picks from previous days (ESPN only)","conclusion":"failure"},
+                 {"name":"Archive historical game, player and market data","conclusion":"skipped"},
+                 {"name":"Generate predictions","conclusion":"skipped"}]
+        self.assertEqual(self.gate(6,15,previous=prior,prior_steps=steps,details=True)[0],
+                         {"run":"true","collect":"true","morning":"true","settle":"true"})
 
-    def test_external_existing_card_and_native_delayed_settlement(self):
-        self.assertEqual(self.gate(6,manual=True,mode="morning",existing=5,details=True)[0],
-                         {"run":"false","collect":"false","morning":"false","settle":"false"})
+    def test_metadata_failure_and_incomplete_listing_keep_settlement(self):
+        for kw in ({"failure":True},{"incomplete":True}):
+            self.assertEqual(self.gate(6,15,details=True,**kw),
+                             ({"run":"false","collect":"false","morning":"false","settle":"true"},0,1))
+
+    def test_existing_card_and_native_delayed_settlement(self):
+        self.assertEqual(self.gate(6,15,existing=5,details=True)[0],
+                         {"run":"false","collect":"false","morning":"false","settle":"true"})
         self.assertEqual(self.gate(13,details=True),
                          ({"run":"false","collect":"false","morning":"false","settle":"true"},0,0))
         self.assertEqual(self.gate(13,manual=True,mode="cached",details=True)[0]["morning"],"false")

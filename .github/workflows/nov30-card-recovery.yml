@@ -1,0 +1,187 @@
+name: One-time November 30 morning card recovery
+on:
+  push:
+    branches:
+      - recovery/nov30-2026-morning-card
+    paths:
+      - '.github/workflows/nov30-card-recovery.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: sports-edge-daily-top5
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: 25d6f2d15bc3efccde85271c431297cd4ceeb36f
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: python -m pip install -r sports_betting_cloud/automation-requirements.txt
+
+      - name: Check Pacific schedule and skip existing card
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RUN_MODE: ${{ inputs.run_mode }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
+          GH_WORKFLOW: daily-top5.yml
+          GH_RUN_ID: ${{ github.run_id }}
+          GH_RUN_NUMBER: ${{ github.run_number }}
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          import psycopg
+          import json
+          from urllib.request import Request, urlopen
+          from urllib.error import URLError, HTTPError
+
+          now = datetime.now(ZoneInfo('America/Los_Angeles'))
+          today = now.date()
+          manual = os.environ.get('EVENT_NAME') == 'workflow_dispatch'
+          # Admit delayed scheduled starts from 06:00 up to (not including) noon PT.
+          # No extra cron entries; all existing duplicate and credit gates still apply.
+          in_window = 6 <= now.hour < 12
+          eligible = today.isoformat() == '2026-11-30' and in_window
+          should_run = eligible
+          reason = 'approved one-time recovery window' if eligible else 'outside approved November 30 recovery window'
+          prior_collection = False
+
+          # Prevent duplicate scheduled processing even if the earlier attempt
+          # published no picks. Inspect GitHub run metadata, not Supabase.
+          if eligible and not manual:
+              url = (f"https://api.github.com/repos/{os.environ['GH_REPOSITORY']}"
+                     f"/actions/workflows/{os.environ['GH_WORKFLOW']}/runs?per_page=50")
+              try:
+                  req = Request(url, headers={
+                      'Authorization': f"Bearer {os.environ['GH_TOKEN']}",
+                      'Accept': 'application/vnd.github+json',
+                      'User-Agent': 'sports-edge-daily-gate'})
+                  with urlopen(req, timeout=15) as response:
+                      runs = json.load(response).get('workflow_runs', [])
+                  prior = []
+                  for run in runs:
+                      if run.get('status') != 'completed':
+                          continue
+                      created = datetime.fromisoformat(run['created_at'].replace('Z', '+00:00'))
+                      if created.astimezone(ZoneInfo('America/Los_Angeles')).date() != today:
+                          continue
+                      # A green workflow may have skipped every pipeline step.
+                      # Verify that prediction generation actually executed before
+                      # treating an earlier run as a completed daily attempt.
+                      jobs_url = (f"https://api.github.com/repos/{os.environ['GH_REPOSITORY']}"
+                                  f"/actions/runs/{run['id']}/jobs?per_page=100")
+                      jobs_req = Request(jobs_url, headers={
+                          'Authorization': f"Bearer {os.environ['GH_TOKEN']}",
+                          'Accept': 'application/vnd.github+json',
+                          'User-Agent': 'sports-edge-daily-gate'})
+                      with urlopen(jobs_req, timeout=15) as jobs_response:
+                          jobs = json.load(jobs_response).get('jobs', [])
+                      # Never repeat paid collection if an earlier run already attempted it.
+                      prior_collection = prior_collection or any(
+                          step.get('name') == 'Archive historical game, player and market data'
+                          and step.get('conclusion') not in (None, 'skipped')
+                          for job in jobs for step in job.get('steps', [])
+                      )
+                      processed = run.get('conclusion') == 'success' and any(
+                          step.get('name') == 'Generate predictions'
+                          and step.get('conclusion') == 'success'
+                          for job in jobs for step in job.get('steps', [])
+                      )
+                      if processed:
+                          prior.append(run['id'])
+                      else:
+                          print(f"Ignoring successful but non-processing scheduled run {run['id']}")
+                  if prior:
+                      should_run = False
+                      reason = f'Previous successful scheduled run(s) today: {prior}; skip duplicate'
+              except (URLError, TimeoutError, ValueError, KeyError, OSError) as exc:
+                  # Fail closed to protect egress/credits; manual dispatch remains available.
+                  should_run = False
+                  reason = f'Cannot verify prior runs ({exc}); skip scheduled attempt safely'
+
+          if should_run:
+              with psycopg.connect(os.environ['DATABASE_URL'], connect_timeout=15) as conn:
+                  # Skip API calls if today's ranked card already exists.
+                  # The picks.date column is stored as TEXT.
+                  count = conn.execute('''SELECT COUNT(*) FROM picks
+                      WHERE date=%s::text AND kind='Hypothetical' AND rank IS NOT NULL''',
+                      (today,)).fetchone()[0]
+                  if count:
+                      should_run = False
+                      reason = f'{count} ranked picks already exist for {today}; skip to avoid repeated research and database traffic'
+                  else:
+                      reason = f'No ranked picks for {today}; run normal publishing pipeline'
+
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as f:
+              f.write(f"run={'true' if should_run else 'false'}\n")
+              f.write(f"collect={'true' if should_run and not prior_collection else 'false'}\n")
+          print(f'Pacific timestamp: {now.isoformat()}')
+          print(f'Trigger: {os.environ.get("EVENT_NAME")}')
+          print(f'Run publishing pipeline: {should_run}; reason: {reason}')
+          PY
+
+      # Settlement is independent of whether today's card needs publishing.
+      # This runs on scheduled and manual (including cached) invocations,
+      # even when the gate suppresses duplicate publishing.
+      - name: Settle unresolved picks from previous days (ESPN only)
+        if: steps.gate.outputs.run == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python sports_betting_cloud/settle_picks.py
+
+      - name: Archive historical game, player and market data
+        if: steps.gate.outputs.collect == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          ESPN_BACKFILL_DAYS: '7'
+          MAX_PROP_EVENT_REQUESTS: '0'
+          ODDS_MONTHLY_RESERVE: '50'
+          ODDS_MONTHLY_LIMIT: '500'
+          # Verify this matches your actual Odds API billing reset day.
+          ODDS_RESET_DAY: '1'
+        run: python sports_betting_cloud/historical_collector.py
+
+      - name: Update compact completed-games history (no external API calls)
+        if: steps.gate.outputs.collect == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python sports_betting_cloud/update_compact_history.py
+
+      - name: Generate predictions
+        if: steps.gate.outputs.run == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          CANONICAL_HISTORY: '1'
+        run: python sports_betting_cloud/prediction_engine.py
+
+      - name: Publish Top 5 once
+        if: steps.gate.outputs.run == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          REQUIRE_SIX_AM: '0'
+          # Only the existing scheduled publisher, on its first attempt, may use
+          # PropLine. Manual reruns and the legacy workflow never receive the key.
+          PROPLINE_API_KEY: ''
+        run: python sports_betting_cloud/daily_top5.py

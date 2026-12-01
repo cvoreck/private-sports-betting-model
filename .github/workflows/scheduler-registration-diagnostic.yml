@@ -1,0 +1,41 @@
+name: Read-only daily scheduler registration diagnostic
+on:
+  push:
+    branches:
+      - diagnostics/daily-scheduler-registration-20261201
+    paths:
+      - '.github/workflows/scheduler-registration-diagnostic.yml'
+permissions:
+  actions: read
+  contents: read
+jobs:
+  inspect:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Inspect registration and schedule events (GitHub API only)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os,json
+          from urllib.request import Request,urlopen
+          from urllib.error import HTTPError
+          root='https://api.github.com/repos/'+os.environ['GH_REPO']
+          def get(path):
+              request=Request(root+path,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','User-Agent':'scheduler-diagnostic'})
+              with urlopen(request,timeout=15) as response:
+                  return json.load(response)
+          w=get('/actions/workflows/daily-top5.yml')
+          print('REGISTRATION',json.dumps({k:w.get(k) for k in ['id','name','path','state','created_at','updated_at']}))
+          r=get('/actions/workflows/daily-top5.yml/runs?per_page=20')
+          for x in r['workflow_runs']:
+              print('DAILY_RUN',json.dumps({k:x.get(k) for k in ['id','event','status','conclusion','created_at','run_started_at','head_branch','head_sha']}))
+          workflows=get('/actions/workflows?per_page=100')
+          for x in workflows['workflows']:
+              if x.get('state')=='active' and ('shadow' in x['name'].lower() or 'historical' in x['name'].lower() or 'daily top 5' in x['name'].lower()):
+                  print('ACTIVE_WORKFLOW',json.dumps({k:x.get(k) for k in ['id','name','path','state']}))
+          PY

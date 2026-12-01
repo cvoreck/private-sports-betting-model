@@ -1,34 +1,34 @@
 {
   "accuracy_comparisons_exclude_abstentions": true,
   "candidate_screening": {
-    "valid_capture_candidates": 14
+    "valid_capture_candidates": 11
   },
   "capture_this_run": {
-    "already_frozen": 14,
+    "already_frozen": 0,
     "duplicate_matchup_filtered": 0,
-    "new": 0
+    "new": 11
   },
   "capture_window_hours_before_start": 72,
   "database_writes": 0,
   "evaluation_mode": "IMMUTABLE_PROSPECTIVE_SHADOW_GRADING",
   "first_capture_per_sport_event_market_version": true,
-  "generated_at": "2026-11-30T14:59:56.022805+00:00",
+  "generated_at": "2026-12-01T06:33:13.489551+00:00",
   "github_branch_write": true,
   "grading_database_read_counts": {
     "americanfootball_nfl": {
-      "espn_snapshot_candidates": 31,
+      "espn_snapshot_candidates": 41,
       "rows": 0,
-      "snapshot_finals_added": 31,
-      "windows": 4
+      "snapshot_finals_added": 41,
+      "windows": 5
     },
     "basketball_nba": {
-      "espn_snapshot_candidates": 116,
+      "espn_snapshot_candidates": 126,
       "rows": 0,
-      "snapshot_finals_added": 107,
-      "windows": 2
+      "snapshot_finals_added": 117,
+      "windows": 3
     },
     "icehockey_nhl": {
-      "espn_snapshot_candidates": 129,
+      "espn_snapshot_candidates": 131,
       "rows": 0,
       "snapshot_finals_added": 91,
       "windows": 3
@@ -37,8 +37,9 @@
   "grading_this_run": {
     "counts": {
       "already_graded": 448,
-      "awaiting_result_lag": 46,
-      "later_quote_observed": 78
+      "awaiting_result_lag": 25,
+      "later_quote_observed": 86,
+      "newly_graded": 32
     },
     "pending_reasons": {}
   },
@@ -63,9 +64,9 @@
   "publisher_changed": false,
   "read_only_database": true,
   "real_bets_selected": 0,
-  "records_graded": 448,
-  "records_pending": 46,
-  "records_total": 494,
+  "records_graded": 480,
+  "records_pending": 25,
+  "records_total": 505,
   "returns_or_ev_reported": false,
   "sports": {
     "americanfootball_nfl": {
@@ -74,68 +75,68 @@
         "calibration_bins": [
           {
             "bin": 4,
-            "mean_shadow_probability": 0.4899,
-            "n": 16,
+            "mean_shadow_probability": 0.4897,
+            "n": 20,
             "observed_rate": 0.5
           },
           {
             "bin": 5,
-            "mean_shadow_probability": 0.5134,
-            "n": 13,
-            "observed_rate": 0.5385
+            "mean_shadow_probability": 0.5146,
+            "n": 18,
+            "observed_rate": 0.5
           }
         ],
-        "captured": 41,
-        "graded": 30,
-        "graded_non_abstained": 30,
-        "line_movement_sample": 18,
+        "captured": 42,
+        "graded": 40,
+        "graded_non_abstained": 40,
+        "line_movement_sample": 22,
         "mean_absolute_error": {
-          "anchored": 9.4267,
-          "baseline": 10.7063,
-          "market": 9.4,
-          "trained": 9.8154
+          "anchored": 8.5299,
+          "baseline": 10.0807,
+          "market": 8.4625,
+          "trained": 9.3825
         },
-        "mean_later_observed_line_shift": -0.1389,
+        "mean_later_observed_line_shift": -0.2955,
         "nonpush_conditional_brier": {
-          "market_no_vig": 0.249324,
-          "shadow_heuristic": 0.249478
+          "market_no_vig": 0.25008,
+          "shadow_heuristic": 0.251296
         },
-        "nonpush_sample": 29,
-        "pending": 11
+        "nonpush_sample": 38,
+        "pending": 2
       },
       "totals": {
         "abstained": 0,
         "calibration_bins": [
           {
             "bin": 4,
-            "mean_shadow_probability": 0.4931,
-            "n": 12,
-            "observed_rate": 0.4167
+            "mean_shadow_probability": 0.493,
+            "n": 17,
+            "observed_rate": 0.4706
           },
           {
             "bin": 5,
-            "mean_shadow_probability": 0.5096,
-            "n": 18,
-            "observed_rate": 0.5556
+            "mean_shadow_probability": 0.5089,
+            "n": 23,
+            "observed_rate": 0.5652
           }
         ],
-        "captured": 41,
-        "graded": 30,
-        "graded_non_abstained": 30,
-        "line_movement_sample": 18,
+        "captured": 42,
+        "graded": 40,
+        "graded_non_abstained": 40,
+        "line_movement_sample": 22,
         "mean_absolute_error": {
-          "anchored": 10.6385,
-          "baseline": 10.3681,
-          "market": 10.6833,
-          "trained": 10.4182
+          "anchored": 10.2248,
+          "baseline": 9.9496,
+          "market": 10.2625,
+          "trained": 10.0705
         },
-        "mean_later_observed_line_shift": 0.0278,
+        "mean_later_observed_line_shift": -0.2045,
         "nonpush_conditional_brier": {
-          "market_no_vig": 0.24956,
-          "shadow_heuristic": 0.248227
+          "market_no_vig": 0.249331,
+          "shadow_heuristic": 0.24821
         },
-        "nonpush_sample": 30,
-        "pending": 11
+        "nonpush_sample": 40,
+        "pending": 2
       }
     },
     "basketball_nba": {
@@ -144,68 +145,68 @@
         "calibration_bins": [
           {
             "bin": 4,
-            "mean_shadow_probability": 0.489,
-            "n": 54,
-            "observed_rate": 0.4259
+            "mean_shadow_probability": 0.4892,
+            "n": 57,
+            "observed_rate": 0.4211
           },
           {
             "bin": 5,
             "mean_shadow_probability": 0.5128,
-            "n": 53,
-            "observed_rate": 0.4906
+            "n": 56,
+            "observed_rate": 0.4643
           }
         ],
         "captured": 113,
-        "graded": 107,
-        "graded_non_abstained": 107,
+        "graded": 113,
+        "graded_non_abstained": 113,
         "line_movement_sample": 9,
         "mean_absolute_error": {
-          "anchored": 10.1196,
-          "baseline": 10.1543,
-          "market": 10.1121,
-          "trained": 10.3833
+          "anchored": 10.2484,
+          "baseline": 10.2591,
+          "market": 10.2301,
+          "trained": 10.5997
         },
         "mean_later_observed_line_shift": -0.6111,
         "nonpush_conditional_brier": {
-          "market_no_vig": 0.250064,
-          "shadow_heuristic": 0.25034
+          "market_no_vig": 0.249988,
+          "shadow_heuristic": 0.250544
         },
-        "nonpush_sample": 107,
-        "pending": 6
+        "nonpush_sample": 113,
+        "pending": 0
       },
       "totals": {
         "abstained": 0,
         "calibration_bins": [
           {
             "bin": 4,
-            "mean_shadow_probability": 0.4926,
-            "n": 43,
-            "observed_rate": 0.3953
+            "mean_shadow_probability": 0.4927,
+            "n": 44,
+            "observed_rate": 0.4091
           },
           {
             "bin": 5,
-            "mean_shadow_probability": 0.5083,
-            "n": 64,
-            "observed_rate": 0.5312
+            "mean_shadow_probability": 0.5089,
+            "n": 69,
+            "observed_rate": 0.5072
           }
         ],
         "captured": 113,
-        "graded": 107,
-        "graded_non_abstained": 107,
+        "graded": 113,
+        "graded_non_abstained": 113,
         "line_movement_sample": 9,
         "mean_absolute_error": {
-          "anchored": 15.4378,
-          "baseline": 16.3268,
-          "market": 15.4252,
-          "trained": 16.3317
+          "anchored": 15.0398,
+          "baseline": 16.2388,
+          "market": 15.0221,
+          "trained": 16.2399
         },
         "mean_later_observed_line_shift": -0.9444,
         "nonpush_conditional_brier": {
-          "market_no_vig": 0.248899,
-          "shadow_heuristic": 0.249198
+          "market_no_vig": 0.249056,
+          "shadow_heuristic": 0.249472
         },
-        "nonpush_sample": 107,
-        "pending": 6
+        "nonpush_sample": 113,
+        "pending": 0
       }
     },
     "icehockey_nhl": {
@@ -283,7 +284,7 @@
             "observed_rate": 0.52
           }
         ],
-        "captured": 97,
+        "captured": 106,
         "graded": 91,
         "graded_non_abstained": 91,
         "line_movement_sample": 16,
@@ -299,7 +300,7 @@
           "shadow_heuristic": 0.249689
         },
         "nonpush_sample": 91,
-        "pending": 6
+        "pending": 15
       }
     }
   },

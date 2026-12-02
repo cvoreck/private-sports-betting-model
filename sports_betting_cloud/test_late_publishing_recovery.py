@@ -60,9 +60,9 @@ class LatePublishingRecoveryTests(unittest.TestCase):
 
     def test_scheduled_window_boundaries_and_dst(self):
         for month in (7, 11):
-            for h, m in ((6,0),(7,59),(8,0),(11,59)):
+            for h, m in ((6,0),(7,59)):
                 self.assertEqual(self.gate(h,m,month=month)[0], {"run":"true","collect":"true"})
-            for h,m in ((5,59),(12,0),(12,47),(17,0),(23,59)):
+            for h,m in ((5,59),(8,0),(11,59),(12,0),(12,47),(17,0),(23,59)):
                 self.assertEqual(self.gate(h,m,month=month), ({"run":"false","collect":"false"},0,0))
 
     def prior(self):
@@ -70,18 +70,18 @@ class LatePublishingRecoveryTests(unittest.TestCase):
                  "created_at":"2026-11-28T14:15:00Z"}]
 
     def test_prior_success_still_blocks_even_empty_card(self):
-        values, db, api = self.gate(10, previous=self.prior(), processed=True)
+        values, db, api = self.gate(7, previous=self.prior(), processed=True)
         self.assertEqual(values, {"run":"false","collect":"false"})
         self.assertEqual((db,api),(0,2))
 
     def test_prior_skipped_job_allows_recovery(self):
-        values, db, api = self.gate(10, previous=self.prior(), processed=False)
+        values, db, api = self.gate(7, previous=self.prior(), processed=False)
         self.assertEqual(values, {"run":"true","collect":"true"})
         self.assertEqual((db,api),(1,2))
 
     def test_existing_card_and_unavailable_metadata_fail_closed(self):
-        self.assertEqual(self.gate(10,existing=5)[0], {"run":"false","collect":"false"})
-        self.assertEqual(self.gate(10,failure=True), ({"run":"false","collect":"false"},0,1))
+        self.assertEqual(self.gate(7,existing=5)[0], {"run":"false","collect":"false"})
+        self.assertEqual(self.gate(7,failure=True), ({"run":"false","collect":"false"},0,1))
 
     def test_manual_cached_unchanged(self):
         self.assertEqual(self.gate(13,manual=True)[0], {"run":"true","collect":"false"})
@@ -102,54 +102,29 @@ class LatePublishingRecoveryTests(unittest.TestCase):
             local = utc.astimezone(PT)
             self.assertEqual((local.hour,local.minute),(6,0))
             self.assertEqual(self.gate(local.hour,local.minute,month=month,details=True)[0],
-                             {"run":"true","collect":"true","morning":"true","settle":"true"})
+                             {"run":"true","collect":"true"})
         # Winter's earlier UTC entry is before the publishing window.
         self.assertEqual(self.gate(5,month=11,details=True)[0]["run"],"false")
         # Summer's second UTC entry cannot repeat completed collection.
         self.assertEqual(self.gate(7,month=7,existing=5,details=True)[0]["run"],"false")
 
-    def test_removed_external_mode_and_native_reruns_rejected(self):
-        for h,m in ((6,0),(6,15),(12,0),(17,0)):
-            self.assertEqual(self.gate(h,m,manual=True,mode="morning",details=True),
-                             ({"run":"false","collect":"false","morning":"false","settle":"false"},0,0))
-        for kw in ({"attempt":"2"},{"ref":"refs/heads/test"}):
-            self.assertEqual(self.gate(6,details=True,**kw),
-                             ({"run":"false","collect":"false","morning":"false","settle":"false"},0,0))
+    def test_original_settlement_independent_of_publish_gate(self):
+        workflow = (ROOT / ".github/workflows/daily-top5.yml").read_text()
+        settle = workflow.split("- name: Settle unresolved picks from previous days (ESPN only)",1)[1].split("- name:",1)[0]
+        self.assertNotIn("if:", settle)
+        self.assertIn("run: python sports_betting_cloud/settle_picks.py", settle)
 
-    def test_recovery_duplicate_even_later_run_number_and_empty_card(self):
-        for event in ("schedule","workflow_dispatch"):
-            prior = [dict(self.prior()[0],id=11,run_number=11,event=event)]
-            for h,m in ((6,15),(7,15)):
-                values,db,api = self.gate(h,m,previous=prior,processed=True,details=True)
-                self.assertEqual(values, {"run":"false","collect":"false","morning":"false","settle":"false"})
-                self.assertEqual((db,api),(0,2))
+    def test_original_schedule_duplicate_protection(self):
+        for hour in (6,7):
+            values,db,api = self.gate(hour,15,previous=self.prior(),processed=True)
+            self.assertEqual(values, {"run":"false","collect":"false"})
+            self.assertEqual((db,api),(0,2))
 
-    def test_failed_paid_attempt_blocks_second_automatic_collection(self):
-        prior = [dict(self.prior()[0],conclusion="failure",event="schedule")]
-        steps = [{"name":"Archive historical game, player and market data","conclusion":"failure"},
-                 {"name":"Generate predictions","conclusion":"skipped"}]
-        self.assertEqual(self.gate(7,15,previous=prior,prior_steps=steps,details=True),
-                         ({"run":"false","collect":"false","morning":"false","settle":"false"},0,2))
-
-    def test_failed_settlement_before_collection_can_recover(self):
-        prior = [dict(self.prior()[0],conclusion="failure",event="schedule")]
-        steps = [{"name":"Settle unresolved picks from previous days (ESPN only)","conclusion":"failure"},
-                 {"name":"Archive historical game, player and market data","conclusion":"skipped"},
-                 {"name":"Generate predictions","conclusion":"skipped"}]
-        self.assertEqual(self.gate(6,15,previous=prior,prior_steps=steps,details=True)[0],
-                         {"run":"true","collect":"true","morning":"true","settle":"true"})
-
-    def test_metadata_failure_and_incomplete_listing_keep_settlement(self):
-        for kw in ({"failure":True},{"incomplete":True}):
-            self.assertEqual(self.gate(6,15,details=True,**kw),
-                             ({"run":"false","collect":"false","morning":"false","settle":"true"},0,1))
-
-    def test_existing_card_and_native_delayed_settlement(self):
-        self.assertEqual(self.gate(6,15,existing=5,details=True)[0],
-                         {"run":"false","collect":"false","morning":"false","settle":"true"})
-        self.assertEqual(self.gate(13,details=True),
-                         ({"run":"false","collect":"false","morning":"false","settle":"true"},0,0))
-        self.assertEqual(self.gate(13,manual=True,mode="cached",details=True)[0]["morning"],"false")
+    def test_original_manual_full_and_existing_card(self):
+        self.assertEqual(self.gate(13,manual=True,mode="full",existing=5)[0],
+                         {"run":"false","collect":"false"})
+        self.assertEqual(self.gate(13,manual=True,mode="full")[0],
+                         {"run":"true","collect":"true"})
 
     def test_publication_filter_rejects_elapsed_and_near_start(self):
         source = (ROOT / "sports_betting_cloud/daily_top5.py").read_text()

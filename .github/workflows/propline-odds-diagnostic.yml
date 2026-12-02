@@ -1,4 +1,4 @@
-name: One-time PropLine odds diagnostic (read only) — final NHL request only
+name: One-time PropLine odds diagnostic (read only) — narrow NBA/CBB follow-up
 on:
   push:
     branches: [diagnostics/propline-odds-20261202]

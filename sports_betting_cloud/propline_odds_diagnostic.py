@@ -56,12 +56,12 @@ def summary(vals):
     return {"n":len(vals),"median":round(statistics.median(vals),2),"max":round(max(vals),2)} if vals else {"n":0}
 key=os.environ.get("PROPLINE_API_KEY")
 if not key or day.isoformat()!="2026-12-02": raise SystemExit("No key or outside approved diagnostic date")
-specs=[("hockey_nhl","icehockey_nhl","hockey","nhl")]
+specs=[("basketball_ncaab","basketball_ncaab","basketball","mens-college-basketball"),("basketball_nba","basketball_nba","basketball","nba")]
 # At most two cached snapshot reads, read-only transaction, cap response bytes in SQL.
 cached={}
 try:
     with psycopg.connect(os.environ["DATABASE_URL"],connect_timeout=10,options="-c default_transaction_read_only=on -c statement_timeout=10000") as c:
-        for sport in ("icehockey_nhl",):
+        for sport in ("basketball_nba",):
             row=c.execute("""SELECT CASE WHEN octet_length(payload::text)<=524288 THEN payload ELSE NULL END, octet_length(payload::text) FROM historical_snapshots WHERE source='the-odds-api' AND sport=%s AND category='daily_odds_cache' AND item_key=%s ORDER BY collected_at DESC LIMIT 1""",(sport,day.isoformat())).fetchone()
             cached[sport]=(row[0] or {}).get("events",[]) if row else []
             print("CACHE",sport,"bytes",row[1] if row else 0,"events",len(cached[sport]),flush=True)
@@ -85,7 +85,7 @@ for provider,sport,domain,league in specs:
                 boards.extend(board.get("events",[]))
             except Exception as exc: print("ESPN_READ_FAILED",provider,type(exc).__name__,flush=True)
         idx=build_index(boards)
-        matched=0;ranked=0;ids=set();unique=set();qcounts=Counter();gamecounts=Counter();bookcounts=Counter();ages=[];missing_ts=0;fresh_counts=Counter();delta=[];near_delta=[];same=0;compared=0;matched_cache=0;gaps=0
+        compact=[];matched=0;ranked=0;ids=set();unique=set();qcounts=Counter();gamecounts=Counter();bookcounts=Counter();ages=[];missing_ts=0;fresh_counts=Counter();delta=[];near_delta=[];same=0;compared=0;matched_cache=0;gaps=0
         for e in today:
             start=dt(e["commence_time"])
             match=lookup(idx,e.get("home_team"),e.get("away_team"),start)
@@ -94,6 +94,10 @@ for provider,sport,domain,league in specs:
                 if any(1<=int(c.get("curatedRank",{}).get("current",99) or 99)<=25 for c in (match[1],match[2])): ranked+=1
             if e.get("id") is not None: unique.add(str(e["id"]))
             qs=quotes(e)
+            if match:
+                fresh=[{"book":k[0],"market":k[1],"selection":k[2],"point":k[3],"price":p,"last_update":u.isoformat()} for k,(p,u) in qs.items() if u and -120<=(now-u).total_seconds()<=900]
+                if fresh:
+                    compact.append({"provider_id":str(e.get("id")),"espn_id":str(match[0]["id"]),"home_team":e.get("home_team"),"away_team":e.get("away_team"),"start":start.isoformat(),"quotes":fresh})
             for m in {k[1] for k in qs}: gamecounts[m]+=1
             for k,(p,u) in qs.items():
                 qcounts[k[1]]+=1;bookcounts[k[0]]+=1
@@ -110,6 +114,6 @@ for provider,sport,domain,league in specs:
                     diff=abs(probs(p)-probs(p0))*100;delta.append(diff);compared+=1;same+=p==p0
                     if u and u0 and abs((u-u0).total_seconds())<=300: near_delta.append(diff)
                 gaps+=len(qs.keys()-cq.keys())
-        print("RESULT",provider,json.dumps({"events_all":len(data),"today_future":len(today),"unique_ids":len(unique),"espn_exact_matches":matched,"espn_unique_ids":len(ids),"espn_ranked_heuristic":ranked,"games_by_market":dict(gamecounts),"quotes_by_market":dict(qcounts),"book_quotes":dict(bookcounts),"timestamp_age_min":summary(ages),"missing_timestamps":missing_ts,"fresh_15min_quotes":dict(fresh_counts),"matched_cached_games":matched_cache,"same_book_line_quotes_compared":compared,"exact_price_agreement":same,"abs_implied_probability_difference_pp":summary(delta),"within_5min_timestamp_difference_pp":summary(near_delta),"additional_quote_keys":gaps}),flush=True)
+        print("RESULT",provider,json.dumps({"compact_verified_bytes":len(json.dumps(compact,separators=(",",":")).encode()),"compact_verified_games":len(compact),"raw_bytes":size,"events_all":len(data),"today_future":len(today),"unique_ids":len(unique),"espn_exact_matches":matched,"espn_unique_ids":len(ids),"espn_ranked_heuristic":ranked,"games_by_market":dict(gamecounts),"quotes_by_market":dict(qcounts),"book_quotes":dict(bookcounts),"timestamp_age_min":summary(ages),"missing_timestamps":missing_ts,"fresh_15min_quotes":dict(fresh_counts),"matched_cached_games":matched_cache,"same_book_line_quotes_compared":compared,"exact_price_agreement":same,"abs_implied_probability_difference_pp":summary(delta),"within_5min_timestamp_difference_pp":summary(near_delta),"additional_quote_keys":gaps}),flush=True)
     except Exception as exc:
         print("STOP",provider,type(exc).__name__,getattr(exc,"code",""),flush=True);break

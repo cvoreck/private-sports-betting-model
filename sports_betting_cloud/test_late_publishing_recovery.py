@@ -88,19 +88,25 @@ class LatePublishingRecoveryTests(unittest.TestCase):
         self.assertEqual(self.gate(13,manual=True,existing=5)[0], {"run":"false","collect":"false"})
         self.assertEqual(self.gate(13,manual=True,mode="full")[0], {"run":"true","collect":"true"})
 
-    def test_github_only_schedule_exact_primary_and_recovery(self):
+    def test_original_github_schedule_exact_six_am_in_both_seasons(self):
         workflow = (ROOT / ".github/workflows/daily-top5.yml").read_text()
         schedule = workflow.split("  schedule:",1)[1].split("\npermissions:",1)[0]
         import re
         self.assertEqual(re.findall(r"- cron: '([^']+)'", schedule),
-                         ["0 6 * * *", "15 6 * * *", "15 7 * * *"])
-        self.assertEqual(schedule.count("timezone: 'America/Los_Angeles'"),3)
+                         ["0 13 * * *", "0 14 * * *"])
+        self.assertNotIn("timezone:", schedule)
         self.assertNotIn("- morning", workflow)
         self.assertNotIn("SPORTS_EDGE_MORNING_TRIGGER", workflow)
-        for month in (7,11):
-            for h,m in ((6,0),(6,15),(7,15)):
-                self.assertEqual(self.gate(h,m,month=month,details=True)[0],
-                                 {"run":"true","collect":"true","morning":"true","settle":"true"})
+        for month, utc_hour in ((7,13),(11,14)):
+            utc = dt.datetime(2026,month,28,utc_hour,tzinfo=dt.timezone.utc)
+            local = utc.astimezone(PT)
+            self.assertEqual((local.hour,local.minute),(6,0))
+            self.assertEqual(self.gate(local.hour,local.minute,month=month,details=True)[0],
+                             {"run":"true","collect":"true","morning":"true","settle":"true"})
+        # Winter's earlier UTC entry is before the publishing window.
+        self.assertEqual(self.gate(5,month=11,details=True)[0]["run"],"false")
+        # Summer's second UTC entry cannot repeat completed collection.
+        self.assertEqual(self.gate(7,month=7,existing=5,details=True)[0]["run"],"false")
 
     def test_removed_external_mode_and_native_reruns_rejected(self):
         for h,m in ((6,0),(6,15),(12,0),(17,0)):

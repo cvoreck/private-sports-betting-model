@@ -73,6 +73,16 @@ def migrate(conn, dry_run=False, batch_size=500):
              WHERE source='espn' AND category='game' AND event_id <> ''
                AND payload #>> '{status,type,completed}' = 'true'
              ORDER BY sport, event_id, collected_at DESC, id DESC"""
+    if not dry_run:
+        # Compare only the latest final observation per event. Transfer only
+        # missing or newer finals; keep existing canonical-only records intact.
+        sql = """WITH latest AS (""" + sql + """)
+            SELECT l.sport, l.event_id, l.payload, l.collected_at
+            FROM latest l
+            LEFT JOIN canonical_completed_games c
+              ON c.sport=l.sport AND c.event_id=l.event_id
+            WHERE c.event_id IS NULL OR c.source_collected_at < l.collected_at
+            ORDER BY l.sport, l.event_id"""
     count = skipped = 0
     with conn.cursor(name='canonical_backfill_cursor') as cursor:
         cursor.execute(sql)

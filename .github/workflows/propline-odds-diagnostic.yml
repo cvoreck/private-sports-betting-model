@@ -1,0 +1,25 @@
+name: One-time PropLine odds diagnostic (read only)
+on:
+  push:
+    branches: [diagnostics/propline-odds-20261202]
+    paths: ['.github/workflows/propline-odds-diagnostic.yml']
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'psycopg[binary]'
+      - name: Read-only bounded provider comparison
+        env:
+          PROPLINE_API_KEY: ${{ secrets.PROPLINE_API_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python sports_betting_cloud/propline_odds_diagnostic.py

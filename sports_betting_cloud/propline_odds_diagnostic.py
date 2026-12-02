@@ -25,7 +25,7 @@ def upcoming(e):
 def get(url,headers,cap):
     with opener.open(Request(url,headers=headers),timeout=18) as r:
         raw=r.read(cap+1)
-        if len(raw)>cap: raise ValueError("response exceeds bounded size")
+        if len(raw)>cap: raise OverflowError("response exceeds bounded size")
         return json.loads(raw),len(raw),dict((k.lower(),v) for k,v in r.headers.items())
 def probs(p):
     return 100/(100+p) if p>0 else -p/(100-p)
@@ -54,7 +54,7 @@ def summary(vals):
     return {"n":len(vals),"median":round(statistics.median(vals),2),"max":round(max(vals),2)} if vals else {"n":0}
 key=os.environ.get("PROPLINE_API_KEY")
 if not key or day.isoformat()!="2026-12-02": raise SystemExit("No key or outside approved diagnostic date")
-specs=[("basketball_ncaab","basketball_ncaab","basketball","mens-college-basketball"),("basketball_nba","basketball_nba","basketball","nba"),("hockey_nhl","icehockey_nhl","hockey","nhl")]
+specs=[("basketball_nba","basketball_nba","basketball","nba"),("hockey_nhl","icehockey_nhl","hockey","nhl")]
 # At most two cached snapshot reads, read-only transaction, cap response bytes in SQL.
 cached={}
 try:
@@ -68,7 +68,10 @@ except Exception as e:
 for provider,sport,domain,league in specs:
     try:
         data,size,h=get("https://api.prop-line.com/v1/sports/"+provider+"/odds?"+urlencode({"markets":"h2h,spreads,totals","bookmakers":",".join(sorted(books))}),{"X-API-Key":key,"Accept":"application/json"},4*1024*1024)
-        cap,used,left=[int(h.get("x-daily-"+x,"-1")) for x in ("limit","used","remaining")]
+        try:
+            cap,used,left=[int(h.get("x-daily-"+x,"-1")) for x in ("limit","used","remaining")]
+        except ValueError:
+            print("STOP malformed quota headers",provider,flush=True);break
         print("QUOTA",provider,cap,used,left,"bytes",size,flush=True)
         if not (0<cap<=1000 and 0<=used<=cap and left==cap-used and left>=100): print("STOP quota guard",flush=True);break
         if not isinstance(data,list): print("UNEXPECTED_SHAPE",provider,type(data).__name__,flush=True);break

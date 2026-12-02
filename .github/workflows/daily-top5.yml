@@ -13,14 +13,9 @@ on:
           - cached
           - full
   schedule:
-    # Primary remains exactly 06:00 Pacific year-round.
-    # Recovery checks at 06:15 and 07:15 use the same workflow and quota gates.
-    - cron: '0 6 * * *'
-      timezone: 'America/Los_Angeles'
-    - cron: '15 6 * * *'
-      timezone: 'America/Los_Angeles'
-    - cron: '15 7 * * *'
-      timezone: 'America/Los_Angeles'
+    # Original schedule: 06:00 PDT / 06:00 PST; gate handles DST and late starts.
+    - cron: '0 13 * * *'
+    - cron: '0 14 * * *'
 
 permissions:
   contents: read
@@ -85,7 +80,7 @@ jobs:
           duplicate = False
           reason = 'manual trigger' if manual else ('Pacific morning/recovery window' if eligible else 'outside morning window, non-main ref, or automatic rerun')
 
-          # Native primary and recovery schedules share one concurrency group.
+          # Both seasonal UTC schedule entries share one concurrency group.
           # Inspect ALL dispatch and schedule runs, irrespective of run number
           # or final success. Never repeat an attempted collection/prediction/
           # publication after a failure or an intentionally empty card.

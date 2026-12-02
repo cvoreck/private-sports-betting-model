@@ -12,7 +12,7 @@ opener=build_opener(NoRedirect())
 now=datetime.now(timezone.utc)
 pt=ZoneInfo("America/Los_Angeles")
 day=now.astimezone(pt).date()
-books={"draftkings","fanduel","betmgm","betrivers","fanatics","bovada","pinnacle","betonlineag","betonline","lowvig","hardrockbet"}
+books={"draftkings","fanduel"}
 markets={"h2h","spreads","totals"}
 def dt(v):
     try:
@@ -24,6 +24,8 @@ def upcoming(e):
     return s is not None and s>now and s.astimezone(pt).date()==day and not e.get("live")
 def get(url,headers,cap):
     with opener.open(Request(url,headers=headers),timeout=18) as r:
+        if "api.prop-line.com" in url:
+            print("RESPONSE_HEADERS",json.dumps({k:r.headers.get(k) for k in ("Content-Type","Content-Length","X-Daily-Limit","X-Daily-Used","X-Daily-Remaining")}),flush=True)
         raw=r.read(cap+1)
         if len(raw)>cap: raise OverflowError("response exceeds bounded size")
         return json.loads(raw),len(raw),dict((k.lower(),v) for k,v in r.headers.items())
@@ -54,12 +56,12 @@ def summary(vals):
     return {"n":len(vals),"median":round(statistics.median(vals),2),"max":round(max(vals),2)} if vals else {"n":0}
 key=os.environ.get("PROPLINE_API_KEY")
 if not key or day.isoformat()!="2026-12-02": raise SystemExit("No key or outside approved diagnostic date")
-specs=[("basketball_nba","basketball_nba","basketball","nba"),("hockey_nhl","icehockey_nhl","hockey","nhl")]
+specs=[("hockey_nhl","icehockey_nhl","hockey","nhl")]
 # At most two cached snapshot reads, read-only transaction, cap response bytes in SQL.
 cached={}
 try:
     with psycopg.connect(os.environ["DATABASE_URL"],connect_timeout=10,options="-c default_transaction_read_only=on -c statement_timeout=10000") as c:
-        for sport in ("basketball_nba","icehockey_nhl"):
+        for sport in ("icehockey_nhl",):
             row=c.execute("""SELECT CASE WHEN octet_length(payload::text)<=524288 THEN payload ELSE NULL END, octet_length(payload::text) FROM historical_snapshots WHERE source='the-odds-api' AND sport=%s AND category='daily_odds_cache' AND item_key=%s ORDER BY collected_at DESC LIMIT 1""",(sport,day.isoformat())).fetchone()
             cached[sport]=(row[0] or {}).get("events",[]) if row else []
             print("CACHE",sport,"bytes",row[1] if row else 0,"events",len(cached[sport]),flush=True)
@@ -67,7 +69,7 @@ except Exception as e:
     print("CACHE_READ_FAILED",type(e).__name__,flush=True)
 for provider,sport,domain,league in specs:
     try:
-        data,size,h=get("https://api.prop-line.com/v1/sports/"+provider+"/odds?"+urlencode({"markets":"h2h,spreads,totals","bookmakers":",".join(sorted(books))}),{"X-API-Key":key,"Accept":"application/json"},4*1024*1024)
+        data,size,h=get("https://api.prop-line.com/v1/sports/"+provider+"/odds?"+urlencode({"markets":"h2h,spreads,totals","bookmakers":",".join(sorted(books)),"max_age":"900"}),{"X-API-Key":key,"Accept":"application/json"},4*1024*1024)
         try:
             cap,used,left=[int(h.get("x-daily-"+x,"-1")) for x in ("limit","used","remaining")]
         except ValueError:

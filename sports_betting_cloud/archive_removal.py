@@ -1,4 +1,4 @@
-"""First-receipt-only removal transaction. No independent CLI or maintenance."""
+"""Per-receipt removal transaction. First approval exhausted; bulk gate disabled."""
 import json
 import re
 import os
@@ -18,7 +18,7 @@ FIRST_ROWS=53
 
 def require_live_approval(digest,ids,deadline,authorization=None):
     if authorization is not None:
-        if (BULK_REMOVAL_ENABLED is not True or not isinstance(authorization,Tranche)
+        if (REMOVAL_ENABLED is not True or BULK_REMOVAL_ENABLED is not True or not isinstance(authorization,Tranche)
             or os.environ.get('SEA_FIRST_REMOVAL_REHEARSED')!='true'
             or os.environ.get('GITHUB_EVENT_NAME')!='workflow_dispatch'
             or os.environ.get('GITHUB_REF')!='refs/heads/phase3/archive-safety-plan-20261202'

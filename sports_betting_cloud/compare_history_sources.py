@@ -1,53 +1,27 @@
-"""Read-only proof of compact boxscore queue and revised archive eligibility.
+"""Read-only compact boxscore validation: bounded metadata reads per sport.
 
-Uses the existing comparison workflow; never fetches ESPN or saves boxscores.
-The prior validated core-field archive criteria are preserved, except the
-pending-boxscore protection applies only to events lacking a compact queue entry.
+No network sports API calls, DDL, or writes. Save partial evidence after each
+completed sport, so any subsequent SQL timeout does not erase earlier results.
 """
 import json
 import logging
 import os
 import unittest
+from unittest.mock import patch
 from datetime import datetime, timezone
 from pathlib import Path
-
+from time import monotonic
 import psycopg
 from psycopg.rows import dict_row
 import historical_backfill as h
 
-QUEUE_COMPARE = h.BOX_SCORE_QUEUE_CTES + """
-, legacy_pending AS (
- SELECT g.* FROM legacy_candidates g
- JOIN (
-   SELECT sport,event_id FROM legacy_candidates
-   EXCEPT SELECT sport,event_id FROM excluded
- ) ids ON ids.sport=g.sport AND ids.event_id=g.event_id
-), compare AS (
- SELECT COALESCE(l.sport,p.sport) AS sport,
-        l.event_id AS legacy_id, p.event_id AS new_id,
-        p.queue_source, l.item_key AS legacy_key, p.item_key AS new_key
- FROM legacy_pending l FULL JOIN pending p
-   ON p.sport=l.sport AND p.event_id=l.event_id
-)
-SELECT sport,
- count(*) FILTER (WHERE legacy_id IS NOT NULL) AS original_pending_events,
- count(*) FILTER (WHERE new_id IS NOT NULL) AS new_pending_events,
- count(*) FILTER (WHERE legacy_id IS NOT NULL AND new_id IS NULL) AS lost_legacy_events,
- count(*) FILTER (WHERE legacy_id IS NOT NULL AND queue_source='canonical') AS legacy_covered_by_compact,
- count(*) FILTER (WHERE queue_source='legacy_uncovered') AS protected_legacy_exceptions,
- count(*) FILTER (WHERE legacy_id IS NULL AND new_id IS NOT NULL) AS additional_compact_events,
- count(*) FILTER (WHERE legacy_id IS NOT NULL AND new_id IS NOT NULL
-                 AND legacy_key IS DISTINCT FROM new_key) AS changed_date_keys
-FROM compare GROUP BY sport ORDER BY sport
-"""
-
-CANDIDATES = h.BOX_SCORE_QUEUE_CTES + """
-, old_finals AS (
+CANDIDATES = """
+WITH old_finals AS (
  SELECT h.sport,h.event_id,h.collected_at,h.payload,
         pg_column_size(h.payload) AS payload_bytes,
         h.payload #> '{competitions,0,competitors}' AS competitors
  FROM historical_snapshots h
- WHERE h.source='espn' AND h.category='game'
+ WHERE h.sport=%s AND h.source='espn' AND h.category='game'
  AND h.payload #>> '{status,type,completed}'='true'
  AND h.collected_at < now() - interval '30 days'
 ), extracted AS (
@@ -64,9 +38,9 @@ CANDIDATES = h.BOX_SCORE_QUEUE_CTES + """
  FROM old_finals h
  LEFT JOIN canonical_completed_games c ON c.sport=h.sport AND c.event_id=h.event_id
 ), classified AS (
- SELECT extracted.sport,payload_bytes,
+ SELECT sport,payload_bytes,
  CASE
- WHEN compact_id IS NULL OR extracted.event_id='' THEN 'uncovered'
+ WHEN compact_id IS NULL OR event_id='' THEN 'uncovered'
  WHEN played_at IS NULL OR played_at >= now()-interval '30 days' THEN 'recent_or_unknown_game'
  WHEN source_collected_at IS NULL OR source_collected_at < collected_at THEN 'newer_raw_observation'
  WHEN home IS NULL OR away IS NULL
@@ -83,52 +57,88 @@ CANDIDATES = h.BOX_SCORE_QUEUE_CTES + """
       OR away #>> '{team,displayName}' IS DISTINCT FROM away_team
       OR (home->>'score')::double precision IS DISTINCT FROM home_score
       OR (away->>'score')::double precision IS DISTINCT FROM away_score THEN 'core_fields_differ'
- WHEN collected_at='2000-01-01 00:00:00+00'::timestamptz
-      AND protected.event_id IS NOT NULL
-      THEN 'pending_boxscore_legacy_exception'
+ WHEN event_id=ANY(%s::text[]) THEN 'pending_boxscore_legacy_exception'
  ELSE 'candidate_after_archive_and_restore_verification' END AS classification
  FROM extracted
- LEFT JOIN (SELECT sport,event_id FROM pending WHERE queue_source='legacy_uncovered') protected
-   ON protected.sport=extracted.sport AND protected.event_id=extracted.event_id
 )
 SELECT sport,classification,count(*) AS rows,COALESCE(sum(payload_bytes),0) AS payload_bytes
 FROM classified GROUP BY sport,classification ORDER BY sport,classification
 """
+OUT=Path('history_source_comparison_report.json')
+
+def save(report):
+    OUT.write_text(json.dumps(report,indent=2,default=str)+'\n')
 
 def main():
     logging.basicConfig(level=logging.INFO,format='%(levelname)s %(message)s')
+    report=dict(created_at=datetime.now(timezone.utc).isoformat(),read_only=True,
+                database_writes=0,external_api_calls=0,boxscore_downloads=0,
+                deleted_rows=0,queue_comparison=[],archive_candidate_review=[],
+                decision='INCOMPLETE_NO_MERGE_OR_DELETION')
+    save(report)
     for path in Path(__file__).parent.glob('*.py'):
         compile(path.read_bytes(),str(path),'exec')
     suite=unittest.defaultTestLoader.loadTestsFromName('test_compact_boxscore_queue')
     result=unittest.TextTestRunner(verbosity=2).run(suite)
+    report['tests_run']=result.testsRun
+    report['tests_passed']=result.wasSuccessful()
+    save(report)
     if not result.wasSuccessful():
         raise SystemExit('Offline queue regression tests failed')
-    report=dict(created_at=datetime.now(timezone.utc).isoformat(),read_only=True,
-                database_writes=0,external_api_calls=0,boxscore_downloads=0,
-                deleted_rows=0,tests_run=result.testsRun)
+    metadata={}
     with psycopg.connect(os.environ['DATABASE_URL'],row_factory=dict_row,connect_timeout=20) as conn:
         conn.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
-        report['queue_comparison']=conn.execute(QUEUE_COMPARE,h.boxscore_queue_params()).fetchall()
-        for row in report['queue_comparison']:
-            logging.info('BOXSCORE_QUEUE_COMPARE %s',json.dumps(row,default=str))
-        if not report['queue_comparison'] or sum(r['lost_legacy_events'] for r in report['queue_comparison']):
-            raise RuntimeError('Queue loss or empty queue requires manual review')
-        batch=h.pending_boxscore_rows(conn,100)
+        for sport in sorted(h.SPORTS):
+            started=monotonic()
+            logging.info('READING_METADATA %s',sport)
+            metadata[sport]=h.load_boxscore_metadata(conn,sport)
+            legacy,pending=h.merge_boxscore_metadata(*metadata[sport])
+            shared=set(legacy)&set(pending)
+            exceptions=[eid for eid,r in pending.items() if r['queue_source']=='legacy_uncovered']
+            row=dict(sport=sport,original_pending_events=len(legacy),
+                     new_pending_events=len(pending),lost_legacy_events=len(set(legacy)-set(pending)),
+                     legacy_covered_by_compact=sum(pending[e]['queue_source']=='canonical' for e in shared),
+                     protected_legacy_exceptions=len(exceptions),
+                     additional_compact_events=len(set(pending)-set(legacy)),
+                     changed_date_keys=sum(legacy[e]['item_key']!=pending[e]['item_key'] for e in shared),
+                     query_seconds=round(monotonic()-started,2))
+            report['queue_comparison'].append(row)
+            logging.info('BOXSCORE_QUEUE_COMPARE %s',json.dumps(row))
+            save(report)
+            if row['lost_legacy_events']:
+                raise RuntimeError('Lost pending game in '+sport)
+        # Run the exact production ordering and bounded selection against
+        # the metadata just retrieved from this same live transaction.
+        with patch.object(h,'load_boxscore_metadata',side_effect=lambda _,sport:metadata[sport]):
+            batch=h.pending_boxscore_rows(conn,100)
+        expected=sum(r['new_pending_events'] for r in report['queue_comparison'])
         keys={(r['sport'],r['event_id']) for r in batch}
-        if len(keys)!=len(batch) or len(batch)>100:
+        if len(keys)!=len(batch) or len(batch)!=min(100,expected):
             raise RuntimeError('Duplicate queue IDs or budget violation')
         report['batch_check']=dict(rows=len(batch),unique_events=len(keys),
             canonical=sum(r['queue_source']=='canonical' for r in batch),
             legacy_exceptions=sum(r['queue_source']=='legacy_uncovered' for r in batch))
         logging.info('BOXSCORE_QUEUE_BATCH %s',json.dumps(report['batch_check']))
-        report['archive_candidate_review']=conn.execute(CANDIDATES,h.boxscore_queue_params()).fetchall()
-        for row in report['archive_candidate_review']:
-            logging.info('ARCHIVE_REVIEW %s',json.dumps(row,default=str))
-        report['database_size_bytes']=conn.execute('SELECT pg_database_size(current_database()) AS bytes').fetchone()['bytes']
-        logging.info('DATABASE_SIZE_BYTES %s',report['database_size_bytes'])
+        save(report)
+        for sport in sorted(h.SPORTS):
+            _,pending=h.merge_boxscore_metadata(*metadata[sport])
+            exceptions=[eid for eid,r in pending.items() if r['queue_source']=='legacy_uncovered']
+            logging.info('CLASSIFYING_ARCHIVE %s',sport)
+            rows=conn.execute(CANDIDATES,(sport,exceptions)).fetchall()
+            report['archive_candidate_review'].extend(rows)
+            for row in rows:
+                logging.info('ARCHIVE_REVIEW %s',json.dumps(row,default=str))
+            save(report)
+        try:
+            with conn.transaction():
+                report['database_size_bytes']=conn.execute('SELECT pg_database_size(current_database()) AS bytes').fetchone()['bytes']
+                logging.info('DATABASE_SIZE_BYTES %s',report['database_size_bytes'])
+        except psycopg.Error as exc:
+            report['database_size_unavailable']=type(exc).__name__
+            logging.warning('Database size unavailable: %s',type(exc).__name__)
         conn.rollback()
     report['decision']='REVIEW_REQUIRED_BEFORE_MERGE_OR_ARCHIVAL'
-    Path('history_source_comparison_report.json').write_text(json.dumps(report,indent=2,default=str)+'\n')
+    save(report)
     logging.info('Boxscore queue validation complete; database unchanged')
 
 if __name__=='__main__':

@@ -16,6 +16,20 @@
   ],
   "historical_restore_verified": true,
   "source_deleted_rows": 0,
-  "source_checksum_revalidation": "pending",
-  "reclamation_authorized": false
+  "source_checksum_revalidation": "verified_for_two_pilot_rows",
+  "reclamation_authorized": false,
+  "revalidation": {
+    "workflow_run_id": 47060084145,
+    "workflow_commit": "4c60e8486f75d25b11bd34400b1fdc3d983ba239",
+    "verified_at": "2026-12-03T07:44:01Z",
+    "source_checksums_match": true,
+    "database_restore_verified": true,
+    "authenticated_readback_verified": true,
+    "isolated_registry_rehearsal_verified": true,
+    "archival_tests_passed": 51,
+    "compact_reader_tests_passed": 8,
+    "shadow_forecasts_checked": 515,
+    "new_objects_uploaded": 0,
+    "source_deleted_rows": 0
+  }
 }

@@ -36,6 +36,7 @@ def connection_options(dsn, project):
         raise ValueError("Unexpected database target")
     if opts.get("sslmode") not in ("require","verify-ca","verify-full"):
         opts["sslmode"]="require"
+    opts["connect_timeout"]=20
     registry=dict(opts,port="5432")
     return opts,registry
 
@@ -54,6 +55,8 @@ def main():
         with tempfile.TemporaryDirectory() as tmp, psycopg.connect(
                 **source_opts, row_factory=dict_row, prepare_threshold=None) as source, psycopg.connect(
                 **registry_opts, row_factory=dict_row, autocommit=True, prepare_threshold=None) as registry:
+            registry.execute("SET statement_timeout = '15s'")
+            registry.execute("SET lock_timeout = '3s'")
             result=run_bounded_bulk(source,registry,storage,[BULK_TEST_IDS],90,tmp,ledger,usage,test_only=True)
         result["test_only"]=True
         result["approved_row_count"]=len(BULK_TEST_IDS)

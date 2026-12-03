@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from archive_campaign import build_plan,persist_plan,refresh_usage,run_cycle,fingerprint,CAMPAIGN
 from archive_locked_preflight import rehearse_and_rollback
+from archive_campaign_execute import activate,disable
 from archive_private_storage import PrivateStorage
 from archive_recovery_pilot import restore_local
 from test_archive_private_storage import FakeStorage
@@ -78,7 +79,7 @@ def main():
                 pass
             else:
                 raise AssertionError("Disabled campaign ran")
-            registry.execute("UPDATE sea_archive_internal.campaign SET enabled=true WHERE id=%s",(CAMPAIGN,))
+            activate(registry,fingerprint(batches),usage,now+timedelta(days=1))
             def transport(method,url,headers,body,limit):
                 path=url.split("/storage/v1",1)[1]
                 if method=="POST":
@@ -129,6 +130,8 @@ def main():
                 pass
             else:
                 raise AssertionError("Stale usage accepted")
+            disable(registry)
+            assert registry.execute("SELECT enabled FROM sea_archive_internal.campaign WHERE id=%s",(CAMPAIGN,)).fetchone()["enabled"] is False
     print(json.dumps({"campaign_policy_verified":True,"twenty_batch_cap_verified":True,
          "resume_without_reupload_verified":True,"stale_usage_denied":True,
          "source_deleted_rows":0,"production_accessed":False,"real_storage_accessed":False}))

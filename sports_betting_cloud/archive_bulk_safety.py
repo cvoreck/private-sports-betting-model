@@ -3,7 +3,6 @@
 No source deletion, storage overwrites, automatic retries or scheduler.
 Registry writes contain only receipts and deliberately pessimistic reservations.
 """
-import hashlib
 import json
 import re
 import uuid
@@ -207,6 +206,11 @@ def run_bounded_bulk(source, registry, storage, approved_batches, days, director
         raise ValueError("Invalid batch count or duplicate across batches")
     if source is registry or getattr(registry,"autocommit",False) is not True:
         raise ValueError("Require separate autocommit registry connection")
+    # PostgreSQL transaction-mode pooling cannot preserve a session advisory lock.
+    host = registry.info.host
+    port = str(registry.info.port)
+    if port != "5432" or not (host.startswith("db.") and host.endswith(".supabase.co") or host.endswith(".pooler.supabase.com")):
+        raise ValueError("Registry requires verified direct or session-pooler connection on port 5432")
     # Session lock is held for the entire transfer, including reservation.
     if not registry.execute("SELECT pg_try_advisory_lock(%s) AS acquired",(REGISTRY_LOCK,)).fetchone()["acquired"]:
         raise ValueError("Archive coordinator already active")

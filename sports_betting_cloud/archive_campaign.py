@@ -134,13 +134,18 @@ def refresh_usage(registry,usage,*,live=False):
            (usage["asof"],usage["period_end"],usage["egress_bytes"],usage["storage_bytes"],CAMPAIGN))
 
 
-def campaign_state(registry):
+def current_usage(registry):
     row=registry.execute("SELECT * FROM sea_archive_internal.campaign WHERE id=%s",(CAMPAIGN,)).fetchone()
     if not row or row["enabled"] is not True or datetime.now(timezone.utc)>=row["expires_at"]:
         raise ValueError("Campaign not enabled or expired")
     usage={k:row[k] for k in ("period_end","egress_bytes","storage_bytes")}
     usage["asof"]=row["usage_asof"]
     validate_usage(usage,datetime.now(timezone.utc))
+    return usage,row
+
+
+def campaign_state(registry):
+    usage,row=current_usage(registry)
     plan=registry.execute("""SELECT p.*,j.state,j.manifest_sha256,j.object_bytes,j.manifest_bytes,j.gzip_bytes
         FROM sea_archive_internal.campaign_plan p LEFT JOIN sea_archive_internal.batch_journal j USING(run_id)
         WHERE p.campaign_id=%s ORDER BY p.ordinal""",(CAMPAIGN,)).fetchall()
@@ -177,6 +182,12 @@ def run_cycle(source,registry,storage,directory,ledger,restore,*,live=False):
             # A recovered checkpoint is a complete cycle; new uploads start next run.
             return {"verified_receipts":result,"resumed":True,"source_deleted_rows":0,"reclamation_authorized":False}
         remaining=[]
+        verified=registry.execute("""SELECT r.run_id,r.manifest_sha256,array_agg(rr.row_id ORDER BY rr.row_id) AS ids
+            FROM sea_archive_internal.receipts r JOIN sea_archive_internal.receipt_rows rr USING(manifest_sha256)
+            JOIN sea_archive_internal.campaign_plan p ON p.run_id=r.run_id
+            WHERE p.campaign_id=%s AND r.restore_verified AND r.source_revalidated
+            GROUP BY r.run_id,r.manifest_sha256""",(CAMPAIGN,)).fetchall()
+        proofs={(r["run_id"],r["manifest_sha256"]):r["ids"] for r in verified}
         for p in plan:
             if p["run_id"] is None:
                 remaining.append(p)
@@ -184,17 +195,13 @@ def run_cycle(source,registry,storage,directory,ledger,restore,*,live=False):
                 raise ValueError("Unexpected journal state")
             else:
                 # A verified journal must have a matching receipt and exact row list.
-                rr=registry.execute("""SELECT rr.row_id FROM sea_archive_internal.receipt_rows rr
-                   JOIN sea_archive_internal.receipts r USING(manifest_sha256)
-                   WHERE r.run_id=%s AND r.manifest_sha256=%s AND r.restore_verified AND r.source_revalidated
-                   ORDER BY rr.row_id""",(p["run_id"],p["manifest_sha256"])).fetchall()
-                if [r["row_id"] for r in rr]!=p["approved_ids"]:
+                if proofs.get((p["run_id"],p["manifest_sha256"]))!=p["approved_ids"]:
                     raise ValueError("Verified checkpoint mismatch")
         raw_total=0
         for p in remaining:
             if len(result)>=MAX_BATCHES or raw_total+p["raw_bytes"]>MAX_RUN_RAW or monotonic()-started>=MAX_RUN_SECONDS:
                 break
-            usage,_=campaign_state(registry)
+            usage,_=current_usage(registry)
             batch={"ids":p["approved_ids"],"raw_bytes":p["raw_bytes"]}
             with registry.transaction():
                 run_id=start(registry,batch,usage,datetime.now(timezone.utc))

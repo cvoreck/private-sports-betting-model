@@ -1,4 +1,7 @@
 import unittest
+from datetime import datetime,timezone,timedelta
+from unittest.mock import patch
+from archive_removal_execute import receipt_plan,check_measurement,main as removal_main
 from unittest.mock import MagicMock
 from archive_removal import validate_receipt_scope,remove_one
 from archive_dependency_guard import refuse_if_archived_sources_removed
@@ -34,6 +37,27 @@ class FinalReclamationTests(unittest.TestCase):
         conn.execute.return_value.fetchone.side_effect=[(True,),(True,)]
         with self.assertRaises(RuntimeError):
             refuse_if_archived_sources_removed(conn)
+
+    def test_exact_plan_rejects_incomplete_scope(self):
+        with self.assertRaises(ValueError):
+            receipt_plan([dict(manifest_sha256=D,object_prefix="v1/"+D+"/",row_count=1)])
+
+    def test_disk_measurement_gate(self):
+        now=datetime.now(timezone.utc)
+        usage=dict(asof=now-timedelta(minutes=5),period_end=now+timedelta(days=1),
+                   egress_bytes=1300000000,storage_bytes=60000000)
+        check_measurement(usage,45,now)
+        for pct in (0,51,float("nan")):
+            with self.assertRaises(ValueError):
+                check_measurement(usage,pct,now)
+        with self.assertRaises(ValueError):
+            check_measurement(dict(usage,asof=now-timedelta(minutes=31)),45,now)
+
+    def test_runner_disabled_before_network(self):
+        with patch("archive_removal_execute.verify_deployed_guards") as guard:
+            with self.assertRaises(SystemExit):
+                removal_main()
+            guard.assert_not_called()
 
 if __name__=="__main__":
     unittest.main()

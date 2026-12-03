@@ -154,6 +154,20 @@ def main():
         safe=kind if kind in ("ValueError","RuntimeError","KeyError","HTTPError","URLError","TimeoutError",
            "CalledProcessError","TimeoutExpired","OperationalError","InsufficientPrivilege","LockNotAvailable",
            "QueryCanceled","UndefinedTable","UndefinedColumn","CheckViolation","UniqueViolation","TypeError") else "OtherError"
-        raise SystemExit("Bulk removal stopped at "+stage+" ["+safe+"]; reconcile ledger before retry. No maintenance attempted.") from None
+        # Allowlist literal diagnostic messages only; never print arbitrary exceptions.
+        known={
+            "Locked payload size changed", "Archive coordinator busy",
+            "Registry proof mismatch or test-only archive",
+            "Locked source changed or eligibility no longer holds",
+            "Stored archive unavailable", "Anonymous access not denied",
+            "Cannot verify archive bucket", "Archive bucket is not confirmed private",
+            "Manifest disagrees with independent registry", "Independent restore failed",
+            "Incomplete independent recovery", "Removal readback budget exceeded",
+            "Archive execution active or incomplete", "Removal already recorded",
+            "Invalid bulk tranche authorization", "Receipt outside approved tranche",
+            "Invalid WAL growth measurement",
+        }
+        detail=": "+str(exc) if str(exc) in known else ""
+        raise SystemExit("Bulk removal stopped at "+stage+" ["+safe+"]"+detail+"; reconcile ledger before retry. No maintenance attempted.") from None
 if __name__=="__main__":
     main()

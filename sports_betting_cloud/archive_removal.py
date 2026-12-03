@@ -8,6 +8,7 @@ from pathlib import Path
 from archive_locked_preflight import locked_checks
 from archive_final_verify import recover_one
 from archive_rollout_limits import check_connection
+from archive_scale import require_local
 from archive_dependency_guard import verify_shadow_boundary
 
 REMOVAL_ENABLED=False
@@ -41,7 +42,22 @@ def remove_one(source,writer,storage,receipt,path,ledger,approval_ref,approved_d
         raise ValueError("Incomplete independent recovery")
     entries=json.loads((Path(path)/"manifest.json").read_text())["rows"]
     storage.assert_private()
-    # The transaction is intentionally unreachable until a separately reviewed activation.
+    return _remove_verified(writer,entries,ledger,approval_ref,approved_digest,ids,live=True)
+
+
+def _remove_verified(writer,entries,ledger,approval_ref,approved_digest,ids,*,live=False):
+    # A second gate on the actual destructive transaction. Local-only rehearsal
+    # cannot target a remote DSN, even if directly invoked.
+    if live:
+        if REMOVAL_ENABLED is not True:
+            raise RuntimeError('Production removal disabled')
+        check_connection(writer,registry=True)
+    else:
+        require_local(writer)
+    if writer.autocommit is not True:
+        raise ValueError('Dedicated autocommit writer required')
+    if ids!=[r['id'] for r in entries] or not 1<=len(ids)<=MAX_ROWS or ids!=sorted(set(ids)):
+        raise ValueError('Invalid exact removal scope')
     with writer.transaction():
         writer.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
         checked=locked_checks(writer,entries,approved_digest,90,ledger)

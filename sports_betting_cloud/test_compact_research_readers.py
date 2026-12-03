@@ -72,6 +72,26 @@ class CompactResearchTests(unittest.TestCase):
                 self.assertEqual(result['market_baselines'][SPORT+'/h2h']['samples'],1)
                 self.assertEqual(result['market_baselines'][SPORT+'/totals']['samples'],1)
 
+    def test_missing_immutable_archive_does_not_substitute_mutable_predictions(self):
+        from unittest.mock import MagicMock
+        conn = MagicMock()
+        conn.execute.return_value.fetchone.return_value = {'relation': None}
+        rows, status = integrity.load_immutable_predictions(conn)
+        self.assertEqual(rows, [])
+        self.assertEqual(status['status'], 'UNAVAILABLE_MISSING_TABLE')
+        self.assertEqual(conn.execute.call_count, 1)
+        self.assertNotIn('model_predictions', conn.execute.call_args.args[0])
+
+    def test_existing_immutable_archive_is_read_without_substitution(self):
+        from unittest.mock import MagicMock
+        conn = MagicMock()
+        conn.execute.return_value.fetchone.return_value = {'relation': 'prediction_snapshots'}
+        conn.execute.return_value.fetchall.return_value = [{'event_id': 'immutable-1'}]
+        rows, status = integrity.load_immutable_predictions(conn)
+        self.assertEqual(status['status'], 'AVAILABLE')
+        self.assertEqual(rows, [{'event_id': 'immutable-1'}])
+        self.assertEqual(conn.execute.call_count, 2)
+
     def test_distinct_events_remain_ambiguous(self):
         final=dict(trainer.load_training_rows(FakeConnection(),SPORT,canonical=True)[0],sport=SPORT)
         for module in (integrity,validation):

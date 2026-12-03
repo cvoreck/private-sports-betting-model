@@ -301,7 +301,7 @@ jobs:
           SEA_ACTIONS_READ_TOKEN: ${{ github.token }}
         run: python sports_betting_cloud/archive_removal_execute.py
 
-      - name: Remaining bounded removal (disabled pending approval)
+      - name: Approved remaining bounded removal (no maintenance)
         if: inputs.mode == 'bulk_removal_run' && steps.removal_rehearsal.outcome == 'success'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}

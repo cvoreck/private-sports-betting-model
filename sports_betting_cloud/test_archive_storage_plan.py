@@ -2,7 +2,7 @@
 import unittest
 from unittest.mock import MagicMock
 from archive_storage_plan import (
-    MB, ELIGIBLE_SQL, DIAGNOSTIC_SQL, build_plan, storage_policy, validate_days,
+    MB, ELIGIBLE_SQL, DIAGNOSTIC_SQL, build_plan, storage_policy, validate_days, historical_backfill_gate,
 )
 
 
@@ -27,6 +27,17 @@ class StoragePolicyTests(unittest.TestCase):
                 self.assertFalse(p['collection_restriction_enforced'])
         self.assertEqual(storage_policy(604 * MB)['bytes_to_target'], 279 * MB)
         self.assertEqual(storage_policy(100 * MB)['bytes_to_target'], 0)
+
+    def test_historical_backfill_gate_is_read_only_and_fails_closed(self):
+        conn = MagicMock()
+        conn.execute.return_value.fetchone.return_value = {'bytes': 475 * MB}
+        self.assertTrue(historical_backfill_gate(conn)['restrict_nonessential_recommended'])
+        conn.execute.assert_called_once_with('SELECT pg_database_size(current_database()) AS bytes')
+        conn.execute.return_value.fetchone.return_value = {'bytes': 474 * MB}
+        self.assertFalse(historical_backfill_gate(conn)['restrict_nonessential_recommended'])
+        conn.execute.side_effect = RuntimeError('measurement unavailable')
+        with self.assertRaises(RuntimeError):
+            historical_backfill_gate(conn)
 
     def test_invalid_inputs(self):
         for size in (-1, 1.5, True, '604'):

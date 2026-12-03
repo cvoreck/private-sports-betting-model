@@ -1,0 +1,65 @@
+"""Staged removal transaction. NO entrypoint, no production execution.
+A future approval must enable this in a separate reviewed commit and deploy
+reader guards first. The local/production removal path is currently disabled.
+"""
+import json
+import re
+from pathlib import Path
+from archive_locked_preflight import locked_checks
+from archive_final_verify import recover_one
+from archive_rollout_limits import check_connection
+from archive_dependency_guard import verify_shadow_boundary
+
+REMOVAL_ENABLED=False
+MAX_ROWS=100
+
+def validate_receipt_scope(receipt):
+    digest=receipt["manifest_sha256"]
+    if not re.fullmatch(r"[0-9a-f]{64}",digest) or receipt["object_prefix"]!="v1/"+digest+"/":
+        raise ValueError("Test, pilot or invalid receipt is outside removal scope")
+    ids=[r["id"] for r in receipt["entries"]]
+    if not 1<=len(ids)<=MAX_ROWS or ids!=sorted(set(ids)) or len(ids)!=receipt["row_count"]:
+        raise ValueError("Incomplete or oversized receipt")
+    return ids
+
+def remove_one(source,writer,storage,receipt,path,ledger,approval_ref,approved_digest):
+    """Future transaction design: read back, restore, lock, recheck, remove, log.
+    No runtime flag or workflow mode may bypass the source-code gate.
+    """
+    if REMOVAL_ENABLED is not True:
+        raise RuntimeError("Production removal disabled; separate approval and deployment required")
+    if not approval_ref or len(approval_ref)>200 or approved_digest!=receipt["manifest_sha256"]:
+        raise ValueError("Explicit batch authorization required")
+    ids=validate_receipt_scope(receipt)
+    check_connection(source)
+    check_connection(writer,registry=True)
+    if source is writer or writer.autocommit is not True:
+        raise ValueError("Require separate source and dedicated writer session")
+    verify_shadow_boundary(ledger)
+    storage.assert_private()
+    if recover_one(storage,source,receipt,Path(path),receipt["entries"])!=len(ids):
+        raise ValueError("Incomplete independent recovery")
+    entries=json.loads((Path(path)/"manifest.json").read_text())["rows"]
+    storage.assert_private()
+    # The transaction is intentionally unreachable until a separately reviewed activation.
+    with writer.transaction():
+        writer.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
+        checked=locked_checks(writer,entries,approved_digest,90,ledger)
+        writer.execute("LOCK TABLE sea_archive_internal.campaign, sea_archive_internal.batch_journal IN SHARE MODE NOWAIT")
+        state=writer.execute("""SELECT enabled,(SELECT count(*) FROM sea_archive_internal.batch_journal
+                WHERE state<>'verified') AS pending FROM sea_archive_internal.campaign""").fetchall()
+        if len(state)!=1 or state[0]["enabled"] or state[0]["pending"]!=0:
+            raise ValueError("Archive execution active or incomplete")
+        if checked["checked_rows"]!=len(ids):
+            raise ValueError("Locked check scope mismatch")
+        if writer.execute("SELECT 1 FROM sea_archive_internal.removal_log WHERE manifest_sha256=%s",
+                          (approved_digest,)).fetchone():
+            raise ValueError("Removal already recorded")
+        removed=writer.execute("DELETE FROM public.historical_snapshots WHERE id=ANY(%s::bigint[]) RETURNING id",
+                               (ids,)).fetchall()
+        if sorted(r["id"] for r in removed)!=ids:
+            raise ValueError("Removal set differs; transaction must roll back")
+        writer.execute("""INSERT INTO sea_archive_internal.removal_log
+              (manifest_sha256,removed_rows,approval_ref) VALUES (%s,%s,%s)""",
+              (approved_digest,len(ids),approval_ref))
+    return {"removed_rows":len(ids),"manifest_sha256":approved_digest}

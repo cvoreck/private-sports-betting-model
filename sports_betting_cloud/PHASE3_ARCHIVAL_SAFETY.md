@@ -90,3 +90,38 @@ The branch now includes an unwired private Supabase Storage adapter. It expects 
 The historical backfill entry point on this branch now checks PostgreSQL database size before any schema writes or ESPN requests. At or above 475 MB it exits without historical collection, preserving its progress cursor. An unavailable size measurement fails the historical job rather than allowing extra collection. This is limited to the historical backfill; daily publication, settlement and training are unchanged. The guard is not active in production until the PR is approved and merged.
 
 The next validation uses the existing archival workflow in plan mode: run the expanded offline tests and the aggregate-only exclusion diagnostic in one dispatch. Do not enable raw exports or deletion. Verify the precise project quota and private bucket configuration before further integration.
+
+## Authenticated transfers (Phase 3B)
+
+The existing project has a verified private sea-history-archive bucket with a
+6,000,000-byte file limit and RLS enabled. At initial inspection no Storage
+policies or Auth users existed; no production history has been uploaded.
+
+Use a dedicated Supabase Auth machine identity created in the Auth dashboard
+with a unique strong password, not a service-role/secret API key. Before live
+testing, verify the exact user UUID and grant that identity alone SELECT on
+the named bucket and INSERT/SELECT on synthetic object paths under smoke/v1/
+via bucket-specific RLS policies. Do not grant UPDATE, DELETE, broad public
+policies or production v1/ access until separately validated. Review the
+current public-schema policies for unintended account privileges.
+
+Create a GitHub environment called sea-archive restricted to the exact
+development branch phase3/archive-safety-plan-20261202 (required reviewer if
+available). Set environment variables SEA_ARCHIVE_PROJECT_REF,
+SEA_ARCHIVE_PUBLIC_KEY (publishable or legacy anon key only),
+SEA_ARCHIVE_USER_ID (the exact Auth UUID). Set environment secrets
+SEA_ARCHIVE_EMAIL and SEA_ARCHIVE_PASSWORD securely in GitHub, never in
+source code, chat or logs. The workflow's storage_test mode requires this
+environment; it runs all offline tests first, then uses a fresh user access
+token and checks identity, private bucket visibility, immutable upload,
+authenticated read-back/checksums, and anonymous denial via both download
+routes. It uploads only a tiny synthetic bundle under smoke/v1/, with a
+100,000-byte transfer budget. No DATABASE_URL is passed to this job.
+
+The explicit approved-ID historical transfer helper uses the existing strict
+eligibility query and bounded staging, followed by private authenticated
+read-back. It has no automatic workflow invocation. Global quota reservation,
+permanent shadow/other raw-reader protection, a durable independent receipt
+and real restore rehearsal are still required before production activation.
+The test does not prove database restore or authorize deletion. Failed uploads
+may leave partial objects; no automatic delete or overwrite is attempted.

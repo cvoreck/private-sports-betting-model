@@ -44,3 +44,18 @@ def reclamation_preflight(*, archive_verified, restore_verified, durable_receipt
 def refuse_incomplete_raw_history():
     """Never silently train or compare against partially archived raw history."""
     raise RuntimeError("Raw-history mode disabled on archival branch; use compact history or an independently restored isolated dataset")
+
+
+def refuse_if_archived_sources_removed(conn):
+    """Full raw migration and historical scoreboard replay cannot assume completeness.
+    Incremental compact refresh and boxscore-only collection remain independent.
+    """
+    row=conn.execute("SELECT to_regclass('sea_archive_internal.receipt_rows') IS NOT NULL").fetchone()
+    exists=next(iter(row.values())) if isinstance(row,dict) else row[0]
+    if not exists:
+        return
+    row=conn.execute("""SELECT EXISTS(SELECT 1 FROM sea_archive_internal.receipt_rows rr
+       LEFT JOIN public.historical_snapshots h ON h.id=rr.row_id WHERE h.id IS NULL)""").fetchone()
+    removed=next(iter(row.values())) if isinstance(row,dict) else row[0]
+    if removed:
+        raise RuntimeError("Full raw-history replay disabled after archival removal; restore an isolated dataset")

@@ -3,7 +3,7 @@ from datetime import datetime,timezone,timedelta
 from unittest.mock import patch
 from archive_removal_execute import receipt_plan,check_measurement,first_only,FIRST_RECEIPT,FIRST_ROWS,main as removal_main
 from unittest.mock import MagicMock
-from archive_removal import validate_receipt_scope,remove_one
+from archive_removal import validate_receipt_scope,remove_one,require_live_approval
 from archive_dependency_guard import refuse_if_archived_sources_removed
 
 D="a"*64
@@ -20,7 +20,7 @@ class FinalReclamationTests(unittest.TestCase):
 
     def test_production_removal_hard_disabled(self):
         source,writer,storage=MagicMock(),MagicMock(),MagicMock()
-        with self.assertRaises(RuntimeError):
+        with patch('archive_removal.REMOVAL_ENABLED',False),self.assertRaises(RuntimeError):
             remove_one(source,writer,storage,{},None,None,"approval",D)
         source.execute.assert_not_called()
         writer.execute.assert_not_called()
@@ -54,7 +54,7 @@ class FinalReclamationTests(unittest.TestCase):
             check_measurement(dict(usage,asof=now-timedelta(minutes=31)),45,now)
 
     def test_runner_disabled_before_network(self):
-        with patch("archive_removal_execute.verify_deployed_guards") as guard:
+        with patch("archive_removal.REMOVAL_ENABLED",False),patch("archive_removal_execute.verify_deployed_guards") as guard:
             with self.assertRaises(SystemExit):
                 removal_main()
             guard.assert_not_called()
@@ -68,6 +68,21 @@ class FinalReclamationTests(unittest.TestCase):
         for pending,removed in ((scope,1),([second],0),([second],FIRST_ROWS+40)):
             with self.assertRaises(ValueError):
                 first_only(scope,pending,removed)
+
+    def test_live_gate_rejects_other_receipt_and_expiry(self):
+        from os import environ
+        now=datetime.now(timezone.utc)
+        env={"SEA_FIRST_REMOVAL_REHEARSED":"true","GITHUB_EVENT_NAME":"workflow_dispatch",
+             "GITHUB_REF":"refs/heads/phase3/archive-safety-plan-20261202"}
+        with patch.dict(environ,env,clear=True):
+            require_live_approval(FIRST_RECEIPT,list(range(53)),now+timedelta(minutes=1))
+            for digest,ids,deadline in ((D,list(range(53)),now+timedelta(minutes=1)),
+                (FIRST_RECEIPT,[1],now+timedelta(minutes=1)),
+                (FIRST_RECEIPT,list(range(53)),now)):
+                with self.assertRaises(RuntimeError):
+                    require_live_approval(digest,ids,deadline)
+        with patch.dict(environ,{},clear=True),self.assertRaises(RuntimeError):
+            require_live_approval(FIRST_RECEIPT,list(range(53)),now+timedelta(minutes=1))
 
 if __name__=="__main__":
     unittest.main()

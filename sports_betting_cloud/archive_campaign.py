@@ -158,7 +158,45 @@ def campaign_state(registry):
     return usage,plan
 
 
-def run_cycle(source,registry,storage,directory,ledger,restore,*,live=False,deadline=None):
+def recover_empty_checkpoint(source,registry,storage,p,path,usage,restore):
+    """Explicit resumed dispatch only: reconstruct exact prepared bytes, never overwrite.
+    Caller holds coordinator lock. Existing storage reservation remains charged.
+    A fresh full egress allowance covers the additional source export and transfer.
+    """
+    from archive_bulk_safety import read_batch, MAX_BATCH_ROWS
+    from archive_bundle import stage_bundle
+    if p["state"]!="prepared":
+        raise ValueError("Checkpoint not prepared")
+    digest=p["manifest_sha256"]
+    prefix="v1/"+digest+"/"
+    def object_count():
+        return registry.execute("""SELECT count(*) AS n FROM storage.objects
+            WHERE bucket_id='sea-history-archive' AND name LIKE %s""",(prefix+"%",)).fetchone()["n"]
+    if object_count()!=0:
+        raise ValueError("Checkpoint is not empty; no reconstruction allowed")
+    original=registry.execute("""SELECT usage_asof,period_end,reserved_storage
+        FROM sea_archive_internal.reservations WHERE run_id=%s""",(p["run_id"],)).fetchone()
+    if not original or original["usage_asof"]!=usage["asof"] or original["period_end"]!=usage["period_end"] or original["reserved_storage"]<p["object_bytes"]:
+        raise ValueError("Original reservation no longer matches approved snapshot")
+    with registry.transaction():
+        reserve(registry,usage,allowance(p["raw_bytes"])[0],1,datetime.now(timezone.utc))
+    lines=read_batch(source,p["approved_ids"],90,byte_limit=p["raw_bytes"])
+    if sum(map(len,lines))!=p["raw_bytes"]:
+        raise ValueError("Source byte count changed")
+    rebuilt=stage_bundle(lines,path,row_limit=MAX_BATCH_ROWS,byte_limit=p["raw_bytes"])
+    if (rebuilt!=digest or (path/"manifest.json").stat().st_size!=p["manifest_bytes"]
+        or (path/"rows.jsonl.gz").stat().st_size!=p["gzip_bytes"]):
+        raise ValueError("Rebuilt checkpoint differs from original")
+    if object_count()!=0:
+        raise ValueError("Checkpoint objects appeared during reconstruction")
+    current_usage(registry)
+    receipt=storage.put_verified_bundle(path,digest,allowance(p["raw_bytes"])[0],bulk=True,restore_check=restore)
+    if not all(receipt.get(k) is True for k in ("authenticated_readback_verified","database_restore_verified","public_url_denied")) or receipt["prefix"]!=prefix or receipt["object_bytes"]!=p["object_bytes"]:
+        raise ValueError("Incomplete reconstructed transfer proof")
+    return finalize(source,registry,p,path,90)
+
+
+def run_cycle(source,registry,storage,directory,ledger,restore,*,live=False,deadline=None,allow_empty_recovery=False):
     """One bounded cycle. Durable receipts are the cursor. No automatic retry."""
     require_target(source,live)
     if live and storage.base!="https://"+PROJECT+".supabase.co/storage/v1":
@@ -183,9 +221,18 @@ def run_cycle(source,registry,storage,directory,ledger,restore,*,live=False,dead
             if len(matches)!=1 or pending["state"]!="prepared":
                 raise ValueError("Unresolved reservation or foreign checkpoint")
             p=matches[0]
+            path=Path(directory)/"resumed"
+            if live and allow_empty_recovery:
+                count=registry.execute("""SELECT count(*) AS n FROM storage.objects
+                    WHERE bucket_id='sea-history-archive' AND name LIKE %s""",
+                    ("v1/"+p["manifest_sha256"]+"/%",)).fetchone()["n"]
+                if count==0:
+                    result.append(recover_empty_checkpoint(source,registry,storage,p,path,usage,restore))
+                    return {"verified_receipts":result,"resumed":True,"source_deleted_rows":0,"reclamation_authorized":False}
+                if count!=2:
+                    raise ValueError("Partial checkpoint requires explicit review")
             with registry.transaction():
                 reserve(registry,usage,p["object_bytes"]+500_000,1,datetime.now(timezone.utc))
-            path=Path(directory)/"resumed"
             readback(storage,p,path,restore)
             result.append(finalize(source,registry,p,path,90))
             # A recovered checkpoint is a complete cycle; new uploads start next run.

@@ -1,112 +1,90 @@
-"""READ-ONLY comparison of raw ESPN and canonical training/prediction inputs.
-
-Does not fit or promote models, write to the database, or call external APIs.
+"""One-time read-only final validation via existing comparison workflow.
+Only MLB raw rows are downloaded; all sports' canonical coverage is checked.
+No model promotion, API calls, or DB writes.
 """
 import json
 import logging
 import math
 import os
-from datetime import datetime, timezone
+from collections import Counter
+from datetime import datetime, timezone, date
 from pathlib import Path
 
 import psycopg
 from psycopg.rows import dict_row
-from weekly_trainer import SPORTS, dataset, load_training_rows, sigmoid, MARGIN_SCALE, NHL_FEATURES, LEGACY_FEATURES
+from weekly_trainer import SPORTS, load_training_rows, dataset, fit, evaluate, predict
+from five_season_research import season_year
 
+MLB = 'baseball_mlb'
 
-def get_rows(conn, sport, canonical):
-    original = os.environ.get('CANONICAL_HISTORY')
-    try:
-        os.environ['CANONICAL_HISTORY'] = '1' if canonical else '0'
-        return load_training_rows(conn, sport)
-    finally:
-        if original is None:
-            os.environ.pop('CANONICAL_HISTORY', None)
-        else:
-            os.environ['CANONICAL_HISTORY'] = original
+def equivalent(a, b):
+    return (a[0] == b[0] and a[1] == b[1] and a[3] == b[3]
+            and len(a[2]) == len(b[2])
+            and all(math.isclose(x,y,rel_tol=1e-10,abs_tol=1e-10)
+                    for x,y in zip(a[2], b[2])))
 
-
-def compare(conn, sport, promoted):
-    raw_rows = get_rows(conn, sport, False)
-    canonical_rows = get_rows(conn, sport, True)
-    raw, raw_games = dataset(raw_rows, sport)
-    compact, compact_games = dataset(canonical_rows, sport)
-    raw_map = {r[1]: r for r in raw}
-    compact_map = {r[1]: r for r in compact}
-    shared = sorted(raw_map.keys() & compact_map.keys())
-    only_raw = sorted(raw_map.keys() - compact_map.keys())
-    only_compact = sorted(compact_map.keys() - raw_map.keys())
-    feature_differences = []
-    outcome_differences = []
-    probability_differences = []
-    largest_probability_difference = 0.0
-    model = promoted.get(sport)
-    model_compatible = False
-    if model:
-        coeff = model['coefficients'] or {}
-        expected = NHL_FEATURES if sport == 'icehockey_nhl' else LEGACY_FEATURES
-        weights = coeff.get('weights')
-        model_compatible = (coeff.get('features') == expected and coeff.get('margin_scale') == MARGIN_SCALE[sport]
-                            and isinstance(weights, list) and len(weights) == len(expected)
-                            and all(isinstance(w, (int, float)) and math.isfinite(w) for w in weights))
-    else:
-        weights = None
-    for eid in shared:
-        a, b = raw_map[eid], compact_map[eid]
-        if a[0] != b[0] or a[3] != b[3]:
-            if len(outcome_differences) < 12:
-                outcome_differences.append({'event_id': eid, 'raw_date': a[0].isoformat(), 'compact_date': b[0].isoformat(), 'raw_outcome': a[3], 'compact_outcome': b[3]})
-        if len(a[2]) != len(b[2]) or any(not math.isclose(x, y, abs_tol=1e-10, rel_tol=1e-10) for x, y in zip(a[2], b[2])):
-            if len(feature_differences) < 12:
-                feature_differences.append({'event_id': eid, 'raw_features': a[2], 'compact_features': b[2]})
-        if model_compatible and len(a[2]) == len(weights) and len(b[2]) == len(weights):
-            pa = sigmoid(sum(w * x for w, x in zip(weights, a[2])))
-            pb = sigmoid(sum(w * x for w, x in zip(weights, b[2])))
-            delta = abs(pa-pb)
-            largest_probability_difference = max(largest_probability_difference, delta)
-            if delta > 1e-10 and len(probability_differences) < 12:
-                probability_differences.append({'event_id': eid, 'raw_probability': pa, 'compact_probability': pb, 'absolute_difference': delta})
-    feature_mismatch_count = sum(1 for eid in shared if len(raw_map[eid][2]) != len(compact_map[eid][2]) or any(not math.isclose(x,y,abs_tol=1e-10,rel_tol=1e-10) for x,y in zip(raw_map[eid][2],compact_map[eid][2])))
-    outcome_mismatch_count = sum(1 for eid in shared if raw_map[eid][0] != compact_map[eid][0] or raw_map[eid][3] != compact_map[eid][3])
-    status = 'MATCH' if not only_raw and not only_compact and not feature_mismatch_count and not outcome_mismatch_count else 'DIFFERENCES_FOUND'
-    return {
-        'status': status,
-        'raw_snapshot_rows_loaded': len(raw_rows), 'canonical_rows_loaded': len(canonical_rows),
-        'raw_unique_regular_final_games': raw_games, 'canonical_unique_regular_final_games': compact_games,
-        'raw_eligible_training_examples': len(raw), 'canonical_eligible_training_examples': len(compact),
-        'shared_examples': len(shared), 'only_raw_examples_count': len(only_raw), 'only_canonical_examples_count': len(only_compact),
-        'only_raw_example_ids_sample': only_raw[:12], 'only_canonical_example_ids_sample': only_compact[:12],
-        'feature_mismatch_count': feature_mismatch_count, 'outcome_or_date_mismatch_count': outcome_mismatch_count,
-        'feature_mismatch_sample': feature_differences, 'outcome_or_date_mismatch_sample': outcome_differences,
-        'promoted_model_present': model is not None, 'promoted_model_compatible': model_compatible,
-        'max_shared_example_probability_delta': largest_probability_difference if model_compatible else None,
-        'probability_mismatch_sample': probability_differences,
-        'warning': 'This compares training examples and promoted-model probabilities on shared historical games. It does NOT prove equivalence of live event predictions, all research scripts, or a database restore.'
-    }
-
+def mlb_check(raw, compact):
+    rm, cm = {r[1]: r for r in raw}, {r[1]: r for r in compact}
+    shared = rm.keys() & cm.keys()
+    extra = [cm[e] for e in cm.keys() - rm.keys()]
+    missing = len(rm.keys() - cm.keys())
+    mismatches = sum(not equivalent(rm[e], cm[e]) for e in shared)
+    cutoff = raw[int(len(raw)*.8)][0]
+    rt = [r for r in raw if r[0] < cutoff]
+    ct = [r for r in compact if r[0] < cutoff]
+    test_raw = [r for r in raw if r[0] >= cutoff and r[1] in shared]
+    test_compact = [cm[r[1]] for r in test_raw]
+    if min(len(rt),len(ct)) < 80 or len(test_raw)<25:
+        raise RuntimeError('Insufficient common chronological holdout')
+    rw, cw = fit(rt), fit(ct)
+    rp, cp = predict(rw,test_raw), predict(cw,test_compact)
+    dates = sorted(r[0].date().isoformat() for r in extra)
+    # Both models use their own source's pre-cutoff training set, and
+    # evaluate only identical event IDs and outcomes after that cutoff.
+    return dict(raw_examples=len(raw),compact_examples=len(compact),
+        raw_only_examples=missing,compact_only_examples=len(extra),
+        shared_examples=len(shared),shared_feature_date_or_outcome_mismatches=mismatches,
+        extra_first_date=dates[0] if dates else None,
+        extra_last_date=dates[-1] if dates else None,
+        extras_outside_2026_recovery_window=sum(not(date(2026,3,1)<=r[0].date()<=date(2026,11,16)) for r in extra),
+        cutoff=cutoff.isoformat(),raw_train=len(rt),compact_train=len(ct),
+        common_test=len(test_raw),raw_logloss=evaluate(rw,test_raw),
+        compact_logloss=evaluate(cw,test_compact),
+        max_prediction_delta=max(abs(a-b) for a,b in zip(rp,cp)),
+        training_examples_equivalent=(len(rt)==len(ct) and all(equivalent(a,b) for a,b in zip(rt,ct))))
 
 def main():
-    logging.basicConfig(level=logging.INFO, format='%(levelname)s %(message)s')
-    if not os.environ.get('DATABASE_URL'):
-        raise RuntimeError('DATABASE_URL GitHub secret required')
-    report = {'created_at': datetime.now(timezone.utc).isoformat(), 'read_only': True,
-              'database_writes': 0, 'external_api_calls': 0, 'model_promotions': 0,
-              'source': 'existing weekly_trainer.load_training_rows and dataset', 'sports': {}}
-    with psycopg.connect(os.environ['DATABASE_URL'], row_factory=dict_row, connect_timeout=20) as conn:
-        conn.execute('SET TRANSACTION READ ONLY')
-        promoted = {r['sport']: r for r in conn.execute('SELECT sport, coefficients FROM sports_edge_trained_models').fetchall()}
+    logging.basicConfig(level=logging.INFO,format='%(levelname)s %(message)s')
+    report=dict(created_at=datetime.now(timezone.utc).isoformat(),read_only=True,
+                database_writes=0,external_api_calls=0,model_promotions=0,
+                sports={},scope='MLB common holdout and all canonical season coverage')
+    with psycopg.connect(os.environ['DATABASE_URL'],row_factory=dict_row,connect_timeout=20) as conn:
+        conn.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
+        os.environ['CANONICAL_HISTORY']='1'
         for sport in SPORTS:
-            logging.info('Comparing %s', sport)
-            report['sports'][sport] = compare(conn, sport, promoted)
-            logging.info('%s: %s', sport, report['sports'][sport]['status'])
+            rows=load_training_rows(conn,sport)
+            examples,n=dataset(rows,sport)
+            counts=Counter(season_year(sport,r[0]) for r in examples)
+            report['sports'][sport]=dict(unique_regular_finals=n,eligible_examples=len(examples),
+                by_season={str(y):counts[y] for y in range(2022,2027)},
+                first_example=examples[0][0].isoformat(),last_example=examples[-1][0].isoformat())
+            logging.info('COVERAGE %s %s',sport,json.dumps(report['sports'][sport]))
+            if sport==MLB:
+                os.environ['CANONICAL_HISTORY']='0'
+                raw,_=dataset(load_training_rows(conn,sport),sport)
+                os.environ['CANONICAL_HISTORY']='1'
+                report['mlb_common_holdout']=mlb_check(raw,examples)
+                logging.info('MLB_COMMON_HOLDOUT %s',json.dumps(report['mlb_common_holdout']))
+        progress=conn.execute("""SELECT count(*) AS days, min(day) AS first_day,
+            max(day) AS last_day, sum(regular_finals) AS regular_finals,
+            sum(games_inserted) AS games_inserted
+            FROM mlb_2026_canonical_import_progress""").fetchone()
+        report['mlb_import_progress']=dict(progress)
+        logging.info('MLB_IMPORT_PROGRESS %s',json.dumps(dict(progress),default=str))
         conn.rollback()
-    report['all_sports_match'] = all(r['status'] == 'MATCH' for r in report['sports'].values())
-    report['decision'] = 'REVIEW_REQUIRED_BEFORE_DELETION'  # Always; other reader/restore audits remain.
-    output = Path('history_source_comparison_report.json')
-    output.write_text(json.dumps(report, indent=2, default=str) + '\n', encoding='utf-8')
-    print(json.dumps({'all_sports_match': report['all_sports_match'],
-                      'statuses': {s: r['status'] for s,r in report['sports'].items()},
-                      'report': str(output), 'deletions': 0}, indent=2))
+    report['decision']='REVIEW_BEFORE_MIGRATION_AND_DELETION'
+    Path('history_source_comparison_report.json').write_text(json.dumps(report,indent=2,default=str)+'\n')
+    logging.info('Final validation complete; database unchanged')
 
-if __name__ == '__main__':
+if __name__=='__main__':
     main()

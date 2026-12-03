@@ -168,6 +168,13 @@ def run_cycle(source,registry,storage,directory,ledger,restore,*,live=False):
     started=monotonic()
     with lock(registry,live=live):
         usage,plan=campaign_state(registry)
+        if live:
+            # Project bytes are only a lower bound for organization usage.
+            live_check=registry.execute("""SELECT current_setting('default_transaction_read_only') AS ro,
+              (SELECT coalesce(sum((metadata->>'size')::bigint),0) FROM storage.objects) AS object_bytes,
+              (SELECT coalesce(sum(reserved_storage),0) FROM sea_archive_internal.reservations) AS reserved""").fetchone()
+            if live_check["ro"]!="off" or live_check["object_bytes"]>STORAGE_TARGET or live_check["object_bytes"]>usage["storage_bytes"]+live_check["reserved"]:
+                raise ValueError("Project storage or database write availability disagrees with approved envelope")
         pending=registry.execute(PENDING_SQL).fetchone()
         if pending:
             matches=[p for p in plan if p["run_id"]==pending["run_id"]]
@@ -243,6 +250,12 @@ def main():
             **registry_opts,row_factory=dict_row,autocommit=True,prepare_threshold=None) as registry:
             registry.execute("SET statement_timeout='30s'")
             registry.execute("SET lock_timeout='3s'")
+            if os.environ.get("CAMPAIGN_PREPARE")=="true":
+                expires=datetime.fromisoformat(os.environ["CAMPAIGN_EXPIRES_AT"].replace("Z","+00:00"))
+                plan=build_plan(source)
+                report=persist_plan(registry,plan,os.environ["APPROVED_PLAN_SHA256"],expires,live=True)
+                print(json.dumps(dict(report,campaign_enabled=False),sort_keys=True))
+                return
             if os.environ.get("USAGE_CONFIRMED")=="true":
                 refresh_usage(registry,parse_usage(os.environ,datetime.now(timezone.utc)),live=True)
             campaign_state(registry)

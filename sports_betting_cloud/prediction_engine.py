@@ -98,6 +98,8 @@ def archived_completed_games(conn, sport_key, before, max_games=30):
                     'game_id': r['event_id'], 'date': r['played_at'],
                 })
         return data
+    from archive_dependency_guard import refuse_incomplete_raw_history
+    refuse_incomplete_raw_history()
     data, seen = {}, set()
     rows = conn.execute("""SELECT event_id,payload FROM historical_snapshots
         WHERE source='espn' AND sport=%s AND category='game'
@@ -227,6 +229,8 @@ def archived_training_history(conn, sport, cutoff):
                            str(r['away_team_id']), float(r['home_score']),
                            float(r['away_score']), sport)
         return history
+    from archive_dependency_guard import refuse_incomplete_raw_history
+    refuse_incomplete_raw_history()
     rows = conn.execute("""SELECT event_id,payload FROM historical_snapshots
        WHERE source='espn' AND sport=%s AND category='game'
        ORDER BY collected_at DESC LIMIT 30000""", (sport,)).fetchall()

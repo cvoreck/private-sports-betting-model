@@ -175,10 +175,17 @@ def store_receipt(registry, run_id, receipt, directory, days, source):
     verify_bundle(directory,digest)
     manifest = json.loads((Path(directory)/"manifest.json").read_text())
     entries = manifest["rows"]
+    actual_bytes = sum((Path(directory)/name).stat().st_size for name in ("manifest.json","rows.jsonl.gz"))
+    if receipt["object_bytes"] != actual_bytes or actual_bytes > BATCH_STORAGE_RESERVATION:
+        raise ValueError("Receipt byte mismatch")
     check_ids([row["id"] for row in entries])
     revalidate_source(source,entries,days)
     with registry.transaction():
         registry.execute("SELECT pg_advisory_xact_lock(%s)", (REGISTRY_LOCK,))
+        reserved = registry.execute("""SELECT reserved_storage FROM sea_archive_internal.reservations WHERE run_id=%s""",(run_id,)).fetchone()
+        used = registry.execute("""SELECT count(*) AS batches,coalesce(sum(object_bytes),0)::bigint AS bytes FROM sea_archive_internal.receipts WHERE run_id=%s""",(run_id,)).fetchone()
+        if not reserved or used["batches"] >= reserved["reserved_storage"] // BATCH_STORAGE_RESERVATION or used["bytes"] + actual_bytes > reserved["reserved_storage"]:
+            raise ValueError("Receipt exceeds reserved run allowance")
         registry.execute("""
           INSERT INTO sea_archive_internal.receipts
           (manifest_sha256,run_id,object_bytes,object_prefix,row_count,restore_verified,source_revalidated)
@@ -218,6 +225,7 @@ def run_bounded_bulk(source, registry, storage, approved_batches, days, director
         run_id = reserve_run(registry,usage,len(batches))
         receipts = []
         for index, ids in enumerate(batches):
+            validate_usage(usage,datetime.now(timezone.utc))
             if registry.execute("SELECT 1 FROM sea_archive_internal.receipt_rows WHERE row_id=ANY(%s::bigint[]) LIMIT 1",(ids,)).fetchone():
                 raise ValueError("Already registered row; do not duplicate archive")
             storage.assert_private()

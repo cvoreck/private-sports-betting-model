@@ -262,6 +262,18 @@ def audit(odds_rows, espn_rows, prediction_rows=None):
             'counters': dict(counts)}
 
 
+def load_immutable_predictions(conn):
+    """Missing archive is an explicit coverage limitation, never a mutable fallback."""
+    exists = conn.execute("SELECT to_regclass('prediction_snapshots') AS relation").fetchone()
+    if not exists or exists['relation'] is None:
+        return [], {'status': 'UNAVAILABLE_MISSING_TABLE', 'rows': 0,
+                    'warning': 'No immutable prediction archive; historical model calibration cannot be verified here.'}
+    rows = conn.execute("""SELECT sport,event_id,market,selection,point_key,estimated_prob,generated_at
+            FROM prediction_snapshots WHERE generated_at < now()
+            ORDER BY generated_at ASC LIMIT 100000""").fetchall()
+    return rows, {'status': 'AVAILABLE' if rows else 'EMPTY', 'rows': len(rows)}
+
+
 def main():
     url = os.getenv('DATABASE_URL')
     if not url:
@@ -273,12 +285,10 @@ def main():
             WHERE source='the-odds-api' AND category='pregame_odds'
             ORDER BY collected_at ASC LIMIT 100000""").fetchall()
         espn = load_market_final_rows(conn)
-        # Only immutable archive rows. Do not silently fall back to mutable predictions.
-        preds = conn.execute("""SELECT sport,event_id,market,selection,point_key,estimated_prob,generated_at
-            FROM prediction_snapshots WHERE generated_at < now()
-            ORDER BY generated_at ASC LIMIT 100000""").fetchall()
+        preds, prediction_archive = load_immutable_predictions(conn)
     result = audit(odds, espn, preds)
     result['final_history_source'] = 'canonical_completed_games'
+    result['immutable_prediction_archive'] = prediction_archive
     out = Path('sports_edge_market_validation.json')
     out.write_text(json.dumps(result, indent=2), encoding='utf-8')
     print('Audit report:', out)

@@ -103,12 +103,13 @@ def main():
         odds=conn.execute("""SELECT sport,event_id,collected_at,payload FROM historical_snapshots
              WHERE source='the-odds-api' AND category='pregame_odds'
              ORDER BY collected_at ASC LIMIT 100000""").fetchall()
-        immutable=conn.execute("""SELECT sport,event_id,market,selection,point_key,estimated_prob,generated_at
-             FROM prediction_snapshots WHERE generated_at<now()
-             ORDER BY generated_at ASC LIMIT 100000""").fetchall()
+        immutable, archive_status=integrity.load_immutable_predictions(conn)
+        report['immutable_prediction_archive']=archive_status
+        logging.info('IMMUTABLE_PREDICTION_ARCHIVE %s',json.dumps(archive_status))
         mutable=conn.execute("""SELECT event_id,market,selection,point_key,estimated_prob,generated_at
              FROM model_predictions WHERE generated_at<now() LIMIT 100000""").fetchall()
         report['market_integrity']=integrity.audit(odds,finals,immutable)
+        report['market_integrity']['immutable_prediction_archive']=archive_status
         report['market_validation']=validation.audit(odds,finals,mutable)
         for key in ('market_integrity','market_validation'):
             r=report[key]

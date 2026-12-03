@@ -6,7 +6,7 @@ from datetime import datetime,timedelta,timezone
 from pathlib import Path
 from unittest.mock import MagicMock,patch
 from archive_bulk_safety import (
-    budget_check, check_ids, read_batch, revalidate_source, reserve_run,
+    budget_check, check_ids, read_batch, revalidate_source, reserve_run, store_receipt,
     BULK_SQL, SOURCE_CHECK_SQL, PLAN_SQL, BATCH_EGRESS_RESERVATION,
     BATCH_STORAGE_RESERVATION, EGRESS_TARGET, STORAGE_TARGET
 )
@@ -85,6 +85,28 @@ class BulkSafetyTests(unittest.TestCase):
             self.assertTrue(receipt["database_restore_verified"])
             self.assertEqual(receipt["prefix"],"v1/"+digest+"/")
             self.assertFalse(receipt["reclamation_authorized"])
+
+    def test_receipt_written_only_after_source_revalidation(self):
+        registry,source=MagicMock(),MagicMock()
+        registry.execute.return_value.fetchone.side_effect=[
+            {"reserved_storage":BATCH_STORAGE_RESERVATION},{"batches":0,"bytes":0}]
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"bundle"
+            digest=stage_bundle([example()],path)
+            receipt=dict(manifest_sha256=digest,historical_pilot=False,synthetic_test=False,
+                         authenticated_readback_verified=True,database_restore_verified=True,
+                         public_url_denied=True,prefix="v1/"+digest+"/",
+                         object_bytes=sum((path/n).stat().st_size for n in ("manifest.json","rows.jsonl.gz")))
+            with patch("archive_bulk_safety.revalidate_source",side_effect=ValueError):
+                with self.assertRaises(ValueError):
+                    store_receipt(registry,"run",receipt,path,90,source)
+            registry.execute.assert_not_called()
+            with patch("archive_bulk_safety.revalidate_source",return_value=True) as check:
+                self.assertEqual(store_receipt(registry,"run",receipt,path,90,source),digest)
+                check.assert_called_once()
+        statements=[c.args[0] for c in registry.execute.call_args_list]
+        self.assertTrue(any("INSERT INTO sea_archive_internal.receipts" in sql for sql in statements))
+        self.assertTrue(any("INSERT INTO sea_archive_internal.receipt_rows" in sql for sql in statements))
 
     def test_reclamation_screen_never_authorizes(self):
         report=assess(MEASURE)

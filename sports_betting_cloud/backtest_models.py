@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 import psycopg
 from psycopg.rows import dict_row
 
-from weekly_trainer import SPORTS, dataset, predict, train_candidate
+from weekly_trainer import SPORTS, dataset, predict, train_candidate, load_training_rows
 
 LOG = logging.getLogger('sports_edge_backtest')
 MIN_TRAIN = 200
@@ -165,26 +165,14 @@ def main():
         raise RuntimeError('DATABASE_URL is required')
     output = {'generated_at': datetime.now(timezone.utc).isoformat(),
               'method': 'date-grouped chronological expanding-window probability evaluation',
+              'history_source': 'canonical_completed_games',
               'sports': []}
     with psycopg.connect(os.environ['DATABASE_URL'], row_factory=dict_row) as conn:
         with conn.transaction():
+            conn.execute('SET TRANSACTION READ ONLY')
             for sport in SPORTS:
-                LOG.info('Loading %s archived ESPN results', sport)
-                # Preserve the existing 30,000-snapshot window, but transfer
-                # only one row per ESPN event to reduce Supabase egress.
-                # The ascending final sort mirrors weekly_trainer_optimized.py.
-                rows = conn.execute('''
-                    WITH recent AS MATERIALIZED (
-                        SELECT event_id, payload, collected_at
-                        FROM historical_snapshots
-                        WHERE source='espn' AND sport=%s AND category='game'
-                        ORDER BY collected_at DESC
-                        LIMIT 30000
-                    )
-                    SELECT DISTINCT ON (event_id) event_id, payload
-                    FROM recent
-                    ORDER BY event_id, collected_at ASC
-                    ''', (sport,)).fetchall()
+                LOG.info('Loading %s compact ESPN results', sport)
+                rows = load_training_rows(conn, sport, canonical=True)
                 report = backtest_rows(rows, sport)
                 output['sports'].append(report)
                 if report.get('overall'):

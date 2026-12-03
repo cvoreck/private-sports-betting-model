@@ -12,6 +12,7 @@ from pathlib import Path
 
 import psycopg
 from psycopg.rows import dict_row
+from weekly_trainer import load_market_final_rows
 
 MARKETS = ('h2h', 'spreads', 'totals')
 
@@ -133,7 +134,9 @@ def audit(odds_rows, espn_rows, prediction_rows=None):
         game = final_event(r['payload'])
         if game:
             finals[(r['sport'], str(r['event_id']))] = game
-            finals_by_teams[(r['sport'], normalize(game['home']), normalize(game['away']))].append(game)
+    # A repeated snapshot of one event is not a second matching game.
+    for (sport, eid), game in finals.items():
+        finals_by_teams[(sport, normalize(game['home']), normalize(game['away']))].append(game)
     # Choose the earliest archived pregame snapshot per event. This prevents
     # hindsight selection of a better-looking later price.
     earliest = {}
@@ -256,9 +259,7 @@ def main():
         odds = conn.execute("""SELECT sport,event_id,collected_at,payload FROM historical_snapshots
             WHERE source='the-odds-api' AND category='pregame_odds'
             ORDER BY collected_at ASC LIMIT 100000""").fetchall()
-        espn = conn.execute("""SELECT sport,event_id,payload FROM historical_snapshots
-            WHERE source='espn' AND category='game' AND (payload->'status'->'type'->>'completed')='true'
-            ORDER BY collected_at ASC LIMIT 100000""").fetchall()
+        espn = load_market_final_rows(conn)
         try:
             preds = conn.execute("""SELECT event_id,market,selection,point_key,estimated_prob,generated_at
                 FROM model_predictions WHERE generated_at < now() LIMIT 100000""").fetchall()
@@ -266,6 +267,7 @@ def main():
             conn.rollback()
             preds = []
     result = audit(odds, espn, preds)
+    result['final_history_source'] = 'canonical_completed_games'
     out = Path('sports_edge_market_validation.json')
     out.write_text(json.dumps(result, indent=2), encoding='utf-8')
     print('Audit report:', out)

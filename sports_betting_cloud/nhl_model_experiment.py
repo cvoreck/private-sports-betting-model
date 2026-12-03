@@ -134,7 +134,7 @@ def main():
     report = {'generated_at': datetime.now(timezone.utc).isoformat(),
               'sport': SPORT, 'read_only': True, 'promotes_models': False,
               'odds_api_calls': False, 'unique_completed_games': unique_games,
-              'eligible_examples': n, 'source_mode': 'canonical' if os.getenv('CANONICAL_HISTORY', '0') == '1' else 'historical_snapshots',
+              'eligible_examples': n, 'source_mode': 'canonical' if os.getenv('CANONICAL_HISTORY', '1') == '1' else 'historical_snapshots',
               'method': '3 expanding-window chronological tests (60-70%, 70-80%, 80-90%); final 10% untouched',
               'elo_settings': {'initial_rating': 1500, 'k': ELO_K,
                                'home_advantage_points': ELO_HOME_ADV,

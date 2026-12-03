@@ -91,7 +91,7 @@ class PrivateStorage:
             status, _ = self.call('POST', '/object/' + prefix + name, 65536,
                                   body=data, headers={'Content-Type': mime, 'x-upsert': 'false'})
             if status not in (200, 201):
-                raise ValueError('Immutable archive upload failed; no deletion authorized')
+                raise ValueError('Immutable archive upload failed; HTTP '+str(status)+'; no deletion authorized')
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp)
             for name, limit, _ in files:

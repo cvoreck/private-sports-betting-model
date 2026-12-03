@@ -60,6 +60,11 @@ def check_measurement(usage,disk_percent,now):
 
 def reconcile(conn,scope):
     """Every completed receipt must be fully absent; every unlogged receipt intact."""
+    protected=conn.execute("""SELECT (SELECT count(*) FROM public.historical_snapshots WHERE id IN (3749,4795)) AS pilot,
+      (SELECT count(*) FROM sea_archive_internal.receipt_rows rr JOIN sea_archive_internal.receipts r USING(manifest_sha256)
+       JOIN public.historical_snapshots h ON h.id=rr.row_id WHERE r.object_prefix LIKE 'bulk-test/v1/%') AS bulk""").fetchone()
+    if protected != {'pilot':2,'bulk':12}:
+        raise ValueError('Protected pilot or test original missing')
     rows=conn.execute("""SELECT r.manifest_sha256,r.row_count,count(rr.row_id) AS registered,
        count(h.id) AS present,l.removed_rows
        FROM sea_archive_internal.receipts r JOIN sea_archive_internal.receipt_rows rr USING(manifest_sha256)
@@ -138,6 +143,7 @@ def main():
                     if verify_deployed_guards()!=head:
                         raise ValueError("Default branch changed during removal")
                     ledger=current_ledger()
+                validate_usage(usage,datetime.now(timezone.utc))
                 prior=writer.execute("""SELECT coalesce(sum(reserved_egress),0)::bigint AS n
                    FROM sea_archive_internal.reservations WHERE period_end>now()""").fetchone()["n"]
                 if usage["egress_bytes"]+prior+READ_ALLOWANCE>EGRESS_TARGET:

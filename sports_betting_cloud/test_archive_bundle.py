@@ -1,4 +1,6 @@
-import copy
+import gzip
+import json
+from decimal import Decimal
 import tempfile
 import unittest
 from pathlib import Path
@@ -25,6 +27,15 @@ class ArchiveBundleTests(unittest.TestCase):
         self.assertEqual(verify_bundle(self.directory, digest), rows)
         with self.assertRaises(FileExistsError):
             stage_bundle(rows, self.directory)
+
+    def test_preserves_original_postgres_json_text(self):
+        # Keep the existing schema, adding the precise number to the payload.
+        raw = json.dumps(example()).replace('"score": "99"', '"score": 1.123456789012345678901')
+        digest = stage_bundle([raw], self.directory)
+        self.assertEqual(verify_bundle(self.directory, digest)[0]['payload']['score'],
+                         Decimal('1.123456789012345678901'))
+        with gzip.open(self.directory / 'rows.jsonl.gz', 'rb') as src:
+            self.assertEqual(src.read(), (raw + '\n').encode('utf-8'))
 
     def test_wrong_manifest_digest(self):
         stage_bundle([example()], self.directory)

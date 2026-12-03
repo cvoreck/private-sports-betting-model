@@ -8,6 +8,7 @@ from archive_authenticated_transfer import (
     transfer_approved_batch, SMOKE_BUDGET,
 )
 from archive_bundle import verify_bundle
+from archive_private_storage import PrivateStorage
 from test_archive_private_storage import FakeStorage
 from test_archive_bundle import example
 
@@ -43,7 +44,6 @@ class AuthenticatedTransferTests(unittest.TestCase):
         transport.assert_not_called()
 
     def test_synthetic_roundtrip_isolated(self):
-        from archive_private_storage import PrivateStorage
         fake = FakeStorage()
         storage = PrivateStorage("a"*20, "sb_publishable_fake", "token", transport=fake)
         with tempfile.TemporaryDirectory() as tmp:
@@ -57,7 +57,7 @@ class AuthenticatedTransferTests(unittest.TestCase):
         self.assertLess(receipt["object_bytes"], SMOKE_BUDGET)
 
     def test_approved_transfer_never_deletes(self):
-        conn, storage = MagicMock(), MagicMock()
+        conn, storage = MagicMock(), MagicMock(spec_set=PrivateStorage)
         storage.put_verified_bundle.return_value = {"reclamation_authorized": False}
         row = (json.dumps(example()) + "\n").encode()
         with tempfile.TemporaryDirectory() as tmp:
@@ -65,17 +65,19 @@ class AuthenticatedTransferTests(unittest.TestCase):
                 receipt = transfer_approved_batch(conn, storage, [1], 90, Path(tmp)/"bundle",
                                                   byte_limit=10000, transfer_budget_bytes=20000)
                 fetch.assert_called_once_with(conn, [1], 90, 10000)
+        storage.assert_private.assert_called_once_with()
         conn.rollback.assert_called_once()
         conn.execute.assert_not_called()
         self.assertFalse(receipt["reclamation_authorized"])
 
     def test_failed_read_rolls_back_and_never_uploads(self):
-        conn, storage = MagicMock(), MagicMock()
+        conn, storage = MagicMock(), MagicMock(spec_set=PrivateStorage)
         with tempfile.TemporaryDirectory() as tmp:
             with patch("archive_candidate_batch.fetch_approved_batch", side_effect=ValueError):
                 with self.assertRaises(ValueError):
                     transfer_approved_batch(conn, storage, [1], 90, Path(tmp)/"bundle",
                                             byte_limit=10000, transfer_budget_bytes=20000)
+        storage.assert_private.assert_called_once_with()
         conn.rollback.assert_called_once()
         storage.put_verified_bundle.assert_not_called()
 

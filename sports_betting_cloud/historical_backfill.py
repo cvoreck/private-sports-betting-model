@@ -168,7 +168,7 @@ BOX_SCORE_QUEUE_CTES = """
 WITH bounds AS (
  SELECT * FROM unnest(%s::text[], %s::date[], %s::date[])
    AS b(sport, first_day, last_day)
-), compact_candidates AS (
+), compact_candidates AS MATERIALIZED (
  SELECT c.sport,c.event_id,
         to_char(c.played_at AT TIME ZONE 'America/New_York','YYYYMMDD') AS item_key
  FROM canonical_completed_games c
@@ -177,7 +177,7 @@ WITH bounds AS (
    AND EXISTS (SELECT 1 FROM bounds b WHERE b.sport=c.sport
        AND (c.played_at AT TIME ZONE 'America/New_York')::date
            BETWEEN b.first_day AND b.last_day)
-), legacy_candidates AS (
+), legacy_candidates AS MATERIALIZED (
  SELECT DISTINCT ON (g.sport,g.event_id) g.sport,g.event_id,g.item_key
  FROM historical_snapshots g
  WHERE g.source='espn' AND g.category='game'
@@ -186,7 +186,7 @@ WITH bounds AS (
    AND g.payload #>> '{season,type}'='2'
    AND g.payload #>> '{status,type,completed}'='true'
  ORDER BY g.sport,g.event_id,g.id DESC
-), queue_sources AS (
+), queue_sources AS MATERIALIZED (
  SELECT sport,event_id,item_key,'canonical' AS queue_source
  FROM compact_candidates
  UNION ALL
@@ -194,13 +194,18 @@ WITH bounds AS (
  FROM legacy_candidates g
  WHERE NOT EXISTS (SELECT 1 FROM compact_candidates c
                    WHERE c.sport=g.sport AND c.event_id=g.event_id)
-), pending AS (
+), excluded AS MATERIALIZED (
+ SELECT sport,event_id FROM historical_snapshots
+ WHERE source='espn' AND category='boxscore'
+ UNION
+ SELECT sport,event_id FROM sports_edge_backfill_boxscore_failures
+), pending_ids AS MATERIALIZED (
+ SELECT sport,event_id FROM queue_sources
+ EXCEPT
+ SELECT sport,event_id FROM excluded
+), pending AS MATERIALIZED (
  SELECT q.* FROM queue_sources q
- WHERE NOT EXISTS (SELECT 1 FROM historical_snapshots b
-   WHERE b.source='espn' AND b.category='boxscore'
-     AND b.sport=q.sport AND b.event_id=q.event_id)
- AND NOT EXISTS (SELECT 1 FROM sports_edge_backfill_boxscore_failures f
-   WHERE f.sport=q.sport AND f.event_id=q.event_id)
+ JOIN pending_ids p ON p.sport=q.sport AND p.event_id=q.event_id
 )
 """
 

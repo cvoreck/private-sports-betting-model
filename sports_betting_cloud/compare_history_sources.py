@@ -18,11 +18,10 @@ import historical_backfill as h
 QUEUE_COMPARE = h.BOX_SCORE_QUEUE_CTES + """
 , legacy_pending AS (
  SELECT g.* FROM legacy_candidates g
- WHERE NOT EXISTS (SELECT 1 FROM historical_snapshots b
-    WHERE b.source='espn' AND b.category='boxscore'
-      AND b.sport=g.sport AND b.event_id=g.event_id)
- AND NOT EXISTS (SELECT 1 FROM sports_edge_backfill_boxscore_failures f
-      WHERE f.sport=g.sport AND f.event_id=g.event_id)
+ JOIN (
+   SELECT sport,event_id FROM legacy_candidates
+   EXCEPT SELECT sport,event_id FROM excluded
+ ) ids ON ids.sport=g.sport AND ids.event_id=g.event_id
 ), compare AS (
  SELECT COALESCE(l.sport,p.sport) AS sport,
         l.event_id AS legacy_id, p.event_id AS new_id,
@@ -65,9 +64,9 @@ CANDIDATES = h.BOX_SCORE_QUEUE_CTES + """
  FROM old_finals h
  LEFT JOIN canonical_completed_games c ON c.sport=h.sport AND c.event_id=h.event_id
 ), classified AS (
- SELECT sport,payload_bytes,
+ SELECT extracted.sport,payload_bytes,
  CASE
- WHEN compact_id IS NULL OR event_id='' THEN 'uncovered'
+ WHEN compact_id IS NULL OR extracted.event_id='' THEN 'uncovered'
  WHEN played_at IS NULL OR played_at >= now()-interval '30 days' THEN 'recent_or_unknown_game'
  WHEN source_collected_at IS NULL OR source_collected_at < collected_at THEN 'newer_raw_observation'
  WHEN home IS NULL OR away IS NULL
@@ -85,16 +84,12 @@ CANDIDATES = h.BOX_SCORE_QUEUE_CTES + """
       OR (home->>'score')::double precision IS DISTINCT FROM home_score
       OR (away->>'score')::double precision IS DISTINCT FROM away_score THEN 'core_fields_differ'
  WHEN collected_at='2000-01-01 00:00:00+00'::timestamptz
-      AND NOT EXISTS (SELECT 1 FROM historical_snapshots b
-          WHERE b.source='espn' AND b.category='boxscore'
-          AND b.sport=extracted.sport AND b.event_id=extracted.event_id)
-      AND NOT EXISTS (SELECT 1 FROM sports_edge_backfill_boxscore_failures f
-          WHERE f.sport=extracted.sport AND f.event_id=extracted.event_id)
-      AND NOT EXISTS (SELECT 1 FROM compact_candidates c
-          WHERE c.sport=extracted.sport AND c.event_id=extracted.event_id)
+      AND protected.event_id IS NOT NULL
       THEN 'pending_boxscore_legacy_exception'
  ELSE 'candidate_after_archive_and_restore_verification' END AS classification
  FROM extracted
+ LEFT JOIN (SELECT sport,event_id FROM pending WHERE queue_source='legacy_uncovered') protected
+   ON protected.sport=extracted.sport AND protected.event_id=extracted.event_id
 )
 SELECT sport,classification,count(*) AS rows,COALESCE(sum(payload_bytes),0) AS payload_bytes
 FROM classified GROUP BY sport,classification ORDER BY sport,classification

@@ -87,7 +87,7 @@ def stage_bundle(rows, directory, row_limit=MAX_ROWS, byte_limit=MAX_BYTES):
     entries = []
     total = 0
     previous = 0
-    with gzip.open(archive, 'xb') as dest:
+    with archive.open('xb') as raw, gzip.GzipFile(filename='', mode='wb', fileobj=raw, mtime=0) as dest:
         for row in rows:
             line = encode_row(row)
             row = decode_row(line)

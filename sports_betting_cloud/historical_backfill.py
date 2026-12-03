@@ -155,28 +155,72 @@ def backfill_games(conn, max_days):
     return checked, saved
 
 
+# Only small event identifiers and date keys cross the database connection.
+# Avoid multi-join plans on the oversized snapshots table.
+def merge_boxscore_metadata(compact, legacy, excluded):
+    canonical = {str(r['event_id']): r for r in compact}
+    original = {str(r['event_id']): r for r in legacy
+                if str(r['event_id']) not in excluded}
+    pending = {eid: dict(r, queue_source='canonical')
+               for eid, r in canonical.items() if eid not in excluded}
+    for eid, r in original.items():
+        if eid not in pending:
+            pending[eid] = dict(r, queue_source='legacy_uncovered')
+    return original, pending
+
+
+def load_boxscore_metadata(conn, sport):
+    # Existing historical season ranges are kept exactly as before.
+    bounds = [season_window(sport, year) for year in START_SEASONS]
+    compact = conn.execute("""
+        SELECT sport,event_id,
+           to_char(played_at AT TIME ZONE 'America/New_York','YYYYMMDD') AS item_key
+        FROM canonical_completed_games
+        WHERE sport=%s AND season_type=2 AND event_id<>'' AND played_at<now()
+          AND (played_at AT TIME ZONE 'America/New_York')::date BETWEEN %s AND %s
+        """, (sport, min(lo for lo,hi in bounds), max(hi for lo,hi in bounds))).fetchall()
+    compact = [r for r in compact
+               if any(lo <= datetime.strptime(r['item_key'],'%Y%m%d').date() <= hi
+                      for lo,hi in bounds)]
+    legacy = conn.execute("""
+        SELECT DISTINCT ON (event_id) sport,event_id,item_key
+        FROM historical_snapshots
+        WHERE sport=%s AND source='espn' AND category='game'
+          AND collected_at=%s AND event_id<>''
+          AND payload #>> '{season,type}'='2'
+          AND payload #>> '{status,type,completed}'='true'
+        ORDER BY event_id,id DESC
+        """, (sport, datetime(2000,1,1,tzinfo=timezone.utc))).fetchall()
+    excluded = {str(r['event_id']) for r in conn.execute("""
+        SELECT DISTINCT event_id FROM historical_snapshots
+        WHERE sport=%s AND source='espn' AND category='boxscore'
+        """, (sport,)).fetchall()}
+    excluded.update(str(r['event_id']) for r in conn.execute("""
+        SELECT event_id FROM sports_edge_backfill_boxscore_failures WHERE sport=%s
+        """, (sport,)).fetchall())
+    return compact, legacy, excluded
+
+
+def pending_boxscore_rows(conn, max_games):
+    if max_games <= 0:
+        return []
+    result = []
+    for sport in sorted(SPORTS):
+        _, pending = merge_boxscore_metadata(*load_boxscore_metadata(conn, sport))
+        result.extend(pending[eid] for eid in sorted(pending)[:max_games-len(result)])
+        if len(result) >= max_games:
+            break
+    return result
+
+
 def backfill_boxscores(conn, max_games):
-    # DISTINCT ON chooses one snapshot per event; only regular-season finals.
-    # Skip events already archived as boxscores and failed lookups to avoid endless retries.
-    rows = conn.execute('''SELECT DISTINCT ON (g.sport,g.event_id)
-          g.sport,g.event_id,g.item_key,g.payload
-        FROM historical_snapshots g
-        WHERE g.source='espn' AND g.category='game'
-          AND g.sport = ANY(%s)
-          AND g.collected_at = %s
-          AND NOT EXISTS (SELECT 1 FROM historical_snapshots b
-            WHERE b.source='espn' AND b.sport=g.sport
-              AND b.event_id=g.event_id AND b.category='boxscore')
-          AND NOT EXISTS (SELECT 1 FROM sports_edge_backfill_boxscore_failures f
-            WHERE f.sport=g.sport AND f.event_id=g.event_id)
-        ORDER BY g.sport,g.event_id,g.collected_at DESC
-        LIMIT %s''',
-        (list(SPORTS), datetime(2000, 1, 1, tzinfo=timezone.utc), max_games)).fetchall()
+    rows = pending_boxscore_rows(conn, max_games)
+    logging.info('Boxscore queue: canonical=%d legacy_uncovered=%d',
+                 sum(r['queue_source']=='canonical' for r in rows),
+                 sum(r['queue_source']=='legacy_uncovered' for r in rows))
     saved = 0
     failed = 0
     for row in rows:
-        if not is_final_regular(row['payload']):
-            continue
         sport, eid = row['sport'], row['event_id']
         domain, league = SPORTS[sport]
         try:

@@ -240,7 +240,7 @@ def train_candidate(train, sport, details):
 
 
 def load_training_rows(conn, sport, *, canonical=None):
-    """Compact history by default; explicit raw mode is for migration audits.
+    """Compact history only; raw migration audits require an isolated restored dataset.
     
     The scheduled trainer already explicitly selects compact history.
     No API calls. Canonical data must exist for every enabled sport.
@@ -248,9 +248,8 @@ def load_training_rows(conn, sport, *, canonical=None):
     if canonical is None:
         canonical = os.getenv('CANONICAL_HISTORY', '1') == '1'
     if not canonical:
-        return conn.execute('''SELECT event_id,payload FROM historical_snapshots
-           WHERE source='espn' AND sport=%s AND category='game'
-           ORDER BY collected_at DESC LIMIT 30000''', (sport,)).fetchall()
+        from archive_dependency_guard import refuse_incomplete_raw_history
+        refuse_incomplete_raw_history()
     rows = conn.execute('''SELECT event_id,played_at,home_team_id,away_team_id,
              home_team,away_team,home_score,away_score,season_type
              FROM canonical_completed_games WHERE sport=%s

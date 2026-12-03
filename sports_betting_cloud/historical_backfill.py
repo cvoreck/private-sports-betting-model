@@ -116,6 +116,8 @@ def backfill_games(conn, max_days):
               updated_at=NOW() WHERE sport=%s AND season_start=%s''', (sport, year))
             conn.commit()
             continue
+        from archive_dependency_guard import refuse_if_archived_sources_removed
+        refuse_if_archived_sources_removed(conn)
         domain, league = SPORTS[sport]
         try:
             board = fetch(domain, league, 'scoreboard',

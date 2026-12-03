@@ -62,6 +62,8 @@ def parse_final(payload, sport, event_id, collected_at):
 
 
 def migrate(conn, dry_run=False, batch_size=500):
+    from archive_dependency_guard import refuse_if_archived_sources_removed
+    refuse_if_archived_sources_removed(conn)
     if not dry_run:
         conn.execute(SCHEMA)
         conn.commit()

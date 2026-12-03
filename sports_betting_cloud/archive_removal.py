@@ -1,4 +1,4 @@
-"""Per-receipt removal transaction. First approval exhausted; bulk gate disabled."""
+"""Per-receipt removal transaction. First approval exhausted; fixed bulk scope explicitly approved."""
 import json
 import re
 import os
@@ -12,7 +12,7 @@ from archive_dependency_guard import verify_shadow_boundary
 from archive_removal_scope import Tranche, REMAINING_DIGEST, MAX_WAL, wal_delta
 
 REMOVAL_ENABLED=True
-BULK_REMOVAL_ENABLED=False
+BULK_REMOVAL_ENABLED=True
 FIRST_RECEIPT='003d5654b9ecfd8ad8af0d0ff039f78ac43e723402ce32d7b51110bec5f0aea7'
 FIRST_ROWS=53
 

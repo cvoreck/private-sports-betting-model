@@ -14,29 +14,30 @@ on:
           - safety_validation
           - bulk_test
           - scale_validation
+          - rollout
         default: tests
       older_than_days:
         description: 'Minimum age of both raw snapshot and completed game (at least 90 days)'
         required: true
         default: '90'
       usage_confirmed:
-        description: 'Bulk test only: fresh account-wide dashboard values verified'
+        description: 'Bulk test or rollout only: fresh account-wide dashboard values verified'
         type: boolean
         default: false
       usage_asof:
-        description: 'Bulk test only: dashboard measurement ISO UTC timestamp'
+        description: 'Bulk test or rollout only: dashboard measurement ISO UTC timestamp'
         required: false
         default: ''
       usage_period_end:
-        description: 'Bulk test only: billing period end ISO UTC timestamp'
+        description: 'Bulk test or rollout only: billing period end ISO UTC timestamp'
         required: false
         default: ''
       usage_egress_bytes:
-        description: 'Bulk test only: conservative total account egress in bytes'
+        description: 'Bulk test or rollout only: conservative total account egress in bytes'
         required: false
         default: ''
       usage_storage_bytes:
-        description: 'Bulk test only: conservative account file storage in bytes'
+        description: 'Bulk test or rollout only: conservative account file storage in bytes'
         required: false
         default: ''
 permissions:
@@ -88,7 +89,7 @@ jobs:
         run: python sports_betting_cloud/archive_authenticated_transfer.py
 
   historical-pilot:
-    if: (inputs.mode == 'recovery_pilot' || inputs.mode == 'safety_validation' || inputs.mode == 'bulk_test' || inputs.mode == 'scale_validation') && github.ref == 'refs/heads/phase3/archive-safety-plan-20261202'
+    if: (inputs.mode == 'recovery_pilot' || inputs.mode == 'safety_validation' || inputs.mode == 'bulk_test' || inputs.mode == 'scale_validation' || inputs.mode == 'rollout') && github.ref == 'refs/heads/phase3/archive-safety-plan-20261202'
     needs: archive
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -179,3 +180,24 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python sports_betting_cloud/archive_scale_plan.py
+
+      - name: Rehearse scoped storage RLS locally before rollout
+        if: inputs.mode == 'rollout'
+        run: python sports_betting_cloud/archive_rollout_policy_validation.py
+
+      - name: Bounded production rollout or resume
+        if: inputs.mode == 'rollout'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SEA_ARCHIVE_PROJECT_REF: ${{ vars.SEA_ARCHIVE_PROJECT_REF }}
+          SEA_ARCHIVE_PUBLIC_KEY: ${{ vars.SEA_ARCHIVE_PUBLIC_KEY }}
+          SEA_ARCHIVE_EMAIL: ${{ secrets.SEA_ARCHIVE_EMAIL }}
+          SEA_ARCHIVE_PASSWORD: ${{ secrets.SEA_ARCHIVE_PASSWORD }}
+          SEA_ARCHIVE_USER_ID: ${{ vars.SEA_ARCHIVE_USER_ID }}
+          PILOT_LEDGER: ${{ runner.temp }}/archive-shadow-ledger.json
+          USAGE_CONFIRMED: ${{ inputs.usage_confirmed }}
+          USAGE_ASOF: ${{ inputs.usage_asof }}
+          USAGE_PERIOD_END: ${{ inputs.usage_period_end }}
+          USAGE_EGRESS_BYTES: ${{ inputs.usage_egress_bytes }}
+          USAGE_STORAGE_BYTES: ${{ inputs.usage_storage_bytes }}
+        run: python sports_betting_cloud/archive_rollout.py

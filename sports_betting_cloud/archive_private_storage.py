@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 from urllib.request import Request, build_opener, HTTPRedirectHandler, ProxyHandler
 from urllib.error import HTTPError
-from archive_bundle import verify_bundle, sha256_file
+from archive_bundle import verify_bundle
 
 MAX_OBJECT_BYTES = 6_000_000
 MAX_MANIFEST_BYTES = 200_000
@@ -61,7 +61,7 @@ class PrivateStorage:
         if metadata.get('id') != BUCKET or metadata.get('public') is not False:
             raise ValueError('Archive bucket is not confirmed private')
 
-    def put_verified_bundle(self, directory, trusted_digest, budget_bytes):
+    def put_verified_bundle(self, directory, trusted_digest, budget_bytes, *, smoke=False):
         """Upload immutable objects and independently read them back.
 
         Only a pre-authorized private bucket and externally reserved budget
@@ -82,7 +82,8 @@ class PrivateStorage:
         if 2 * sum(sizes.values()) > budget_bytes:
             raise ValueError('Upload plus authenticated read-back exceeds reserved budget')
         self.assert_private()
-        prefix = BUCKET + '/v1/' + trusted_digest + '/'
+        namespace = 'smoke/v1/' if smoke else 'v1/'
+        prefix = BUCKET + '/' + namespace + trusted_digest + '/'
         for name, limit, mime in files:
             data = (directory / name).read_bytes()
             status, _ = self.call('POST', '/object/' + prefix + name, 65536,
@@ -103,11 +104,16 @@ class PrivateStorage:
         # complete anonymous RLS policy audit, which is a separate gate.
         for name, _, _ in files:
             status, _ = self.call('GET', '/object/public/' + prefix + name, 65536,
-                                  public=True)
+                                  public=True, headers={'apikey': self.headers['apikey']})
             if status not in (400, 401, 403, 404):
                 raise ValueError('Archive public access not denied')
+            status, _ = self.call('GET', '/object/authenticated/' + prefix + name, 65536,
+                                  public=True, headers={'apikey': self.headers['apikey']})
+            if status not in (400, 401, 403, 404):
+                raise ValueError('Anonymous authenticated-endpoint access not denied')
         return {'manifest_sha256': trusted_digest,
-                'bucket': BUCKET, 'prefix': 'v1/' + trusted_digest + '/',
+                'bucket': BUCKET, 'prefix': namespace + trusted_digest + '/',
+                'synthetic_test': smoke,
                 'authenticated_readback_verified': True,
                 'public_url_denied': True,
                 'object_bytes': sum(sizes.values()),

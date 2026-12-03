@@ -207,6 +207,8 @@ def run_bounded_bulk(source, registry, storage, approved_batches, days, director
     session-level lock prevents concurrent archive coordinators.
     """
     from archive_recovery_pilot import restore_local
+    if test_only is not True:
+        raise ValueError("Production bulk activation is disabled; only the reviewed test is permitted")
     validate_days(days)
     verify_shadow_boundary(ledger)
     batches = [check_ids(batch) for batch in approved_batches]

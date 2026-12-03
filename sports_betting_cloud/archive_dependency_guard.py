@@ -39,3 +39,8 @@ def reclamation_preflight(*, archive_verified, restore_verified, durable_receipt
     blockers = [name for name, value in checks.items() if value is not True]
     return {"blockers": blockers, "all_preflight_checks_passed": not blockers,
             "reclamation_authorized": False, "deleted_rows": 0}
+
+
+def refuse_incomplete_raw_history():
+    """Never silently train or compare against partially archived raw history."""
+    raise RuntimeError("Raw-history mode disabled on archival branch; use compact history or an independently restored isolated dataset")

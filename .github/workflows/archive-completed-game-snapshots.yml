@@ -13,6 +13,7 @@ on:
           - recovery_pilot
           - safety_validation
           - bulk_test
+          - scale_validation
         default: tests
       older_than_days:
         description: 'Minimum age of both raw snapshot and completed game (at least 90 days)'
@@ -87,7 +88,7 @@ jobs:
         run: python sports_betting_cloud/archive_authenticated_transfer.py
 
   historical-pilot:
-    if: (inputs.mode == 'recovery_pilot' || inputs.mode == 'safety_validation' || inputs.mode == 'bulk_test') && github.ref == 'refs/heads/phase3/archive-safety-plan-20261202'
+    if: (inputs.mode == 'recovery_pilot' || inputs.mode == 'safety_validation' || inputs.mode == 'bulk_test' || inputs.mode == 'scale_validation') && github.ref == 'refs/heads/phase3/archive-safety-plan-20261202'
     needs: archive
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -168,3 +169,7 @@ jobs:
           USAGE_EGRESS_BYTES: ${{ inputs.usage_egress_bytes }}
           USAGE_STORAGE_BYTES: ${{ inputs.usage_storage_bytes }}
         run: python sports_betting_cloud/archive_bulk_test.py
+
+      - name: Isolated resumable batching and locked rollback rehearsal
+        if: inputs.mode == 'scale_validation'
+        run: python sports_betting_cloud/archive_scale_validation.py

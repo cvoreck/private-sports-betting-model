@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime,timezone,timedelta
 from unittest.mock import patch
-from archive_removal_execute import receipt_plan,check_measurement,main as removal_main
+from archive_removal_execute import receipt_plan,check_measurement,first_only,FIRST_RECEIPT,FIRST_ROWS,main as removal_main
 from unittest.mock import MagicMock
 from archive_removal import validate_receipt_scope,remove_one
 from archive_dependency_guard import refuse_if_archived_sources_removed
@@ -58,6 +58,16 @@ class FinalReclamationTests(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 removal_main()
             guard.assert_not_called()
+
+    def test_first_approval_never_expands_on_rerun(self):
+        first=dict(manifest_sha256=FIRST_RECEIPT,row_count=FIRST_ROWS)
+        second=dict(manifest_sha256=D,row_count=40)
+        scope=[first,second]
+        self.assertEqual(first_only(scope,scope,0),[first])
+        self.assertEqual(first_only(scope,[second],FIRST_ROWS),[])
+        for pending,removed in ((scope,1),([second],0),([second],FIRST_ROWS+40)):
+            with self.assertRaises(ValueError):
+                first_only(scope,pending,removed)
 
 if __name__=="__main__":
     unittest.main()

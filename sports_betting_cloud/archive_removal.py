@@ -1,9 +1,8 @@
-"""Staged removal transaction. NO entrypoint, no production execution.
-A future approval must enable this in a separate reviewed commit and deploy
-reader guards first. The local/production removal path is currently disabled.
-"""
+"""First-receipt-only removal transaction. No independent CLI or maintenance."""
 import json
 import re
+import os
+from datetime import datetime,timezone
 from pathlib import Path
 from archive_locked_preflight import locked_checks
 from archive_final_verify import recover_one
@@ -11,7 +10,18 @@ from archive_rollout_limits import check_connection
 from archive_scale import require_local
 from archive_dependency_guard import verify_shadow_boundary
 
-REMOVAL_ENABLED=False
+REMOVAL_ENABLED=True
+FIRST_RECEIPT='003d5654b9ecfd8ad8af0d0ff039f78ac43e723402ce32d7b51110bec5f0aea7'
+FIRST_ROWS=53
+
+def require_live_approval(digest,ids,deadline):
+    if (REMOVAL_ENABLED is not True or os.environ.get('SEA_FIRST_REMOVAL_REHEARSED')!='true'
+        or os.environ.get('GITHUB_EVENT_NAME')!='workflow_dispatch'
+        or os.environ.get('GITHUB_REF')!='refs/heads/phase3/archive-safety-plan-20261202'
+        or digest!=FIRST_RECEIPT or len(ids)!=FIRST_ROWS or deadline is None
+        or datetime.now(timezone.utc)>=deadline):
+        raise RuntimeError('Exact first removal authorization or fresh measurement absent')
+
 MAX_ROWS=100
 
 def validate_receipt_scope(receipt):
@@ -23,7 +33,7 @@ def validate_receipt_scope(receipt):
         raise ValueError("Incomplete or oversized receipt")
     return ids
 
-def remove_one(source,writer,storage,receipt,path,ledger,approval_ref,approved_digest):
+def remove_one(source,writer,storage,receipt,path,ledger,approval_ref,approved_digest,*,deadline=None):
     """Future transaction design: read back, restore, lock, recheck, remove, log.
     No runtime flag or workflow mode may bypass the source-code gate.
     """
@@ -32,6 +42,7 @@ def remove_one(source,writer,storage,receipt,path,ledger,approval_ref,approved_d
     if not approval_ref or len(approval_ref)>200 or approved_digest!=receipt["manifest_sha256"]:
         raise ValueError("Explicit batch authorization required")
     ids=validate_receipt_scope(receipt)
+    require_live_approval(approved_digest,ids,deadline)
     check_connection(source)
     check_connection(writer,registry=True)
     if source is writer or writer.autocommit is not True:
@@ -42,15 +53,16 @@ def remove_one(source,writer,storage,receipt,path,ledger,approval_ref,approved_d
         raise ValueError("Incomplete independent recovery")
     entries=json.loads((Path(path)/"manifest.json").read_text())["rows"]
     storage.assert_private()
-    return _remove_verified(writer,entries,ledger,approval_ref,approved_digest,ids,live=True)
+    return _remove_verified(writer,entries,ledger,approval_ref,approved_digest,ids,live=True,deadline=deadline)
 
 
-def _remove_verified(writer,entries,ledger,approval_ref,approved_digest,ids,*,live=False):
+def _remove_verified(writer,entries,ledger,approval_ref,approved_digest,ids,*,live=False,deadline=None):
     # A second gate on the actual destructive transaction. Local-only rehearsal
     # cannot target a remote DSN, even if directly invoked.
     if live:
         if REMOVAL_ENABLED is not True:
             raise RuntimeError('Production removal disabled')
+        require_live_approval(approved_digest,ids,deadline)
         check_connection(writer,registry=True)
     else:
         require_local(writer)
@@ -71,6 +83,8 @@ def _remove_verified(writer,entries,ledger,approval_ref,approved_digest,ids,*,li
         if writer.execute("SELECT 1 FROM sea_archive_internal.removal_log WHERE manifest_sha256=%s",
                           (approved_digest,)).fetchone():
             raise ValueError("Removal already recorded")
+        if live:
+            require_live_approval(approved_digest,ids,deadline)
         removed=writer.execute("DELETE FROM public.historical_snapshots WHERE id=ANY(%s::bigint[]) RETURNING id",
                                (ids,)).fetchall()
         if sorted(r["id"] for r in removed)!=ids:

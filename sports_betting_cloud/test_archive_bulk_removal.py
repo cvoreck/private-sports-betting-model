@@ -105,5 +105,18 @@ class BulkRemovalTests(unittest.TestCase):
                 with patch.dict(environ,{key:"invalid"}),self.assertRaises(RuntimeError):
                     removal.require_live_approval("b"*64,[3],self.deadline,auth)
 
+    def test_locked_wal_boundary_is_distinct_from_payload_mismatch(self):
+        c=MagicMock()
+        c.execute.return_value.fetchone.return_value={"n":100}
+        with patch("archive_removal.wal_delta",return_value=limits.MAX_WAL-1):
+            removal.check_locked_budget(c,[3],100,"0/0")
+        with patch("archive_removal.wal_delta",return_value=limits.MAX_WAL):
+            with self.assertRaises(removal.LockedWalBoundary):
+                removal.check_locked_budget(c,[3],100,"0/0")
+        with patch("archive_removal.wal_delta",return_value=limits.MAX_WAL) as measure:
+            with self.assertRaises(ValueError):
+                removal.check_locked_budget(c,[3],101,"0/0")
+            measure.assert_not_called()
+
 if __name__=="__main__":
     unittest.main()

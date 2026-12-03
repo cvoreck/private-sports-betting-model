@@ -77,9 +77,15 @@ def page(conn,days,after_id=0):
         conn.rollback()
 
 
+def require_local(conn):
+    if conn.info.host!="127.0.0.1" or str(conn.info.port)!="55432" or conn.info.dbname!="archive_rehearsal":
+        raise ValueError("Scale execution restricted to disposable local PostgreSQL pending activation")
+
+
 @contextmanager
 def coordinator(registry):
-    if registry.autocommit is not True or str(registry.info.port)!="5432":
+    require_local(registry)
+    if registry.autocommit is not True:
         raise ValueError("Require dedicated session connection")
     if not registry.execute("SELECT pg_try_advisory_lock(%s) AS acquired",(REGISTRY_LOCK,)).fetchone()["acquired"]:
         raise ValueError("Archive coordinator busy")
@@ -211,6 +217,7 @@ def execute_reviewed(source,registry,storage,batches,days,directory,ledger,usage
 
 def run_reviewed_batches(source,registry,storage,batches,days,directory,ledger,usage,restore):
     """Internal implementation for isolated validation; no production invocation."""
+    require_local(source)
     verify_shadow_boundary(ledger)
     validate_days(days)
     batches=list(batches)
@@ -242,6 +249,7 @@ def resume_prepared(source,registry,storage,days,path,ledger,usage,restore):
     """Recover only a complete immutable prepared bundle; reserve readback anew.
     A reserved-only or partial bundle blocks further work for explicit review.
     """
+    require_local(source)
     verify_shadow_boundary(ledger)
     with coordinator(registry):
         with registry.transaction():

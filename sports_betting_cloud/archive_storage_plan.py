@@ -20,9 +20,7 @@ MIN_AGE_DAYS = 90
 # a historical lookup has failed. This errs on the side of retaining data.
 # Keep all recent records and all non-game categories. Shadow ledger and
 # manual raw readers still require a separate dependency/recovery review.
-ELIGIBLE_SQL = """
-SELECT h.sport, count(*) AS candidate_rows,
-       coalesce(sum(pg_column_size(h.payload)),0)::bigint AS payload_bytes
+ELIGIBILITY_FROM_SQL = """
 FROM historical_snapshots h
 JOIN canonical_completed_games c
   ON c.sport=h.sport AND c.event_id=h.event_id
@@ -62,6 +60,11 @@ WHERE h.source='espn' AND h.category='game' AND h.event_id<>''
         AND b.sport=h.sport AND b.event_id=h.event_id
         AND jsonb_typeof(b.payload)='object' AND b.payload<>'{}'::jsonb
   ))
+"""
+ELIGIBLE_SQL = """
+SELECT h.sport, count(*) AS candidate_rows,
+       coalesce(sum(pg_column_size(h.payload)),0)::bigint AS payload_bytes
+""" + ELIGIBILITY_FROM_SQL + """
 GROUP BY h.sport ORDER BY h.sport
 """
 

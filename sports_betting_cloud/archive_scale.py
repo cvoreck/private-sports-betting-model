@@ -15,6 +15,7 @@ from archive_bulk_safety import (MAX_BATCH_ROWS, MAX_BATCH_SOURCE, MAX_RUN_BATCH
     validate_usage, read_batch, revalidate_source)
 from archive_storage_plan import EXPANDED_FROM_SQL, validate_days
 from archive_dependency_guard import verify_shadow_boundary
+from archive_rollout_limits import PROJECT, check_scope, check_window, check_connection
 
 PAGE_LIMIT = 500
 PLAN_SQL = """
@@ -82,9 +83,17 @@ def require_local(conn):
         raise ValueError("Scale execution restricted to disposable local PostgreSQL pending activation")
 
 
+def require_target(conn, live, *, registry=False):
+    if live:
+        check_connection(conn,registry=registry)
+        check_window(datetime.now(timezone.utc))
+    else:
+        require_local(conn)
+
+
 @contextmanager
-def coordinator(registry):
-    require_local(registry)
+def coordinator(registry, *, live=False):
+    require_target(registry,live,registry=True)
     if registry.autocommit is not True:
         raise ValueError("Require dedicated session connection")
     if not registry.execute("SELECT pg_try_advisory_lock(%s) AS acquired",(REGISTRY_LOCK,)).fetchone()["acquired"]:
@@ -215,21 +224,28 @@ def execute_reviewed(source,registry,storage,batches,days,directory,ledger,usage
     raise RuntimeError("Production scaling disabled pending approval")
 
 
-def run_reviewed_batches(source,registry,storage,batches,days,directory,ledger,usage,restore):
-    """Internal implementation for isolated validation; no production invocation."""
-    require_local(source)
+def run_reviewed_batches(source,registry,storage,batches,days,directory,ledger,usage,restore,*,live=False):
+    """Isolated validation or exact, time-limited production rollout."""
+    require_target(source,live)
+    if live and storage.base!="https://"+PROJECT+".supabase.co/storage/v1":
+        raise ValueError("Unexpected storage target")
     verify_shadow_boundary(ledger)
     validate_days(days)
     batches=list(batches)
     if not 1<=len(batches)<=MAX_RUN_BATCHES:
         raise ValueError("Invalid number of batches")
+    if live:
+        for batch in batches:
+            check_scope(batch)
     flat=[i for b in batches for i in check_ids(b["ids"])]
     if len(flat)!=len(set(flat)) or PILOT_IDS.intersection(flat):
         raise ValueError("Duplicate or previously archived IDs")
     result=[]
-    with coordinator(registry):
+    with coordinator(registry,live=live):
         for index,batch in enumerate(batches):
             now=datetime.now(timezone.utc)
+            if live:
+                check_window(now)
             run_id=start(registry,batch,usage,now)
             path=Path(directory)/("batch-"+str(index))
             digest=prepare(source,registry,run_id,batch,days,path)
@@ -245,19 +261,23 @@ def run_reviewed_batches(source,registry,storage,batches,days,directory,ledger,u
     return result
 
 
-def resume_prepared(source,registry,storage,days,path,ledger,usage,restore):
+def resume_prepared(source,registry,storage,days,path,ledger,usage,restore,*,live=False):
     """Recover only a complete immutable prepared bundle; reserve readback anew.
     A reserved-only or partial bundle blocks further work for explicit review.
     """
-    require_local(source)
+    require_target(source,live)
+    if live and storage.base!="https://"+PROJECT+".supabase.co/storage/v1":
+        raise ValueError("Unexpected storage target")
     verify_shadow_boundary(ledger)
-    with coordinator(registry):
+    with coordinator(registry,live=live):
         with registry.transaction():
             registry.execute("SELECT pg_advisory_xact_lock(%s)",(REGISTRY_LOCK,))
             journal=registry.execute("""SELECT * FROM sea_archive_internal.batch_journal
                   WHERE state<>'verified' ORDER BY created_at LIMIT 1 FOR UPDATE""").fetchone()
             if not journal or journal["state"]!="prepared":
                 raise ValueError("No recoverable prepared checkpoint")
+            if live:
+                check_scope({"ids":journal["approved_ids"],"raw_bytes":journal["raw_bytes"]})
             # Existing storage already reserved; one-byte conservative extra storage reservation.
             reserve(registry,usage,journal["object_bytes"]+500_000,1,datetime.now(timezone.utc))
         readback(storage,journal,path,restore)

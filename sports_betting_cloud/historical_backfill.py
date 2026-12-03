@@ -253,6 +253,10 @@ def main():
     boxes = max(0, min(300, int(os.getenv('BACKFILL_MAX_BOXSCORES', '100'))))
     with psycopg.connect(os.environ['DATABASE_URL'], row_factory=dict_row,
                          connect_timeout=20) as conn:
+        if days:
+            from archive_dependency_guard import refuse_if_archived_sources_removed
+            refuse_if_archived_sources_removed(conn)
+            conn.rollback()
         conn.execute(SCHEMA)
         conn.commit()
         init_progress(conn)

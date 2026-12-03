@@ -5,6 +5,7 @@ All live calls use the existing restricted archive worker.
 """
 import json
 import os
+import re
 import subprocess
 import tempfile
 from datetime import datetime, timezone, timedelta
@@ -186,9 +187,11 @@ def main():
                 finally:
                     disable(registry)
             campaign.LIVE_ENABLED=False
-    except Exception:
-        # Log only the fixed stage, never credentials, payload, SQL, or exceptions.
-        raise SystemExit("Campaign stopped at "+stage+"; inspect durable journal before retry. No deletion attempted.") from None
+    except Exception as exc:
+        # Only a known fixed-format HTTP status is safe to disclose.
+        match=re.fullmatch(r"Immutable archive upload failed; HTTP ([1-5][0-9]{2}); no deletion authorized",str(exc))
+        detail=(" (storage HTTP "+match.group(1)+")") if match else ""
+        raise SystemExit("Campaign stopped at "+stage+detail+"; inspect durable journal before retry. No deletion attempted.") from None
 
 if __name__=="__main__":
     main()

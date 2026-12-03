@@ -1,11 +1,12 @@
 """Explicit approval-gated bounded production removal; no maintenance or uploads.
-Default removal gate in archive_removal.py is OFF. Never invoke until separately approved.
+Only the explicitly approved first receipt may be removed.
 """
 import hashlib
 import json
 import os
 import subprocess
 import tempfile
+from urllib.request import Request, urlopen
 from datetime import datetime,timezone,timedelta
 from pathlib import Path
 from time import monotonic
@@ -21,8 +22,8 @@ from archive_rollout_limits import PROJECT
 APPROVED_DIGEST="16b58a1c62c885c970cc63f0a352651ad145f3d740b3ae81add1aec6d2b4653f"
 EXPECTED_ROWS=35847
 EXPECTED_RECEIPTS=655
-FIRST_RECEIPT="003d5654b9ecfd8ad8af0d0ff039f78ac43e723402ce32d7b51110bec5f0aea7"
-FIRST_ROWS=53
+FIRST_RECEIPT=removal.FIRST_RECEIPT
+FIRST_ROWS=removal.FIRST_ROWS
 MAX_TRANCHE_PAYLOAD=318_553
 READ_ALLOWANCE=10_000_000
 MAX_SECONDS=20*60
@@ -43,6 +44,25 @@ def verify_deployed_guards():
         if actual!=expected:
             raise ValueError("Production guard revision not approved")
     return head
+
+def verify_no_competing_runs():
+    """Fail closed if another repository workflow is active or status is incomplete."""
+    own=int(os.environ["GITHUB_RUN_ID"])
+    token=os.environ["SEA_ACTIONS_READ_TOKEN"]
+    base="https://api.github.com/repos/cvoreck/private-sports-betting-model/actions/runs"
+    for status in ("in_progress","queued","waiting","pending","requested"):
+        req=Request(base+"?status="+status+"&per_page=100",
+                    headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json",
+                             "X-GitHub-Api-Version":"2022-11-28"})
+        with urlopen(req,timeout=10) as response:
+            body=response.read(2_000_001)
+        if len(body)>2_000_000:
+            raise ValueError("Workflow status response too large")
+        data=json.loads(body)
+        runs=data["workflow_runs"]
+        if data["total_count"]!=len(runs) or any(r["id"]!=own for r in runs):
+            raise ValueError("Competing workflow or incomplete workflow status")
+    return True
 
 def receipt_plan(receipts):
     scope=sorted((r for r in receipts if r["object_prefix"].startswith("v1/")),
@@ -106,7 +126,8 @@ def main():
     if (os.environ.get("APPROVED_PLAN_SHA256")!=APPROVED_DIGEST
         or os.environ.get("GITHUB_EVENT_NAME")!="workflow_dispatch"
         or os.environ.get("GITHUB_REF")!="refs/heads/phase3/archive-safety-plan-20261202"
-        or os.environ.get("SEA_ARCHIVE_PROJECT_REF")!=PROJECT):
+        or os.environ.get("SEA_ARCHIVE_PROJECT_REF")!=PROJECT
+        or os.environ.get("SEA_FIRST_REMOVAL_REHEARSED")!="true"):
         raise SystemExit("Exact explicit removal scope and workflow context required")
     stage="preflight"
     try:
@@ -117,6 +138,7 @@ def main():
         disk=float(os.environ["DISK_CONFIRMED_PCT"])
         check_measurement(usage,disk,now)
         head=verify_deployed_guards()
+        verify_no_competing_runs()
         ledger=current_ledger()
         source_opts,writer_opts=connection_options(os.environ["DATABASE_URL"],PROJECT)
         with psycopg.connect(**source_opts,row_factory=dict_row,prepare_threshold=None) as source, psycopg.connect(
@@ -154,7 +176,8 @@ def main():
                     if verify_deployed_guards()!=head:
                         raise ValueError("Default branch changed during removal")
                     ledger=current_ledger()
-                validate_usage(usage,datetime.now(timezone.utc))
+                verify_no_competing_runs()
+                check_measurement(usage,disk,datetime.now(timezone.utc))
                 prior=writer.execute("""SELECT coalesce(sum(reserved_egress),0)::bigint AS n
                    FROM sea_archive_internal.reservations WHERE period_end>now()""").fetchone()["n"]
                 if usage["egress_bytes"]+prior+READ_ALLOWANCE>EGRESS_TARGET:
@@ -166,7 +189,8 @@ def main():
                     raise ValueError("First receipt payload bytes changed")
                 with tempfile.TemporaryDirectory() as tmp:
                     result=removal.remove_one(source,writer,storage,r,Path(tmp)/"bundle",ledger,
-                        "workflow:"+os.environ["GITHUB_RUN_ID"],r["manifest_sha256"])
+                        "workflow:"+os.environ["GITHUB_RUN_ID"],r["manifest_sha256"],
+                        deadline=min(usage["asof"]+timedelta(minutes=30),usage["period_end"]))
                 payload+=size
                 done+=result["removed_rows"]
             pending,total=reconcile(writer,scope)

@@ -1,4 +1,4 @@
-name: Archive Covered ESPN Final Snapshots (No Deletion)
+name: Archive Covered ESPN Final Snapshots (Approved Removal Mode)
 on:
   workflow_dispatch:
     inputs:
@@ -110,6 +110,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: ${{ (inputs.mode == 'campaign_run' || inputs.mode == 'final_recovery') && 300 || (inputs.mode == 'removal_run' && 45 || 30) }}
     environment: sea-archive
+    permissions:
+      contents: read
+      actions: read
     services:
       postgres:
         image: postgres:17
@@ -273,11 +276,12 @@ jobs:
         run: python sports_betting_cloud/archive_final_verify.py
 
       - name: Rehearse actual transactional removal in disposable local PostgreSQL
+        id: removal_rehearsal
         if: inputs.mode == 'removal_run'
         run: python sports_betting_cloud/archive_removal_validation.py
 
-      - name: Approved bounded production removal (hard-disabled pending separate approval)
-        if: inputs.mode == 'removal_run'
+      - name: Approved first receipt only (53 records, no maintenance)
+        if: inputs.mode == 'removal_run' && steps.removal_rehearsal.outcome == 'success'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SEA_ARCHIVE_PROJECT_REF: ${{ vars.SEA_ARCHIVE_PROJECT_REF }}
@@ -292,4 +296,6 @@ jobs:
           USAGE_STORAGE_BYTES: ${{ inputs.usage_storage_bytes }}
           APPROVED_PLAN_SHA256: ${{ inputs.approved_plan_sha256 }}
           DISK_CONFIRMED_PCT: ${{ inputs.disk_confirmed_pct }}
+          SEA_FIRST_REMOVAL_REHEARSED: ${{ steps.removal_rehearsal.outcome == 'success' }}
+          SEA_ACTIONS_READ_TOKEN: ${{ github.token }}
         run: python sports_betting_cloud/archive_removal_execute.py

@@ -88,5 +88,22 @@ class BulkRemovalTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 pending_scope(c,self.full)
 
+    def test_enabled_bulk_gate_requires_exact_digest_and_rehearsal(self):
+        from os import environ
+        env={"GITHUB_EVENT_NAME":"workflow_dispatch",
+             "GITHUB_REF":"refs/heads/phase3/archive-safety-plan-20261202",
+             "SEA_FIRST_REMOVAL_REHEARSED":"true",
+             "APPROVED_PLAN_SHA256":limits.REMAINING_DIGEST}
+        auth=limits.Tranche(limits.REMAINING_DIGEST,(("b"*64,(3,),100),),
+                            self.deadline,"0/0")
+        with patch.object(removal,"BULK_REMOVAL_ENABLED",True),patch.dict(environ,env,clear=True):
+            self.assertEqual(removal.require_live_approval("b"*64,[3],self.deadline,auth),100)
+            for digest,ids in (("a"*64,[3]),("b"*64,[4]),(limits.FIRST_DIGEST,list(range(53)))):
+                with self.assertRaises(RuntimeError):
+                    removal.require_live_approval(digest,ids,self.deadline,auth)
+            for key in ("APPROVED_PLAN_SHA256","SEA_FIRST_REMOVAL_REHEARSED","GITHUB_REF"):
+                with patch.dict(environ,{key:"invalid"}),self.assertRaises(RuntimeError):
+                    removal.require_live_approval("b"*64,[3],self.deadline,auth)
+
 if __name__=="__main__":
     unittest.main()

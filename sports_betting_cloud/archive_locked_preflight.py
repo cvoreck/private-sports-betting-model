@@ -4,13 +4,13 @@ A future removal must repeat these checks inside its own locked transaction,
 not reuse a previously returned report. Lock rehearsal always rolls back.
 """
 import re
-from archive_bulk_safety import SOURCE_CHECK_SQL, check_ids
+from archive_bulk_safety import SOURCE_CHECK_SQL, check_ids, REGISTRY_LOCK
 from archive_storage_plan import validate_days
 from archive_dependency_guard import verify_shadow_boundary
 
 RECEIPT_SQL = """
 SELECT rr.row_id AS id,rr.row_sha256 AS digest,r.manifest_sha256,r.object_prefix,
- r.restore_verified,r.source_revalidated
+ r.restore_verified,r.source_revalidated,r.row_count
 FROM sea_archive_internal.receipt_rows rr JOIN sea_archive_internal.receipts r
  USING(manifest_sha256) WHERE rr.row_id=ANY(%s::bigint[]) ORDER BY rr.row_id
 """
@@ -33,6 +33,8 @@ def locked_checks(conn,entries,manifest_digest,days,ledger):
     conn.execute("SET LOCAL statement_timeout='15s'")
     conn.execute("SET LOCAL TIME ZONE 'UTC'")
     conn.execute("SET LOCAL search_path=public,pg_catalog")
+    if not conn.execute("SELECT pg_try_advisory_xact_lock(%s) AS acquired",(REGISTRY_LOCK,)).fetchone()["acquired"]:
+        raise ValueError("Archive coordinator busy")
     # Exclude concurrent raw and compact writers, including boxscore changes.
     # This is not run against live production until a maintenance window is approved.
     conn.execute("LOCK TABLE public.historical_snapshots, public.canonical_completed_games IN SHARE ROW EXCLUSIVE MODE NOWAIT")
@@ -40,7 +42,7 @@ def locked_checks(conn,entries,manifest_digest,days,ledger):
     receipts=conn.execute(RECEIPT_SQL,(ids,)).fetchall()
     if [r["id"] for r in receipts]!=ids or any(
         r["manifest_sha256"]!=manifest_digest or r["object_prefix"]!="v1/"+manifest_digest+"/"
-        or r["restore_verified"] is not True or r["source_revalidated"] is not True
+        or r["row_count"]!=len(ids) or r["restore_verified"] is not True or r["source_revalidated"] is not True
         or r["digest"]!=expected[r["id"]] for r in receipts):
         raise ValueError("Registry proof mismatch or test-only archive")
     actual=conn.execute(SOURCE_CHECK_SQL,(days,days,ids)).fetchall()

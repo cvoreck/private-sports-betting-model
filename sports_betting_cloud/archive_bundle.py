@@ -7,6 +7,7 @@ import gzip
 import hashlib
 import json
 from pathlib import Path
+from decimal import Decimal
 
 FIELDS = frozenset(('id','collected_at','source','sport','event_id','category',
                     'item_key','payload'))
@@ -21,7 +22,7 @@ def validate_limits(rows, byte_limit):
         raise ValueError('Invalid byte limit')
 
 
-def encode_row(row):
+def validate_row(row):
     if not isinstance(row, dict) or set(row) != FIELDS:
         raise ValueError('Unexpected archive row schema')
     if type(row['id']) is not int or row['id'] <= 0:
@@ -34,8 +35,35 @@ def encode_row(row):
     payload = row['payload']
     if not isinstance(payload, dict) or payload.get('status', {}).get('type', {}).get('completed') is not True:
         raise ValueError('Not a completed game')
-    return (json.dumps(row, sort_keys=True, separators=(',', ':'),
-                       ensure_ascii=False, allow_nan=False) + '\n').encode('utf-8')
+    return row
+
+
+def reject_constant(value):
+    raise ValueError('Invalid JSON numeric constant: ' + value)
+
+
+def decode_row(line):
+    if not line.endswith(b'\n') or b'\n' in line[:-1]:
+        raise ValueError('Expected a single JSONL row')
+    return validate_row(json.loads(line, parse_float=Decimal,
+                                   parse_constant=reject_constant))
+
+
+def encode_row(row):
+    # Production sources should supply original PostgreSQL JSON text rather
+    # than a decoded dict: retain exact decimal literals and payload bytes.
+    if isinstance(row, str):
+        line = row.encode('utf-8')
+    elif isinstance(row, bytes):
+        line = row
+    else:
+        validate_row(row)
+        line = json.dumps(row, sort_keys=True, separators=(',', ':'),
+                          ensure_ascii=False, allow_nan=False).encode('utf-8')
+    if not line.endswith(b'\n'):
+        line += b'\n'
+    decode_row(line)
+    return line
 
 
 def sha256_file(path):
@@ -62,6 +90,7 @@ def stage_bundle(rows, directory, row_limit=MAX_ROWS, byte_limit=MAX_BYTES):
     with gzip.open(archive, 'xb') as dest:
         for row in rows:
             line = encode_row(row)
+            row = decode_row(line)
             if row['id'] <= previous:
                 raise ValueError('IDs must be unique and ordered')
             if len(entries) >= row_limit or total + len(line) > byte_limit:
@@ -109,8 +138,8 @@ def verify_bundle(directory, trusted_manifest_sha256):
             line = src.readline(remaining + 1)
             if not line or len(line) > remaining or not line.endswith(b'\n'):
                 raise ValueError('Invalid archive byte count')
-            row = json.loads(line)
-            if (encode_row(row) != line or row['id'] != entry['id']
+            row = decode_row(line)
+            if (row['id'] != entry['id']
                     or row['id'] <= previous
                     or hashlib.sha256(line).hexdigest() != entry['sha256']):
                 raise ValueError('Archive row mismatch')

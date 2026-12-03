@@ -239,13 +239,15 @@ def train_candidate(train, sport, details):
 
 
 
-def load_training_rows(conn, sport):
-    """Opt-in canonical reader. Default preserves existing production behavior.
-
-    Set CANONICAL_HISTORY=1 only after running and checking the migration.
+def load_training_rows(conn, sport, *, canonical=None):
+    """Compact history by default; explicit raw mode is for migration audits.
+    
+    The scheduled trainer already explicitly selects compact history.
     No API calls. Canonical data must exist for every enabled sport.
     """
-    if os.getenv('CANONICAL_HISTORY', '0') != '1':
+    if canonical is None:
+        canonical = os.getenv('CANONICAL_HISTORY', '1') == '1'
+    if not canonical:
         return conn.execute('''SELECT event_id,payload FROM historical_snapshots
            WHERE source='espn' AND sport=%s AND category='game'
            ORDER BY collected_at DESC LIMIT 30000''', (sport,)).fetchall()
@@ -271,6 +273,16 @@ def load_training_rows(conn, sport):
         }
         result.append({'event_id': r['event_id'], 'payload': payload})
     return result
+
+
+def load_market_final_rows(conn):
+    """One canonical event per sport/event ID; preserve the existing audit payload shape."""
+    return [
+        dict(row, sport=sport)
+        for sport in SPORTS
+        for row in load_training_rows(conn, sport, canonical=True)
+    ]
+
 
 def run(conn, sport):
     rows = load_training_rows(conn, sport)

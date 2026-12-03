@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 import psycopg
 from psycopg.rows import dict_row
 
-from weekly_trainer import SPORTS, dataset, predict, train_candidate
+from weekly_trainer import SPORTS, dataset, predict, train_candidate, load_training_rows
 
 
 LOG = logging.getLogger("rolling_calibration")
@@ -336,7 +336,7 @@ def audit_sport(rows, sport):
     }
 
 
-def main():
+def main(output_path='sports_edge_rolling_calibration_report.json'):
     logging.basicConfig(
         level=logging.INFO,
         format="%(levelname)s %(message)s"
@@ -365,6 +365,7 @@ def main():
             "Candidate models may differ from promoted production models.",
             "No calibration is deployed automatically.",
         ],
+        "history_source": "canonical_completed_games",
         "sports": [],
     }
 
@@ -385,18 +386,7 @@ def main():
                     sport
                 )
 
-                rows = conn.execute(
-                    """
-                    SELECT event_id, payload
-                    FROM historical_snapshots
-                    WHERE source = 'espn'
-                      AND sport = %s
-                      AND category = 'game'
-                    ORDER BY collected_at DESC
-                    LIMIT 30000
-                    """,
-                    (sport,)
-                ).fetchall()
+                rows = load_training_rows(conn, sport, canonical=True)
 
                 result = audit_sport(
                     rows,
@@ -405,9 +395,7 @@ def main():
 
                 output["sports"].append(result)
 
-    path = (
-        "sports_edge_rolling_calibration_report.json"
-    )
+    path = output_path
 
     with open(
         path,

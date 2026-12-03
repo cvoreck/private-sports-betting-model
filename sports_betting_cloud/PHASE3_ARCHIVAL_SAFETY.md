@@ -76,3 +76,9 @@ that private destination and a restore rehearsal must precede any deletion.
 The existing workflow's `plan` mode runs the full offline test suite first
 and only then reads aggregate database metadata. No deployment, scheduling,
 collection restriction or deletion is enabled.
+
+## Eligibility diagnostics after workflow #3
+
+The next plan reports cumulative covered, age, freshness, core-match and boxscore-safe counts by sport, plus additional candidates whose canonical event date and exact Eastern item key fit the historical queue windows. These additional rows are diagnostic only. The actual export predicate stays unchanged; a positive diagnostic does not authorize deletion or prove shadow-ledger compatibility. Review the resulting counts before proposing any eligibility relaxation. The query returns aggregate metadata only; its 120-second timeout remains in place.
+
+A Supabase private bucket remains a proposed destination. Before any archive transfer, confirm account quota, bucket privacy and access policies, immutable object paths, independent authenticated read-back, and restore rehearsal. Do not put credentials or raw data into GitHub source or artifacts. The existing 6 AM workflow is unchanged.

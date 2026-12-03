@@ -155,75 +155,62 @@ def backfill_games(conn, max_days):
     return checked, saved
 
 
-# Scope the compact queue to the original historical backfill seasons.
-# Use ESPN's US Eastern calendar date for the derived item key; the API
-# request itself uses only the stable sport and ESPN event ID.
-def boxscore_bounds():
-    bounds = [(sport, *season_window(sport, year))
-              for sport in SPORTS for year in START_SEASONS]
-    return tuple([r[i] for r in bounds] for i in range(3))
+# Only small event identifiers and date keys cross the database connection.
+# Avoid multi-join plans on the oversized snapshots table.
+def merge_boxscore_metadata(compact, legacy, excluded):
+    canonical = {str(r['event_id']): r for r in compact}
+    original = {str(r['event_id']): r for r in legacy
+                if str(r['event_id']) not in excluded}
+    pending = {eid: dict(r, queue_source='canonical')
+               for eid, r in canonical.items() if eid not in excluded}
+    for eid, r in original.items():
+        if eid not in pending:
+            pending[eid] = dict(r, queue_source='legacy_uncovered')
+    return original, pending
 
 
-BOX_SCORE_QUEUE_CTES = """
-WITH bounds AS (
- SELECT * FROM unnest(%s::text[], %s::date[], %s::date[])
-   AS b(sport, first_day, last_day)
-), compact_candidates AS MATERIALIZED (
- SELECT c.sport,c.event_id,
-        to_char(c.played_at AT TIME ZONE 'America/New_York','YYYYMMDD') AS item_key
- FROM canonical_completed_games c
- WHERE c.season_type=2 AND c.event_id<>''
-   AND c.played_at < now()
-   AND EXISTS (SELECT 1 FROM bounds b WHERE b.sport=c.sport
-       AND (c.played_at AT TIME ZONE 'America/New_York')::date
-           BETWEEN b.first_day AND b.last_day)
-), legacy_candidates AS MATERIALIZED (
- SELECT DISTINCT ON (g.sport,g.event_id) g.sport,g.event_id,g.item_key
- FROM historical_snapshots g
- WHERE g.source='espn' AND g.category='game'
-   AND g.sport=ANY(%s) AND g.collected_at=%s
-   AND g.event_id<>''
-   AND g.payload #>> '{season,type}'='2'
-   AND g.payload #>> '{status,type,completed}'='true'
- ORDER BY g.sport,g.event_id,g.id DESC
-), queue_sources AS MATERIALIZED (
- SELECT sport,event_id,item_key,'canonical' AS queue_source
- FROM compact_candidates
- UNION ALL
- SELECT g.sport,g.event_id,g.item_key,'legacy_uncovered' AS queue_source
- FROM legacy_candidates g
- WHERE NOT EXISTS (SELECT 1 FROM compact_candidates c
-                   WHERE c.sport=g.sport AND c.event_id=g.event_id)
-), excluded AS MATERIALIZED (
- SELECT sport,event_id FROM historical_snapshots
- WHERE source='espn' AND category='boxscore'
- UNION
- SELECT sport,event_id FROM sports_edge_backfill_boxscore_failures
-), pending_ids AS MATERIALIZED (
- SELECT sport,event_id FROM queue_sources
- EXCEPT
- SELECT sport,event_id FROM excluded
-), pending AS MATERIALIZED (
- SELECT q.* FROM queue_sources q
- JOIN pending_ids p ON p.sport=q.sport AND p.event_id=q.event_id
-)
-"""
-
-
-def boxscore_queue_params():
-    return (*boxscore_bounds(), list(SPORTS),
-            datetime(2000, 1, 1, tzinfo=timezone.utc))
+def load_boxscore_metadata(conn, sport):
+    # Existing historical season ranges are kept exactly as before.
+    bounds = [season_window(sport, year) for year in START_SEASONS]
+    compact = conn.execute("""
+        SELECT sport,event_id,
+           to_char(played_at AT TIME ZONE 'America/New_York','YYYYMMDD') AS item_key
+        FROM canonical_completed_games
+        WHERE sport=%s AND season_type=2 AND event_id<>'' AND played_at<now()
+          AND (played_at AT TIME ZONE 'America/New_York')::date BETWEEN %s AND %s
+        """, (sport, min(lo for lo,hi in bounds), max(hi for lo,hi in bounds))).fetchall()
+    compact = [r for r in compact
+               if any(lo <= datetime.strptime(r['item_key'],'%Y%m%d').date() <= hi
+                      for lo,hi in bounds)]
+    legacy = conn.execute("""
+        SELECT DISTINCT ON (event_id) sport,event_id,item_key
+        FROM historical_snapshots
+        WHERE sport=%s AND source='espn' AND category='game'
+          AND collected_at=%s AND event_id<>''
+          AND payload #>> '{season,type}'='2'
+          AND payload #>> '{status,type,completed}'='true'
+        ORDER BY event_id,id DESC
+        """, (sport, datetime(2000,1,1,tzinfo=timezone.utc))).fetchall()
+    excluded = {str(r['event_id']) for r in conn.execute("""
+        SELECT DISTINCT event_id FROM historical_snapshots
+        WHERE sport=%s AND source='espn' AND category='boxscore'
+        """, (sport,)).fetchall()}
+    excluded.update(str(r['event_id']) for r in conn.execute("""
+        SELECT event_id FROM sports_edge_backfill_boxscore_failures WHERE sport=%s
+        """, (sport,)).fetchall())
+    return compact, legacy, excluded
 
 
 def pending_boxscore_rows(conn, max_games):
     if max_games <= 0:
         return []
-    # Do not download full game payloads. The legacy fallback preserves any
-    # uncovered candidates and is intentionally retained until separately audited.
-    return conn.execute(BOX_SCORE_QUEUE_CTES + """
-        SELECT sport,event_id,item_key,queue_source FROM pending
-        ORDER BY sport,event_id LIMIT %s
-        """, (*boxscore_queue_params(), max_games)).fetchall()
+    result = []
+    for sport in sorted(SPORTS):
+        _, pending = merge_boxscore_metadata(*load_boxscore_metadata(conn, sport))
+        result.extend(pending[eid] for eid in sorted(pending)[:max_games-len(result)])
+        if len(result) >= max_games:
+            break
+    return result
 
 
 def backfill_boxscores(conn, max_games):

@@ -6,6 +6,7 @@ from archive_bundle import stage_bundle
 from archive_scale import pack, allowance, execute_reviewed, require_local
 from archive_locked_preflight import locked_checks
 from archive_bulk_safety import SOURCE_CHECK_SQL
+from archive_reclamation_plan import retained_rewrite_screen
 from test_archive_bundle import example
 
 LEDGER={"forecasts":[{"forecast":{"event_start":"2026-11-14T00:10:00+00:00"}}]}
@@ -49,16 +50,25 @@ class ScaleTests(unittest.TestCase):
         conn=MagicMock()
         sha="a"*64
         receipt=dict(id=1,digest=sha,manifest_sha256=sha,object_prefix="v1/"+sha+"/",
-                     restore_verified=True,source_revalidated=True)
+                     restore_verified=True,source_revalidated=True,row_count=1)
+        conn.execute.return_value.fetchone.return_value={"acquired":True}
         conn.execute.return_value.fetchall.side_effect=[[receipt],[{"id":1,"digest":"b"*64}]]
         with self.assertRaises(ValueError):
             locked_checks(conn,[{"id":1,"sha256":sha}],sha,90,LEDGER)
         self.assertTrue(any("LOCK TABLE" in call.args[0] for call in conn.execute.call_args_list))
         self.assertFalse(any("DELETE FROM" in call.args[0] for call in conn.execute.call_args_list))
 
+    def test_retained_screen_never_authorizes(self):
+        report=retained_rewrite_screen(relation_bytes=563060736,total_payload_bytes=475592584,
+            retained_payload_bytes=259713345,disk_capacity_bytes=2000000000,disk_used_bytes=880000000)
+        self.assertFalse(report["full_repack_screen_passed"])
+        self.assertTrue(report["retained_copy_screen_passed"])
+        self.assertFalse(report["maintenance_authorized"])
+
     def test_test_receipt_not_production_removal_proof(self):
         conn=MagicMock()
         sha="a"*64
+        conn.execute.return_value.fetchone.return_value={"acquired":True}
         conn.execute.return_value.fetchall.return_value=[dict(id=1,digest=sha,manifest_sha256=sha,
             object_prefix="bulk-test/v1/"+sha+"/",restore_verified=True,source_revalidated=True)]
         with self.assertRaises(ValueError):

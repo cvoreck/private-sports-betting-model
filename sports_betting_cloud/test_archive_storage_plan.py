@@ -2,7 +2,7 @@
 import unittest
 from unittest.mock import MagicMock
 from archive_storage_plan import (
-    MB, ELIGIBLE_SQL, build_plan, storage_policy, validate_days,
+    MB, ELIGIBLE_SQL, DIAGNOSTIC_SQL, build_plan, storage_policy, validate_days,
 )
 
 
@@ -57,18 +57,20 @@ class PlanningTests(unittest.TestCase):
 
     def test_at_trigger_returns_only_aggregates(self):
         conn = self.fake_conn(604 * MB, [
-            {'sport': 'basketball_nba', 'candidate_rows': 2, 'payload_bytes': 300},
-            {'sport': 'baseball_mlb', 'candidate_rows': 3, 'payload_bytes': 400},
+            {'sport': 'basketball_nba', 'candidate_rows': 2, 'payload_bytes': 300, 'additional_queue_safe_rows': 4, 'additional_queue_safe_bytes': 600},
+            {'sport': 'baseball_mlb', 'candidate_rows': 3, 'payload_bytes': 400, 'additional_queue_safe_rows': 5, 'additional_queue_safe_bytes': 800},
         ])
         report = build_plan(conn, 90)
         self.assertEqual(report['candidate_rows'], 5)
         self.assertEqual(report['candidate_payload_bytes'], 700)
+        self.assertEqual(report['diagnostics_only_additional_queue_safe_rows'], 9)
+        self.assertEqual(report['diagnostics_only_additional_queue_safe_bytes'], 1400)
         self.assertTrue(report['read_only'])
         self.assertFalse(report['raw_payload_exported'])
         self.assertEqual(report['deleted_rows'], 0)
         self.assertEqual(report['external_api_calls'], 0)
         self.assertIn('READ ONLY', conn.execute.call_args_list[0].args[0])
-        self.assertEqual(conn.execute.call_args_list[3].args, (ELIGIBLE_SQL, (90, 90)))
+        self.assertEqual(conn.execute.call_args_list[3].args, (DIAGNOSTIC_SQL, (90, 90)))
 
     def test_query_protects_freshness_recent_and_boxscore_dependencies(self):
         self.assertIn("h.source='espn' AND h.category='game'", ELIGIBLE_SQL)
@@ -81,6 +83,19 @@ class PlanningTests(unittest.TestCase):
         self.assertIn("GROUP BY h.sport", ELIGIBLE_SQL)
         self.assertNotIn('row_to_json', ELIGIBLE_SQL)
         self.assertNotIn('DELETE FROM', ELIGIBLE_SQL)
+
+    def test_proposed_queue_expansion_is_diagnostic_only(self):
+        from archive_queue_windows import queue_window_sql, SPORT_WINDOWS, START_SEASONS
+        sql = queue_window_sql()
+        self.assertEqual(len(SPORT_WINDOWS) * len(START_SEASONS), 30)
+        self.assertIn("DATE '2021-08-01', DATE '2022-02-20'", sql)
+        self.assertIn("DATE '2025-03-01', DATE '2025-11-15'", sql)
+        self.assertIn("America/New_York", sql)
+        self.assertIn("h.item_key=to_char", sql)
+        self.assertIn(sql, DIAGNOSTIC_SQL)
+        self.assertNotIn(sql, ELIGIBLE_SQL)
+        self.assertIn('base_safe AND NOT box_safe AND queue_safe', DIAGNOSTIC_SQL)
+        self.assertEqual(DIAGNOSTIC_SQL.count('%s'), 2)
 
     def test_invalid_age_never_accesses_database(self):
         conn = MagicMock()

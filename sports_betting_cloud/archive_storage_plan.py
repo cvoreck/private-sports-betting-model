@@ -75,6 +75,13 @@ GROUP BY h.sport ORDER BY h.sport
 # historical_backfill.load_boxscore_metadata. Unknown sports never qualify.
 from archive_queue_windows import queue_window_sql
 QUEUE_SQL = queue_window_sql()
+from archive_dependency_guard import DEPENDENCY_SQL
+EXPANDED_FROM_SQL = (BASE_FROM_SQL + ' AND (' + AGE_SQL + ') AND (' +
+    FRESH_SQL + ') AND (' + CORE_SQL + ') AND (' + DEPENDENCY_SQL +
+    ') AND ((' + BOX_SQL + ') OR (' + QUEUE_SQL + '))')
+EXPANDED_PLAN_SQL = '''SELECT h.sport, count(*) AS candidate_rows,
+ coalesce(sum(pg_column_size(h.payload)),0)::bigint AS payload_bytes
+''' + EXPANDED_FROM_SQL + ' GROUP BY h.sport ORDER BY h.sport'
 DIAGNOSTIC_SQL = """
 WITH flags AS MATERIALIZED (
  SELECT h.sport, pg_column_size(h.payload) AS bytes,

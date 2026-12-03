@@ -48,8 +48,8 @@ jobs:
       - name: Train and evaluate models
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          # Scheduled runs preserve original archive source and promotion behavior.
-          CANONICAL_HISTORY: ${{ github.event_name == 'workflow_dispatch' && inputs.data_source == 'canonical' && '1' || '0' }}
+          # Scheduled runs use validated compact history; manual archive remains available.
+          CANONICAL_HISTORY: ${{ github.event_name == 'workflow_dispatch' && inputs.data_source == 'archive' && '0' || '1' }}
           TRAIN_EVALUATION_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.run_mode == 'evaluate' && '1' || '0' }}
         run: |
           echo "Data source: ${CANONICAL_HISTORY} (1=canonical, 0=archive)"

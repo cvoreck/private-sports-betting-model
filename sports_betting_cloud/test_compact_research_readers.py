@@ -43,11 +43,12 @@ class CompactResearchTests(unittest.TestCase):
         self.assertEqual(trainer.parse_game(rows[0]['payload'],SPORT),
                          (START,'espn-1','1','2',110.,104.))
 
-    def test_explicit_raw_mode_retained(self):
+    def test_explicit_raw_mode_refuses_incomplete_history(self):
         conn=FakeConnection([])
         with patch.dict(os.environ,{'CANONICAL_HISTORY':'0'}):
-            trainer.load_training_rows(conn,SPORT)
-        self.assertIn('FROM historical_snapshots',conn.queries[0][0])
+            with self.assertRaises(RuntimeError):
+                trainer.load_training_rows(conn,SPORT)
+        self.assertEqual(conn.queries, [])
 
     def test_market_reader_ignores_raw_override_and_preserves_sport(self):
         conn=FakeConnection()

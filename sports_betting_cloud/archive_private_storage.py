@@ -61,7 +61,7 @@ class PrivateStorage:
         if metadata.get('id') != BUCKET or metadata.get('public') is not False:
             raise ValueError('Archive bucket is not confirmed private')
 
-    def put_verified_bundle(self, directory, trusted_digest, budget_bytes, *, smoke=False, pilot=False, bulk=False, restore_check=None):
+    def put_verified_bundle(self, directory, trusted_digest, budget_bytes, *, smoke=False, pilot=False, bulk=False, bulk_test=False, restore_check=None):
         """Upload immutable objects and independently read them back.
 
         Only a pre-authorized private bucket and externally reserved budget
@@ -72,7 +72,7 @@ class PrivateStorage:
             raise ValueError('Invalid trusted manifest digest')
         if type(budget_bytes) is not int or budget_bytes <= 0:
             raise ValueError('Missing approved transfer budget')
-        if sum((smoke, pilot, bulk)) > 1 or (pilot or bulk) != (restore_check is not None):
+        if (bulk_test and not bulk) or sum((smoke, pilot, bulk)) > 1 or (pilot or bulk) != (restore_check is not None):
             raise ValueError('Historical transfers require isolated restore check')
         directory = Path(directory)
         verify_bundle(directory, trusted_digest)
@@ -84,7 +84,7 @@ class PrivateStorage:
         if 2 * sum(sizes.values()) > budget_bytes:
             raise ValueError('Upload plus authenticated read-back exceeds reserved budget')
         self.assert_private()
-        namespace = 'smoke/v1/' if smoke else ('pilot/v1/' if pilot else 'v1/')
+        namespace = 'smoke/v1/' if smoke else ('pilot/v1/' if pilot else ('bulk-test/v1/' if bulk_test else 'v1/'))
         prefix = BUCKET + '/' + namespace + trusted_digest + '/'
         for name, limit, mime in files:
             data = (directory / name).read_bytes()

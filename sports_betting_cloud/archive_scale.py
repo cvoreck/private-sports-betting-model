@@ -124,7 +124,7 @@ def start(registry,batch,usage,now):
 
 
 def prepare(source,registry,run_id,batch,days,path):
-    lines=read_batch(source,batch["ids"],days)
+    lines=read_batch(source,batch["ids"],days,byte_limit=batch["raw_bytes"])
     if sum(map(len,lines))!=batch["raw_bytes"]:
         raise ValueError("Source byte count changed; hold reservation")
     digest=stage_bundle(lines,path,row_limit=MAX_BATCH_ROWS,byte_limit=batch["raw_bytes"])
@@ -157,9 +157,9 @@ def finalize(source,registry,journal,path,days):
     revalidate_source(source,entries,days)
     with registry.transaction():
         registry.execute("SELECT pg_advisory_xact_lock(%s)",(REGISTRY_LOCK,))
-        row=registry.execute("""SELECT state FROM sea_archive_internal.batch_journal
+        row=registry.execute("""SELECT * FROM sea_archive_internal.batch_journal
            WHERE run_id=%s FOR UPDATE""",(journal["run_id"],)).fetchone()
-        if not row or row["state"]!="prepared":
+        if not row or row["state"]!="prepared" or any(row[k]!=journal[k] for k in ("manifest_sha256","approved_ids","raw_bytes","object_bytes","manifest_bytes","gzip_bytes")):
             raise ValueError("Journal not prepared")
         registry.execute("""INSERT INTO sea_archive_internal.receipts
            (manifest_sha256,run_id,object_bytes,object_prefix,row_count,restore_verified,source_revalidated)
@@ -197,6 +197,7 @@ def readback(storage,journal,path,restore):
             if status not in (400,401,403,404):
                 raise ValueError("Anonymous object access not denied")
     verify_bundle(path,digest)
+    storage.assert_private()
     if restore(path,digest) is not True:
         raise ValueError("Recovery rehearsal failed")
 

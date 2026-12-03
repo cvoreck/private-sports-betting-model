@@ -101,5 +101,28 @@ class CompactResearchTests(unittest.TestCase):
                 self.assertEqual(result['coverage'][SPORT].get('events_with_final_result',0),0)
                 self.assertFalse(result['market_baselines'])
 
+class HistoricalReplayTests(unittest.TestCase):
+    def test_completed_scoreboard_ranges_do_not_invoke_guard(self):
+        import historical_backfill as backfill
+        from unittest.mock import MagicMock
+        conn=MagicMock()
+        conn.execute.return_value.fetchall.return_value=[]
+        with patch("archive_dependency_guard.refuse_if_archived_sources_removed") as guard:
+            self.assertEqual(backfill.backfill_games(conn,250),(0,0))
+            guard.assert_not_called()
+
+    def test_reset_scoreboard_cursor_refuses_before_network(self):
+        import historical_backfill as backfill
+        from datetime import date
+        from unittest.mock import MagicMock
+        conn=MagicMock()
+        conn.execute.return_value.fetchall.return_value=[
+            dict(sport="baseball_mlb",season_start=2022,next_date=date(2022,4,1))]
+        with patch("archive_dependency_guard.refuse_if_archived_sources_removed",
+                   side_effect=RuntimeError("archived source removed")),patch("historical_backfill.fetch") as fetch:
+            with self.assertRaises(RuntimeError):
+                backfill.backfill_games(conn,1)
+            fetch.assert_not_called()
+
 if __name__=='__main__':
     unittest.main()

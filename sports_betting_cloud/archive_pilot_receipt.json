@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "kind": "historical_recovery_pilot",
+  "workflow_run_id": 47058025712,
+  "workflow_commit": "e6c9e5b5ac562bf86c9d532e78d2393b3482f2d7",
+  "manifest_sha256": "49a1999d60c9ef1fa36d4cad9aba88550a797f1aa42b97c77bb157e9c382a0ae",
+  "bucket": "sea-history-archive",
+  "prefix": "pilot/v1/49a1999d60c9ef1fa36d4cad9aba88550a797f1aa42b97c77bb157e9c382a0ae/",
+  "object_sizes": {
+    "manifest.json": 347,
+    "rows.jsonl.gz": 4078
+  },
+  "approved_ids": [
+    3749,
+    4795
+  ],
+  "historical_restore_verified": true,
+  "source_deleted_rows": 0,
+  "source_checksum_revalidation": "pending",
+  "reclamation_authorized": false
+}

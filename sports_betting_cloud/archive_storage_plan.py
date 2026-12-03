@@ -20,16 +20,18 @@ MIN_AGE_DAYS = 90
 # a historical lookup has failed. This errs on the side of retaining data.
 # Keep all recent records and all non-game categories. Shadow ledger and
 # manual raw readers still require a separate dependency/recovery review.
-ELIGIBILITY_FROM_SQL = """
-FROM historical_snapshots h
+# Keep the actual export predicate unchanged until live queue parity is
+# reviewed. Proposed candidates are diagnostic only.
+BASE_FROM_SQL = """FROM historical_snapshots h
 JOIN canonical_completed_games c
   ON c.sport=h.sport AND c.event_id=h.event_id
 WHERE h.source='espn' AND h.category='game' AND h.event_id<>''
   AND h.payload #>> '{status,type,completed}'='true'
-  AND h.collected_at < now() - (%s * interval '1 day')
-  AND c.played_at < now() - (%s * interval '1 day')
-  AND c.source_collected_at >= h.collected_at
-  AND c.season_type::text = h.payload #>> '{season,type}'
+"""
+AGE_SQL = """h.collected_at < now() - (%s * interval '1 day')
+  AND c.played_at < now() - (%s * interval '1 day')"""
+FRESH_SQL = """c.source_collected_at >= h.collected_at"""
+CORE_SQL = """c.season_type::text = h.payload #>> '{season,type}'
   AND h.payload->>'date' IN (
       to_char(c.played_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"'),
       to_char(c.played_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI"Z"')
@@ -53,19 +55,48 @@ WHERE h.source='espn' AND h.category='game' AND h.event_id<>''
         AND t.team #>> '{team,id}'=c.away_team_id
         AND t.team #>> '{team,displayName}'=c.away_team
         AND t.team->>'score'=c.away_score::text
-  )
-  AND (c.season_type<>2 OR EXISTS (
+  )"""
+BOX_SQL = """(c.season_type<>2 OR EXISTS (
       SELECT 1 FROM historical_snapshots b
       WHERE b.source='espn' AND b.category='boxscore'
         AND b.sport=h.sport AND b.event_id=h.event_id
         AND jsonb_typeof(b.payload)='object' AND b.payload<>'{}'::jsonb
-  ))
-"""
+  ))"""
+ELIGIBILITY_FROM_SQL = (BASE_FROM_SQL + " AND (" + AGE_SQL + ") AND (" +
+                        FRESH_SQL + ") AND (" + CORE_SQL + ") AND (" + BOX_SQL + ")")
 ELIGIBLE_SQL = """
 SELECT h.sport, count(*) AS candidate_rows,
        coalesce(sum(pg_column_size(h.payload)),0)::bigint AS payload_bytes
 """ + ELIGIBILITY_FROM_SQL + """
 GROUP BY h.sport ORDER BY h.sport
+"""
+
+# Use the identical five historical season windows and Eastern date keys as
+# historical_backfill.load_boxscore_metadata. Unknown sports never qualify.
+from archive_queue_windows import queue_window_sql
+QUEUE_SQL = queue_window_sql()
+DIAGNOSTIC_SQL = """
+WITH flags AS MATERIALIZED (
+ SELECT h.sport, pg_column_size(h.payload) AS bytes,
+        (""" + AGE_SQL + """) AS old_enough,
+        (""" + FRESH_SQL + """) AS fresh,
+        (""" + CORE_SQL + """) AS core_match,
+        (""" + BOX_SQL + """) AS box_safe,
+        (""" + QUEUE_SQL + """) AS queue_safe
+ """ + BASE_FROM_SQL + """
+), stages AS (
+ SELECT *, (old_enough AND fresh AND core_match) AS base_safe FROM flags
+)
+SELECT sport, count(*) AS covered_rows,
+ count(*) FILTER (WHERE old_enough) AS age_pass_rows,
+ count(*) FILTER (WHERE old_enough AND fresh) AS freshness_pass_rows,
+ count(*) FILTER (WHERE base_safe) AS core_pass_rows,
+ count(*) FILTER (WHERE base_safe AND box_safe) AS candidate_rows,
+ coalesce(sum(bytes) FILTER (WHERE base_safe AND box_safe),0)::bigint AS payload_bytes,
+ count(*) FILTER (WHERE base_safe AND NOT box_safe AND queue_safe) AS additional_queue_safe_rows,
+ coalesce(sum(bytes) FILTER (WHERE base_safe AND NOT box_safe AND queue_safe),0)::bigint AS additional_queue_safe_bytes,
+ count(*) FILTER (WHERE base_safe AND NOT box_safe AND queue_safe IS NOT TRUE) AS queue_unproven_rows
+FROM stages GROUP BY sport ORDER BY sport
 """
 
 
@@ -102,7 +133,7 @@ def build_plan(conn, days):
     policy = storage_policy(size)
     candidates = []
     if policy['archive_needed']:
-        candidates = [dict(r) for r in conn.execute(ELIGIBLE_SQL, (days, days)).fetchall()]
+        candidates = [dict(r) for r in conn.execute(DIAGNOSTIC_SQL, (days, days)).fetchall()]
     return {
         'generated_at': datetime.now(timezone.utc).isoformat(),
         'read_only': True,
@@ -114,10 +145,13 @@ def build_plan(conn, days):
         'policy': policy,
         'eligibility_scan_performed': policy['archive_needed'],
         'candidate_groups': candidates,
+        'diagnostics_only_additional_queue_safe_rows': sum(r['additional_queue_safe_rows'] for r in candidates),
+        'diagnostics_only_additional_queue_safe_bytes': sum(r['additional_queue_safe_bytes'] for r in candidates),
         'candidate_rows': sum(r['candidate_rows'] for r in candidates),
         'candidate_payload_bytes': sum(r['payload_bytes'] for r in candidates),
         'warnings': [
             'Candidate counts are preliminary, not a deletion allowlist.',
+            'Additional queue-safe rows are diagnostic only; export rules have not been relaxed.',
             'Payload bytes are not guaranteed reclaimable disk bytes.',
             'Durable private archive, restore validation, shadow/raw reader protection, and egress limits are required before removal.',
             'Threshold flags are advisory in this phase; production collection is unchanged.',

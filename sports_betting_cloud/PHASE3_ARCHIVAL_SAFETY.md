@@ -1,0 +1,52 @@
+# Phase 3 archival safety gate
+
+This first change is intentionally non-destructive. It reuses the manual
+`archive-completed-game-snapshots.yml` workflow; it does not add a schedule,
+change daily publication, change collection limits, or call external sports APIs.
+
+## Validation
+
+Select this branch in the existing workflow. Run mode `tests` (no database
+access), then mode `plan` (aggregate-only read-only database queries).
+The latter reports PostgreSQL database size in decimal bytes; reconcile it
+with Supabase's actual quota meter before relying on thresholds.
+
+Default thresholds: 400 MB starts planning, 325 MB is the recovery target,
+475 MB recommends restricting nonessential collection, and 500 MB is the
+current design limit. These flags do not activate archival or restrict production.
+The SQL scans only if the measured database size reaches the trigger. It has
+a 120-second statement timeout; a timeout is a failure, not permission to proceed.
+
+The initial 90-day minimum on both collected and played timestamps is a
+conservative proposal, not a claim that all older rows are removable.
+Candidates require a matching compact record at least as fresh as the raw
+record, matching event date, season, home/away team IDs/names and score text.
+Regular-season games without a nonempty stored ESPN boxscore are excluded,
+including previous failed boxscore lookups. Odds, boxscores, injuries, picks,
+predictions and other non-game categories are outside this scope.
+
+The query returns only grouped counts and payload sizes. It does not return
+row IDs or raw payloads. It may exclude valid equivalent scores or timestamps
+with different formatting; exclusions are preferable to false eligibility.
+The reported payload size is not a prediction of actual disk reclamation.
+
+## Mandatory gates before any removal
+
+- Verify private, durable archive destination, available capacity, access
+  controls and budget. GitHub artifacts expire; public repository artifacts
+  must not be treated as private backup. The workflow no longer invokes the
+  legacy raw export script in this branch.
+- Verify the remaining raw comparison and Phase 6B shadow ledger dependencies,
+  including ambiguous matches and locked grades; protect affected records.
+- Implement bounded exports with exact immutable manifests, independent
+  checksum verification, recovery tests, and persistent checkpointing.
+- Revalidate the exact eligible row set before any approved deletion.
+- Plan PostgreSQL space reclamation with appropriate headroom and downtime
+  constraints; DELETE alone does not necessarily reduce the quota meter.
+- Enforce the collection safeguard and automatic schedule only after separate
+  approval and end-to-end validation. Keep archival failure isolated from the
+  6 AM publisher. Stop rather than delete if insufficient safely eligible data.
+- Verify egress budgets and avoid full history re-exports.
+
+No production deletion, archive upload, automatic schedule or restriction is
+implemented or authorized by this PR.

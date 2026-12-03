@@ -71,8 +71,7 @@ def main():
             recovered=resume_prepared(source,registry,storage,90,directory/"resumed",ledger,usage,restore_local)
             assert sum(method=="POST" for method,_,_ in fake.calls)==before==4
             assert page(source,90)["rows"]==0
-            entries=[{"id":r["row_id"],"sha256":r["row_sha256"]} for r in registry.execute(
-                "SELECT row_id,row_sha256 FROM sea_archive_internal.receipt_rows WHERE manifest_sha256=%s",(recovered,)).fetchall()]
+            entries=json.loads((directory/"resumed"/"manifest.json").read_text())["rows"]
             checked=rehearse_and_rollback(source,entries,recovered,90,ledger)
             assert checked["locked_source_matches"] and checked["deleted_rows"]==0
             assert registry.execute("SELECT count(*) AS n FROM public.historical_snapshots").fetchone()["n"]==2

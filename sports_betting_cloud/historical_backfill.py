@@ -261,6 +261,10 @@ def main():
             logging.warning('Historical backfill paused by storage guard: database_bytes=%s threshold_bytes=%s; odds_api_requests=0',
                             policy['database_bytes'], policy['restrict_bytes'])
             return
+        if days:
+            from archive_dependency_guard import refuse_if_archived_sources_removed
+            refuse_if_archived_sources_removed(conn)
+            conn.rollback()
         conn.execute(SCHEMA)
         conn.commit()
         init_progress(conn)

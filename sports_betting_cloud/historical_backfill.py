@@ -253,6 +253,14 @@ def main():
     boxes = max(0, min(300, int(os.getenv('BACKFILL_MAX_BOXSCORES', '100'))))
     with psycopg.connect(os.environ['DATABASE_URL'], row_factory=dict_row,
                          connect_timeout=20) as conn:
+        # Nonessential history only: never block the daily Top 5 publisher.
+        from archive_storage_plan import historical_backfill_gate
+        policy = historical_backfill_gate(conn)
+        conn.rollback()
+        if policy['restrict_nonessential_recommended']:
+            logging.warning('Historical backfill paused by storage guard: database_bytes=%s threshold_bytes=%s; odds_api_requests=0',
+                            policy['database_bytes'], policy['restrict_bytes'])
+            return
         conn.execute(SCHEMA)
         conn.commit()
         init_progress(conn)

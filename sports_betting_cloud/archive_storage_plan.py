@@ -119,6 +119,16 @@ def storage_policy(size_bytes):
     }
 
 
+def historical_backfill_gate(conn):
+    """Nonessential historical collector only; read size before any writes.
+
+    A measurement failure raises rather than permitting more historical data.
+    The daily publisher does not use this gate.
+    """
+    size = conn.execute('SELECT pg_database_size(current_database()) AS bytes').fetchone()['bytes']
+    return storage_policy(size)
+
+
 def validate_days(days):
     if not isinstance(days, int) or isinstance(days, bool) or days < MIN_AGE_DAYS:
         raise ValueError(f'older_than_days must be at least {MIN_AGE_DAYS}')

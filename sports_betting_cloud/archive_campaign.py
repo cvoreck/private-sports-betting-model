@@ -60,7 +60,7 @@ def build_plan(source):
     """Return only exact row IDs and serialized sizes; no raw data leaves PostgreSQL."""
     try:
         source.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
-        source.execute("SET LOCAL statement_timeout='120s'")
+        source.execute("SET LOCAL statement_timeout='180s'")
         source.execute("SET LOCAL TIME ZONE 'UTC'")
         rows=[dict(r) for r in source.execute(PLAN_SQL,(90,90,0,MAX_CANDIDATES+1)).fetchall()]
         if len(rows)>MAX_CANDIDATES:
@@ -158,7 +158,7 @@ def campaign_state(registry):
     return usage,plan
 
 
-def run_cycle(source,registry,storage,directory,ledger,restore,*,live=False):
+def run_cycle(source,registry,storage,directory,ledger,restore,*,live=False,deadline=None):
     """One bounded cycle. Durable receipts are the cursor. No automatic retry."""
     require_target(source,live)
     if live and storage.base!="https://"+PROJECT+".supabase.co/storage/v1":
@@ -168,6 +168,8 @@ def run_cycle(source,registry,storage,directory,ledger,restore,*,live=False):
     started=monotonic()
     with lock(registry,live=live):
         usage,plan=campaign_state(registry)
+        if deadline is not None and monotonic()>=deadline:
+            return {'verified_receipts':[],'reason':'time_boundary','source_deleted_rows':0,'reclamation_authorized':False}
         if live:
             # Project bytes are only a lower bound for organization usage.
             live_check=registry.execute("""SELECT current_setting('default_transaction_read_only') AS ro,
@@ -206,7 +208,7 @@ def run_cycle(source,registry,storage,directory,ledger,restore,*,live=False):
                     raise ValueError("Verified checkpoint mismatch")
         raw_total=0
         for p in remaining:
-            if len(result)>=MAX_BATCHES or raw_total+p["raw_bytes"]>MAX_RUN_RAW or monotonic()-started>=MAX_RUN_SECONDS:
+            if len(result)>=MAX_BATCHES or raw_total+p["raw_bytes"]>MAX_RUN_RAW or monotonic()-started>=MAX_RUN_SECONDS or (deadline is not None and monotonic()>=deadline):
                 break
             usage,_=current_usage(registry)
             batch={"ids":p["approved_ids"],"raw_bytes":p["raw_bytes"]}
@@ -220,7 +222,7 @@ def run_cycle(source,registry,storage,directory,ledger,restore,*,live=False):
             path=Path(directory)/("batch-"+str(p["ordinal"]))
             digest=prepare(source,registry,run_id,batch,90,path)
             journal=registry.execute("SELECT * FROM sea_archive_internal.batch_journal WHERE run_id=%s",(run_id,)).fetchone()
-            usage,_=campaign_state(registry)
+            usage,_=current_usage(registry)
             receipt=storage.put_verified_bundle(path,digest,allowance(batch["raw_bytes"])[0],
                                                 bulk=True,restore_check=restore)
             if not all(receipt.get(k) is True for k in ("authenticated_readback_verified","database_restore_verified","public_url_denied")) or receipt["prefix"]!="v1/"+digest+"/" or receipt["object_bytes"]!=journal["object_bytes"]:

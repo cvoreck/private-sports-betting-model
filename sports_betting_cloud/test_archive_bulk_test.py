@@ -26,14 +26,14 @@ class BulkTestGuards(unittest.TestCase):
         self.assertEqual(parse_usage(VALUES,NOW)["egress_bytes"],730000000)
 
     def test_exact_ids_before_network(self):
-        source,registry,storage=MagicMock(),MagicMock(),MagicMock()
+        source,registry,storage=MagicMock(),MagicMock(),MagicMock(spec_set=PrivateStorage)
         with self.assertRaises(ValueError):
             run_bounded_bulk(source,registry,storage,[[1]],90,"unused",LEDGER,{},test_only=True)
         source.execute.assert_not_called()
         registry.execute.assert_not_called()
 
     def test_prior_reservation_blocks_repeat(self):
-        source,registry,storage=MagicMock(),MagicMock(),MagicMock()
+        source,registry,storage=MagicMock(),MagicMock(),MagicMock(spec_set=PrivateStorage)
         registry.autocommit=True
         registry.info.host="db.example.supabase.co"
         registry.info.port=5432

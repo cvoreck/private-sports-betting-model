@@ -50,3 +50,29 @@ The reported payload size is not a prediction of actual disk reclamation.
 
 No production deletion, archive upload, automatic schedule or restriction is
 implemented or authorized by this PR.
+
+## Phase 3A bounded archive primitives (offline only)
+
+`archive_candidate_batch.py` requires an exact approved row ID set, reuses
+the planning predicate, and returns no rows unless the entire batch matches
+and the SQL-side UTF-8 JSON byte total fits the cap. Limits: 500 rows and
+10,000,000 uncompressed JSONL bytes per batch; protocol overhead is additional.
+The caller must arrange read-only connection cleanup. No workflow invokes this
+function yet. Its SQL needs real database validation before activation.
+
+`archive_bundle.py` stages original PostgreSQL JSON text in a new local
+directory and produces a compressed bundle, exact row IDs and per-row hashes,
+and a manifest SHA-256 to retain independently. The verifier checks compressed
+and decompressed size, archive and row hashes, order, category, and row count.
+The original JSON bytes are preserved (including decimal precision).
+Synthetic round-trip tests are not a real database restore.
+
+Do not run raw exports or upload raw data to this repository or its artifacts.
+A possible durable destination is a private Supabase Storage bucket, with
+separate file-storage quota; verify privacy, retention, capacity, egress,
+permissions and cost before selecting it. An authenticated read-back from
+that private destination and a restore rehearsal must precede any deletion.
+
+The existing workflow's `plan` mode runs the full offline test suite first
+and only then reads aggregate database metadata. No deployment, scheduling,
+collection restriction or deletion is enabled.

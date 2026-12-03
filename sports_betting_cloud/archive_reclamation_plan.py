@@ -42,3 +42,29 @@ def measure(conn):
         return assess(dict(row))
     finally:
         conn.rollback()
+
+
+def retained_rewrite_screen(*, relation_bytes, total_payload_bytes, retained_payload_bytes,
+                            disk_capacity_bytes, disk_used_bytes, safety_buffer_bytes=100_000_000):
+    """Illustrative screening only. Not a maintenance authorization.
+    Hold existing non-payload overhead constant, then allow twice the
+    estimated retained relation for copy/WAL/index uncertainty.
+    pg_repack still uses the physical relation size for its documented screen.
+    """
+    values=(relation_bytes,total_payload_bytes,retained_payload_bytes,
+            disk_capacity_bytes,disk_used_bytes,safety_buffer_bytes)
+    if any(type(v) is not int or v<0 for v in values) or not (
+        0<=retained_payload_bytes<=total_payload_bytes<=relation_bytes
+        and 0<disk_capacity_bytes and disk_used_bytes<=disk_capacity_bytes):
+        raise ValueError("Invalid storage measurements")
+    overhead=relation_bytes-total_payload_bytes
+    retained_estimate=overhead+retained_payload_bytes
+    available=max(0,disk_capacity_bytes*95//100-disk_used_bytes-safety_buffer_bytes)
+    return {"retained_relation_estimate":retained_estimate,
+            "full_relation_repack_screen_bytes":2*relation_bytes,
+            "retained_copy_screen_bytes":2*retained_estimate,
+            "available_below_threshold_after_buffer":available,
+            "full_repack_screen_passed":available>=2*relation_bytes,
+            "retained_copy_screen_passed":available>=2*retained_estimate,
+            "estimated_only":True,"maintenance_authorized":False,
+            "reclamation_authorized":False,"deleted_rows":0}

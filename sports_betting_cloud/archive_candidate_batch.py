@@ -4,7 +4,6 @@ Caller must establish the private durable destination, retention budget,
 shadow-ledger protections and approved exact row set before use.
 """
 from archive_storage_plan import ELIGIBILITY_FROM_SQL, EXPANDED_FROM_SQL, validate_days
-from archive_dependency_guard import DEPENDENCY_SQL
 from archive_bundle import validate_limits, decode_row
 
 BATCH_SQL = """
@@ -41,6 +40,8 @@ def fetch_approved_batch(conn, approved_ids, days, byte_limit, *, pilot=False):
         raise ValueError('Historical pilot limit exceeded')
     conn.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
     conn.execute("SET LOCAL statement_timeout = '120s'")
+    if pilot:
+        conn.execute("SET LOCAL TIME ZONE 'UTC'")
     rows = conn.execute(PILOT_SQL if pilot else BATCH_SQL, (days, days, ids, len(ids), byte_limit)).fetchall()
     if len(rows) != len(ids) or [r['id'] for r in rows] != sorted(ids):
         raise ValueError('Approved batch no longer eligible or exceeds byte budget')

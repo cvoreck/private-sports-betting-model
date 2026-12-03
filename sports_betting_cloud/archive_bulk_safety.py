@@ -129,18 +129,20 @@ def plan_ids(conn, days, after_id=0, limit=MAX_BATCH_ROWS):
         conn.rollback()
 
 
-def read_batch(conn, ids, days):
+def read_batch(conn, ids, days, *, byte_limit=MAX_BATCH_SOURCE):
     ids = check_ids(ids)
     validate_days(days)
+    if type(byte_limit) is not int or not 1<=byte_limit<=MAX_BATCH_SOURCE:
+        raise ValueError('Invalid source byte cap')
     try:
         conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         conn.execute("SET LOCAL statement_timeout = '120s'")
         conn.execute("SET LOCAL TIME ZONE 'UTC'")
-        rows = conn.execute(BULK_SQL,(days,days,ids,len(ids),MAX_BATCH_SOURCE)).fetchall()
+        rows = conn.execute(BULK_SQL,(days,days,ids,len(ids),byte_limit)).fetchall()
         if [r["id"] for r in rows] != ids:
             raise ValueError("Batch no longer eligible or too large")
         lines = [r["raw"].encode("utf-8")+b"\n" for r in rows]
-        if sum(map(len,lines)) > MAX_BATCH_SOURCE or [decode_row(x)["id"] for x in lines] != ids:
+        if sum(map(len,lines)) > byte_limit or [decode_row(x)["id"] for x in lines] != ids:
             raise ValueError("Source identity or byte cap mismatch")
         return lines
     finally:

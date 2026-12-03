@@ -153,6 +153,7 @@ def main():
                     campaign.persist_plan(registry,plan,APPROVED_DIGEST,expiry,live=True)
                 stage="activate"
                 activate(registry,APPROVED_DIGEST,usage,expiry,live=True)
+                allow_empty_recovery=bool(existing)
                 try:
                     # Every bounded cycle commits durable receipts. Refresh Auth and ledger,
                     # release local bundle files, and stop starting work before the lease or job limit.
@@ -172,7 +173,8 @@ def main():
                             "SEA_ARCHIVE_PROJECT_REF","SEA_ARCHIVE_PUBLIC_KEY","SEA_ARCHIVE_EMAIL",
                             "SEA_ARCHIVE_PASSWORD","SEA_ARCHIVE_USER_ID")))
                         with tempfile.TemporaryDirectory() as tmp:
-                            result=campaign.run_cycle(source,registry,storage,tmp,ledger,restore_local,live=True,deadline=deadline)
+                            result=campaign.run_cycle(source,registry,storage,tmp,ledger,restore_local,live=True,deadline=deadline,allow_empty_recovery=allow_empty_recovery)
+                        allow_empty_recovery=False
                         report=progress(registry)
                         print(json.dumps(dict(report,approved_batches=APPROVED_BATCHES,
                               approved_rows=APPROVED_ROWS,source_deleted_rows=0),sort_keys=True),flush=True)

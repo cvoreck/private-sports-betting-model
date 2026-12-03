@@ -23,7 +23,9 @@ EXPECTED_ROWS=35859
 EXPECTED_PRODUCTION_ROWS=35847
 EXPECTED_DIGEST="4c22ed1f62ba2616f24f82af64bba711baeadedc054a3e6c1d0ff8e0c17952ec"
 
-def snapshot(conn,usage):
+def snapshot(conn,usage,*,audit_allowance=AUDIT_ALLOWANCE):
+    if type(audit_allowance) is not int or not 0<audit_allowance<=AUDIT_ALLOWANCE:
+        raise ValueError('Invalid audit allowance')
     validate_usage(usage,datetime.now(timezone.utc))
     try:
         conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
@@ -37,7 +39,7 @@ def snapshot(conn,usage):
             raise ValueError("Completed approved campaign not confirmed")
         prior=conn.execute("""SELECT coalesce(sum(reserved_egress),0)::bigint AS n
             FROM sea_archive_internal.reservations WHERE period_end>now()""").fetchone()["n"]
-        if usage["egress_bytes"]+prior+AUDIT_ALLOWANCE>EGRESS_TARGET:
+        if usage["egress_bytes"]+prior+audit_allowance>EGRESS_TARGET:
             raise ValueError("Independent audit would exceed conservative egress target")
         rows=conn.execute("""SELECT r.manifest_sha256,r.object_prefix,r.row_count,r.object_bytes,
             r.restore_verified,r.source_revalidated,

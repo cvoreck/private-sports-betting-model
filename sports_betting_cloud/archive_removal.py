@@ -34,6 +34,18 @@ def require_live_approval(digest,ids,deadline,authorization=None):
 
 MAX_ROWS=100
 
+class LockedWalBoundary(RuntimeError):
+    """A verified WAL threshold crossing before any DELETE; transaction rolls back."""
+
+def check_locked_budget(writer,ids,approved_size,wal_start):
+    current_size=writer.execute("""SELECT coalesce(sum(pg_column_size(payload)),0)::bigint AS n
+        FROM public.historical_snapshots WHERE id=ANY(%s::bigint[])""",(ids,)).fetchone()["n"]
+    if current_size!=approved_size:
+        raise ValueError("Locked payload size changed")
+    if wal_delta(writer,wal_start)>=MAX_WAL:
+        raise LockedWalBoundary("Locked WAL threshold reached before deletion")
+
+
 def validate_receipt_scope(receipt):
     digest=receipt["manifest_sha256"]
     if not re.fullmatch(r"[0-9a-f]{64}",digest) or receipt["object_prefix"]!="v1/"+digest+"/":
@@ -98,10 +110,7 @@ def _remove_verified(writer,entries,ledger,approval_ref,approved_digest,ids,*,li
         if live:
             approved_size=require_live_approval(approved_digest,ids,deadline,authorization)
             if authorization is not None:
-                current_size=writer.execute("""SELECT coalesce(sum(pg_column_size(payload)),0)::bigint AS n
-                    FROM public.historical_snapshots WHERE id=ANY(%s::bigint[])""",(ids,)).fetchone()["n"]
-                if current_size!=approved_size or wal_delta(writer,authorization.wal_start)>=MAX_WAL:
-                    raise ValueError("Locked payload or WAL checkpoint changed")
+                check_locked_budget(writer,ids,approved_size,authorization.wal_start)
                 require_live_approval(approved_digest,ids,deadline,authorization)
         removed=writer.execute("DELETE FROM public.historical_snapshots WHERE id=ANY(%s::bigint[]) RETURNING id",
                                (ids,)).fetchall()

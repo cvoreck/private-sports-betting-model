@@ -11,21 +11,36 @@ class BoxscoreQueueTests(unittest.TestCase):
             conn.execute.assert_not_called()
             fetch.assert_not_called()
 
-    def test_queue_reads_compact_and_protects_legacy_exceptions(self):
+    def test_queue_preserves_legacy_exceptions_and_excludes_collected(self):
+        compact=[dict(event_id=e,item_key='20250101',sport='basketball_nba')
+                 for e in ('1','2','3')]
+        legacy=[dict(event_id=e,item_key='20250102',sport='basketball_nba')
+                for e in ('1','2','4','5')]
+        original,pending=h.merge_boxscore_metadata(compact,legacy,{'2','5'})
+        self.assertEqual(set(original),{'1','4'})
+        self.assertEqual(set(pending),{'1','3','4'})
+        self.assertEqual(pending['1']['queue_source'],'canonical')
+        self.assertEqual(pending['4']['queue_source'],'legacy_uncovered')
+
+    def test_queue_bounded_deterministic_and_no_extra_sport_reads(self):
+        conn=MagicMock()
+        rows=[dict(sport='americanfootball_ncaaf',event_id=e,item_key='20250101')
+              for e in ('3','1','2')]
+        with patch.object(h,'load_boxscore_metadata',return_value=(rows,[],set())) as load:
+            result=h.pending_boxscore_rows(conn,2)
+        self.assertEqual([r['event_id'] for r in result],['1','2'])
+        load.assert_called_once_with(conn,sorted(h.SPORTS)[0])
+
+    def test_metadata_reads_do_not_return_raw_payloads(self):
         conn=MagicMock()
         conn.execute.return_value.fetchall.return_value=[]
-        h.pending_boxscore_rows(conn,100)
-        sql,args=conn.execute.call_args.args
-        self.assertIn('canonical_completed_games',sql)
-        self.assertIn('legacy_uncovered',sql)
-        self.assertIn('sports_edge_backfill_boxscore_failures',sql)
-        self.assertIn("category='boxscore'",sql)
-        self.assertIn('excluded AS MATERIALIZED',sql)
-        self.assertIn('pending AS MATERIALIZED',sql)
-        self.assertIn('EXCEPT',sql)
-        self.assertNotIn('g.payload,',sql)
-        self.assertEqual(args[-1],100)
-        self.assertEqual(len(args[0]),30)
+        self.assertEqual(h.load_boxscore_metadata(conn,'basketball_nba'),([],[],set()))
+        queries=[call.args[0] for call in conn.execute.call_args_list]
+        self.assertEqual(len(queries),4)
+        self.assertIn('canonical_completed_games',queries[0])
+        self.assertIn('SELECT DISTINCT ON (event_id) sport,event_id,item_key',queries[1])
+        self.assertIn("category='boxscore'",queries[2])
+        self.assertIn('sports_edge_backfill_boxscore_failures',queries[3])
 
     def test_fetch_uses_same_espn_event_and_saves_without_game_payload(self):
         row=dict(sport='basketball_nba',event_id='123',item_key='20250101',queue_source='canonical')

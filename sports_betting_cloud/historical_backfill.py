@@ -155,28 +155,80 @@ def backfill_games(conn, max_days):
     return checked, saved
 
 
+# Scope the compact queue to the original historical backfill seasons.
+# Use ESPN's US Eastern calendar date for the derived item key; the API
+# request itself uses only the stable sport and ESPN event ID.
+def boxscore_bounds():
+    bounds = [(sport, *season_window(sport, year))
+              for sport in SPORTS for year in START_SEASONS]
+    return tuple([r[i] for r in bounds] for i in range(3))
+
+
+BOX_SCORE_QUEUE_CTES = """
+WITH bounds AS (
+ SELECT * FROM unnest(%s::text[], %s::date[], %s::date[])
+   AS b(sport, first_day, last_day)
+), compact_candidates AS (
+ SELECT c.sport,c.event_id,
+        to_char(c.played_at AT TIME ZONE 'America/New_York','YYYYMMDD') AS item_key
+ FROM canonical_completed_games c
+ WHERE c.season_type=2 AND c.event_id<>''
+   AND c.played_at < now()
+   AND EXISTS (SELECT 1 FROM bounds b WHERE b.sport=c.sport
+       AND (c.played_at AT TIME ZONE 'America/New_York')::date
+           BETWEEN b.first_day AND b.last_day)
+), legacy_candidates AS (
+ SELECT DISTINCT ON (g.sport,g.event_id) g.sport,g.event_id,g.item_key
+ FROM historical_snapshots g
+ WHERE g.source='espn' AND g.category='game'
+   AND g.sport=ANY(%s) AND g.collected_at=%s
+   AND g.event_id<>''
+   AND g.payload #>> '{season,type}'='2'
+   AND g.payload #>> '{status,type,completed}'='true'
+ ORDER BY g.sport,g.event_id,g.id DESC
+), queue_sources AS (
+ SELECT sport,event_id,item_key,'canonical' AS queue_source
+ FROM compact_candidates
+ UNION ALL
+ SELECT g.sport,g.event_id,g.item_key,'legacy_uncovered' AS queue_source
+ FROM legacy_candidates g
+ WHERE NOT EXISTS (SELECT 1 FROM compact_candidates c
+                   WHERE c.sport=g.sport AND c.event_id=g.event_id)
+), pending AS (
+ SELECT q.* FROM queue_sources q
+ WHERE NOT EXISTS (SELECT 1 FROM historical_snapshots b
+   WHERE b.source='espn' AND b.category='boxscore'
+     AND b.sport=q.sport AND b.event_id=q.event_id)
+ AND NOT EXISTS (SELECT 1 FROM sports_edge_backfill_boxscore_failures f
+   WHERE f.sport=q.sport AND f.event_id=q.event_id)
+)
+"""
+
+
+def boxscore_queue_params():
+    return (*boxscore_bounds(), list(SPORTS),
+            datetime(2000, 1, 1, tzinfo=timezone.utc))
+
+
+def pending_boxscore_rows(conn, max_games):
+    if max_games <= 0:
+        return []
+    # Do not download full game payloads. The legacy fallback preserves any
+    # uncovered candidates and is intentionally retained until separately audited.
+    return conn.execute(BOX_SCORE_QUEUE_CTES + """
+        SELECT sport,event_id,item_key,queue_source FROM pending
+        ORDER BY sport,event_id LIMIT %s
+        """, (*boxscore_queue_params(), max_games)).fetchall()
+
+
 def backfill_boxscores(conn, max_games):
-    # DISTINCT ON chooses one snapshot per event; only regular-season finals.
-    # Skip events already archived as boxscores and failed lookups to avoid endless retries.
-    rows = conn.execute('''SELECT DISTINCT ON (g.sport,g.event_id)
-          g.sport,g.event_id,g.item_key,g.payload
-        FROM historical_snapshots g
-        WHERE g.source='espn' AND g.category='game'
-          AND g.sport = ANY(%s)
-          AND g.collected_at = %s
-          AND NOT EXISTS (SELECT 1 FROM historical_snapshots b
-            WHERE b.source='espn' AND b.sport=g.sport
-              AND b.event_id=g.event_id AND b.category='boxscore')
-          AND NOT EXISTS (SELECT 1 FROM sports_edge_backfill_boxscore_failures f
-            WHERE f.sport=g.sport AND f.event_id=g.event_id)
-        ORDER BY g.sport,g.event_id,g.collected_at DESC
-        LIMIT %s''',
-        (list(SPORTS), datetime(2000, 1, 1, tzinfo=timezone.utc), max_games)).fetchall()
+    rows = pending_boxscore_rows(conn, max_games)
+    logging.info('Boxscore queue: canonical=%d legacy_uncovered=%d',
+                 sum(r['queue_source']=='canonical' for r in rows),
+                 sum(r['queue_source']=='legacy_uncovered' for r in rows))
     saved = 0
     failed = 0
     for row in rows:
-        if not is_final_regular(row['payload']):
-            continue
         sport, eid = row['sport'], row['event_id']
         domain, league = SPORTS[sport]
         try:

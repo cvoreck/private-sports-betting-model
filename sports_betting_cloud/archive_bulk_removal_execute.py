@@ -1,4 +1,4 @@
-"""One explicitly approved bounded removal tranche. Staged; bulk gate is OFF."""
+"""One explicitly approved bounded removal tranche; exact scope and live gates required."""
 import json
 import os
 import tempfile
@@ -122,10 +122,17 @@ def main():
                 quota(writer,usage)
                 size=sizes[r["manifest_sha256"]]
                 stage="independent recovery and locked removal"
-                with tempfile.TemporaryDirectory() as tmp:
-                    result=removal.remove_one(source,writer,storage,r,Path(tmp)/"bundle",ledger,
-                        "workflow:"+os.environ["GITHUB_RUN_ID"],r["manifest_sha256"],
-                        deadline=deadline,authorization=authorization)
+                try:
+                    with tempfile.TemporaryDirectory() as tmp:
+                        result=removal.remove_one(source,writer,storage,r,Path(tmp)/"bundle",ledger,
+                            "workflow:"+os.environ["GITHUB_RUN_ID"],r["manifest_sha256"],
+                            deadline=deadline,authorization=authorization)
+                except removal.LockedWalBoundary:
+                    # Only the specific pre-DELETE WAL guard may be treated as a normal stop.
+                    # The transaction has rolled back; reconcile the durable ledger below.
+                    reason="wal_boundary_under_lock"
+                    print("WAL threshold reached under transaction lock; receipt not removed",flush=True)
+                    break
                 if result["removed_rows"]!=r["row_count"]:
                     raise ValueError("Unexpected committed removal count")
                 payload+=size

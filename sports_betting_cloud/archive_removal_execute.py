@@ -7,6 +7,7 @@ import os
 import subprocess
 import tempfile
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError
 from datetime import datetime,timezone,timedelta
 from pathlib import Path
 from time import monotonic
@@ -54,14 +55,23 @@ def verify_no_competing_runs():
         req=Request(base+"?status="+status+"&per_page=100",
                     headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json",
                              "X-GitHub-Api-Version":"2022-11-28"})
-        with urlopen(req,timeout=10) as response:
-            body=response.read(2_000_001)
+        try:
+            with urlopen(req,timeout=10) as response:
+                body=response.read(2_000_001)
+        except HTTPError as exc:
+            print(f"Workflow status check: {status}, HTTP {exc.code}",flush=True)
+            raise
+        print("Workflow status endpoint reached: "+status,flush=True)
         if len(body)>2_000_000:
             raise ValueError("Workflow status response too large")
         data=json.loads(body)
         runs=data["workflow_runs"]
-        if data["total_count"]!=len(runs) or any(r["id"]!=own for r in runs):
-            raise ValueError("Competing workflow or incomplete workflow status")
+        if data["total_count"]!=len(runs):
+            print("Workflow status count mismatch: "+status,flush=True)
+            raise ValueError("Incomplete workflow status")
+        if any(r["id"]!=own for r in runs):
+            print("Competing workflow detected: "+status,flush=True)
+            raise ValueError("Competing workflow")
     return True
 
 def receipt_plan(receipts):
@@ -133,26 +143,37 @@ def main():
     try:
         import psycopg
         from psycopg.rows import dict_row
+        stage="usage measurement"
         now=datetime.now(timezone.utc)
         usage=parse_usage(os.environ,now)
         disk=float(os.environ["DISK_CONFIRMED_PCT"])
         check_measurement(usage,disk,now)
+        stage="deployed guard verification"
         head=verify_deployed_guards()
+        print("Deployed guard hashes verified",flush=True)
+        stage="competing workflow verification"
         verify_no_competing_runs()
+        stage="shadow ledger verification"
         ledger=current_ledger()
+        stage="database connection"
         source_opts,writer_opts=connection_options(os.environ["DATABASE_URL"],PROJECT)
         with psycopg.connect(**source_opts,row_factory=dict_row,prepare_threshold=None) as source, psycopg.connect(
             **writer_opts,row_factory=dict_row,autocommit=True,prepare_threshold=None) as writer:
             writer.execute("SET statement_timeout='30s'")
             writer.execute("SET lock_timeout='2s'")
+            stage="removal ledger verification"
             if writer.execute("SELECT to_regclass('sea_archive_internal.removal_log') IS NULL AS missing").fetchone()["missing"]:
                 raise ValueError("Approved removal ledger migration absent")
+            stage="receipt snapshot and quota verification"
             scope=receipt_plan(snapshot(source,usage,audit_allowance=READ_ALLOWANCE))
+            stage="source and removal ledger reconciliation"
             pending,removed=reconcile(writer,scope)
+            stage="first receipt scope verification"
             selected=first_only(scope,pending,removed)
             if not selected:
                 print(json.dumps(dict(removed_rows=removed,remaining_rows=EXPECTED_ROWS-removed,first_receipt_already_removed=True,maintenance_executed=False)))
                 return
+            stage="archive authentication"
             storage=login_archive_identity(*(os.environ[n] for n in ("SEA_ARCHIVE_PROJECT_REF","SEA_ARCHIVE_PUBLIC_KEY",
                "SEA_ARCHIVE_EMAIL","SEA_ARCHIVE_PASSWORD","SEA_ARCHIVE_USER_ID")))
             remaining=READ_ALLOWANCE
@@ -172,12 +193,15 @@ def main():
             for i,r in enumerate(selected):
                 if monotonic()-start>=MAX_SECONDS or datetime.now(timezone.utc)-usage["asof"]>timedelta(minutes=30):
                     break
+                stage="final deployed guard and ledger verification"
                 if i%10==0:
                     if verify_deployed_guards()!=head:
                         raise ValueError("Default branch changed during removal")
                     ledger=current_ledger()
+                stage="final competing workflow and measurement verification"
                 verify_no_competing_runs()
                 check_measurement(usage,disk,datetime.now(timezone.utc))
+                stage="final quota and payload verification"
                 prior=writer.execute("""SELECT coalesce(sum(reserved_egress),0)::bigint AS n
                    FROM sea_archive_internal.reservations WHERE period_end>now()""").fetchone()["n"]
                 if usage["egress_bytes"]+prior+READ_ALLOWANCE>EGRESS_TARGET:
@@ -187,12 +211,14 @@ def main():
                     FROM public.historical_snapshots WHERE id=ANY(%s::bigint[])""",(ids,)).fetchone()["n"]
                 if size!=MAX_TRANCHE_PAYLOAD:
                     raise ValueError("First receipt payload bytes changed")
+                stage="independent recovery and locked removal"
                 with tempfile.TemporaryDirectory() as tmp:
                     result=removal.remove_one(source,writer,storage,r,Path(tmp)/"bundle",ledger,
                         "workflow:"+os.environ["GITHUB_RUN_ID"],r["manifest_sha256"],
                         deadline=min(usage["asof"]+timedelta(minutes=30),usage["period_end"]))
                 payload+=size
                 done+=result["removed_rows"]
+            stage="post-removal reconciliation"
             pending,total=reconcile(writer,scope)
             if done!=FIRST_ROWS or total!=FIRST_ROWS:
                 raise ValueError("First receipt did not complete")
@@ -200,8 +226,11 @@ def main():
                 remaining_rows=sum(r["row_count"] for r in pending),payload_bytes_removed=payload,
                 storage_response_bytes=READ_ALLOWANCE-remaining,maintenance_executed=False,
                 next_disk_checkpoint_required=True),sort_keys=True))
-    except Exception:
-        raise SystemExit("Removal stopped at "+stage+"; inspect ledger before further action. No maintenance attempted.") from None
+    except Exception as exc:
+        # Never print exception text, connection strings, tokens, payloads or SQL.
+        kind=type(exc).__name__
+        safe_kind=kind if kind in ("ValueError","RuntimeError","KeyError","HTTPError","URLError","TimeoutError","CalledProcessError","TimeoutExpired","OperationalError","ProgrammingError","InsufficientPrivilege","LockNotAvailable","QueryCanceled","UndefinedTable","UndefinedColumn","CheckViolation","UniqueViolation","SyntaxError","TypeError") else "OtherError"
+        raise SystemExit("Removal stopped at "+stage+" ["+safe_kind+"]; inspect ledger before further action. No maintenance attempted.") from None
 
 if __name__=="__main__":
     main()

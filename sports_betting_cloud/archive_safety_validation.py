@@ -9,7 +9,8 @@ from pathlib import Path
 
 from archive_authenticated_transfer import login_archive_identity
 from archive_bundle import verify_bundle
-from archive_bulk_safety import revalidate_source
+from archive_bulk_safety import revalidate_source, reserve_run
+from datetime import datetime, timedelta, timezone
 from archive_dependency_guard import verify_shadow_boundary
 from archive_recovery_pilot import restore_local
 from archive_reclamation_plan import measure
@@ -61,10 +62,41 @@ def expanded_report(conn,days):
         conn.rollback()
 
 
+def registry_rehearsal_local():
+    """Test staged schema and durable reservation in disposable PostgreSQL only."""
+    import psycopg
+    from psycopg.rows import dict_row
+    from archive_bulk_safety import BATCH_EGRESS_RESERVATION, BATCH_STORAGE_RESERVATION
+    with psycopg.connect(host="127.0.0.1",port=55432,dbname="archive_rehearsal",
+                         user="archive_rehearsal",password="local-pilot-only",
+                         connect_timeout=10,row_factory=dict_row) as conn:
+        conn.execute("SET LOCAL statement_timeout = '20s'")
+        conn.execute("CREATE ROLE anon NOLOGIN")
+        conn.execute("CREATE ROLE authenticated NOLOGIN")
+        conn.execute(Path(__file__).with_name("archive_registry.sql").read_text())
+        now=datetime.now(timezone.utc)
+        usage=dict(asof=now,period_end=now+timedelta(days=1),egress_bytes=0,storage_bytes=0)
+        run_id=reserve_run(conn,usage,1,now=now)
+        row=conn.execute("""SELECT reserved_egress,reserved_storage FROM sea_archive_internal.reservations
+                            WHERE run_id=%s""",(run_id,)).fetchone()
+        if row != dict(reserved_egress=BATCH_EGRESS_RESERVATION,reserved_storage=BATCH_STORAGE_RESERVATION):
+            raise ValueError("Reservation registry rehearsal mismatch")
+        policy=conn.execute("""SELECT count(*) AS n FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+                              WHERE n.nspname='sea_archive_internal' AND c.relkind='r' AND c.relrowsecurity""").fetchone()
+        if policy["n"] != 3:
+            raise ValueError("Registry RLS rehearsal failed")
+        for role in ("anon","authenticated"):
+            if conn.execute("SELECT has_schema_privilege(%s,'sea_archive_internal','USAGE') AS accessible",(role,)).fetchone()["accessible"]:
+                raise ValueError("Registry is accessible to application role")
+        conn.rollback()
+    return True
+
+
 def main():
     try:
         import psycopg
         from psycopg.rows import dict_row
+        registry_ok=registry_rehearsal_local()
         receipt=json.loads(RECEIPT_PATH.read_text())
         days=validate_days(int(os.environ["DAYS"]))
         ledger=json.loads(Path(os.environ["PILOT_LEDGER"]).read_text())
@@ -78,6 +110,7 @@ def main():
             result["physical_plan"]=measure(source)
             result["expanded_plan"]=expanded_report(source,days)
             result["shadow_forecasts_checked"]=forecasts
+            result["isolated_registry_rehearsal_verified"]=registry_ok
         print(json.dumps(result,sort_keys=True))
     except Exception:
         raise SystemExit("Read-only archive safety validation failed; no new historical uploads or source deletions attempted") from None

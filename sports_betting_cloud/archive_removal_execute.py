@@ -21,9 +21,10 @@ from archive_rollout_limits import PROJECT
 APPROVED_DIGEST="16b58a1c62c885c970cc63f0a352651ad145f3d740b3ae81add1aec6d2b4653f"
 EXPECTED_ROWS=35847
 EXPECTED_RECEIPTS=655
-MAX_TRANCHE_RECEIPTS=100
-MAX_TRANCHE_PAYLOAD=40_000_000
-READ_ALLOWANCE=100_000_000
+FIRST_RECEIPT="003d5654b9ecfd8ad8af0d0ff039f78ac43e723402ce32d7b51110bec5f0aea7"
+FIRST_ROWS=53
+MAX_TRANCHE_PAYLOAD=318_553
+READ_ALLOWANCE=10_000_000
 MAX_SECONDS=20*60
 GUARDS={
  "archive_dependency_guard.py":"3308e35300a27bc1266e7d6cf849b304d7f3f383",
@@ -52,6 +53,16 @@ def receipt_plan(receipts):
     for r in scope:
         removal.validate_receipt_scope(r)
     return scope
+
+def first_only(scope,pending,removed):
+    """A first-receipt approval can never escalate to subsequent receipts on rerun."""
+    if not scope or scope[0]["manifest_sha256"]!=FIRST_RECEIPT or scope[0]["row_count"]!=FIRST_ROWS:
+        raise ValueError("First approved receipt changed")
+    if removed==FIRST_ROWS and all(r["manifest_sha256"]!=FIRST_RECEIPT for r in pending):
+        return []
+    if removed!=0 or not pending or pending[0]!=scope[0]:
+        raise ValueError("Unexpected first-removal state")
+    return [pending[0]]
 
 def check_measurement(usage,disk_percent,now):
     validate_usage(usage,now)
@@ -116,9 +127,9 @@ def main():
                 raise ValueError("Approved removal ledger migration absent")
             scope=receipt_plan(snapshot(source,usage,audit_allowance=READ_ALLOWANCE))
             pending,removed=reconcile(writer,scope)
-            limit=1 if removed==0 else MAX_TRANCHE_RECEIPTS
-            if not pending:
-                print(json.dumps(dict(removed_rows=removed,remaining_rows=0,maintenance_executed=False)))
+            selected=first_only(scope,pending,removed)
+            if not selected:
+                print(json.dumps(dict(removed_rows=removed,remaining_rows=EXPECTED_ROWS-removed,first_receipt_already_removed=True,maintenance_executed=False)))
                 return
             storage=login_archive_identity(*(os.environ[n] for n in ("SEA_ARCHIVE_PROJECT_REF","SEA_ARCHIVE_PUBLIC_KEY",
                "SEA_ARCHIVE_EMAIL","SEA_ARCHIVE_PASSWORD","SEA_ARCHIVE_USER_ID")))
@@ -136,7 +147,7 @@ def main():
             payload=0
             done=0
             stage="bounded removal"
-            for i,r in enumerate(pending[:limit]):
+            for i,r in enumerate(selected):
                 if monotonic()-start>=MAX_SECONDS or datetime.now(timezone.utc)-usage["asof"]>timedelta(minutes=30):
                     break
                 if i%10==0:
@@ -151,14 +162,16 @@ def main():
                 ids=removal.validate_receipt_scope(r)
                 size=writer.execute("""SELECT coalesce(sum(pg_column_size(payload)),0)::bigint AS n
                     FROM public.historical_snapshots WHERE id=ANY(%s::bigint[])""",(ids,)).fetchone()["n"]
-                if payload+size>MAX_TRANCHE_PAYLOAD:
-                    break
+                if size!=MAX_TRANCHE_PAYLOAD:
+                    raise ValueError("First receipt payload bytes changed")
                 with tempfile.TemporaryDirectory() as tmp:
                     result=removal.remove_one(source,writer,storage,r,Path(tmp)/"bundle",ledger,
                         "workflow:"+os.environ["GITHUB_RUN_ID"],r["manifest_sha256"])
                 payload+=size
                 done+=result["removed_rows"]
             pending,total=reconcile(writer,scope)
+            if done!=FIRST_ROWS or total!=FIRST_ROWS:
+                raise ValueError("First receipt did not complete")
             print(json.dumps(dict(removed_this_run=done,removed_rows=total,
                 remaining_rows=sum(r["row_count"] for r in pending),payload_bytes_removed=payload,
                 storage_response_bytes=READ_ALLOWANCE-remaining,maintenance_executed=False,

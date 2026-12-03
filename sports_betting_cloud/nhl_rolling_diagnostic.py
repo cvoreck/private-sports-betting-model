@@ -90,7 +90,7 @@ def main():
     report = {
         'generated_at': datetime.now(timezone.utc).isoformat(),
         'sport': SPORT, 'source': 'existing weekly_trainer.py NHL features and fitting',
-        'source_mode': 'canonical' if os.getenv('CANONICAL_HISTORY', '0') == '1' else 'historical_snapshots',
+        'source_mode': 'canonical' if os.getenv('CANONICAL_HISTORY', '1') == '1' else 'historical_snapshots',
         'unique_completed_games': unique_games, 'eligible_examples': n,
         'method': 'expanding-window chronological validation; 3 disjoint 10%-of-data test windows; 10% reserved untouched',
         'read_only': True, 'promotes_models': False, 'odds_api_calls': False,

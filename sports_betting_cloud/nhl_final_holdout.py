@@ -63,7 +63,7 @@ def main():
         'sport': SPORT,
         'method': 'Single chronological final 10% holdout, models frozen before evaluation',
         'read_only': True, 'promotes_models': False, 'odds_api_calls': False,
-        'source_mode': 'canonical' if os.getenv('CANONICAL_HISTORY', '0') == '1' else 'historical_snapshots',
+        'source_mode': 'canonical' if os.getenv('CANONICAL_HISTORY', '1') == '1' else 'historical_snapshots',
         'unique_completed_games': unique_games, 'eligible_examples': n,
         'training_examples': len(train), 'holdout_examples': len(test),
         'train_end': train[-1][0].isoformat(),

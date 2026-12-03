@@ -74,8 +74,8 @@ def recent_scoring(sport,league,day,days=15):
     return {k:v[:10] for k,v in data.items()}
 
 def archived_completed_games(conn, sport_key, before, max_games=30):
-    """Read completed games from compact history when enabled."""
-    if os.getenv('CANONICAL_HISTORY', '0') == '1':
+    """Read completed games from compact history by default."""
+    if os.getenv('CANONICAL_HISTORY', '1') == '1':
         rows = conn.execute("""SELECT event_id, played_at, home_team, away_team,
                  home_score, away_score FROM canonical_completed_games
                  WHERE sport=%s AND season_type=2 AND played_at < %s
@@ -211,8 +211,8 @@ def load_promoted_models(conn):
 
 
 def archived_training_history(conn, sport, cutoff):
-    """Build pregame trainer history from compact rows when explicitly enabled."""
-    if os.getenv('CANONICAL_HISTORY', '0') == '1':
+    """Build pregame trainer history from compact rows by default."""
+    if os.getenv('CANONICAL_HISTORY', '1') == '1':
         rows = conn.execute("""SELECT played_at, event_id, home_team_id,
                 away_team_id, home_score, away_score
                 FROM canonical_completed_games

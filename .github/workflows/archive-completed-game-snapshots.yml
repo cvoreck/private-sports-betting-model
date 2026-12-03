@@ -173,3 +173,9 @@ jobs:
       - name: Isolated resumable batching and locked rollback rehearsal
         if: inputs.mode == 'scale_validation'
         run: python sports_betting_cloud/archive_scale_validation.py
+
+      - name: Read-only production-scale metadata estimate
+        if: inputs.mode == 'scale_validation'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python sports_betting_cloud/archive_scale_plan.py

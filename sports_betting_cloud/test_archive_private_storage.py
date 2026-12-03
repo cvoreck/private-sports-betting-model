@@ -25,6 +25,8 @@ class FakeStorage:
         if path.startswith('/object/public/'):
             return (200, b'bad') if self.expose else (404, b'')
         if path.startswith('/object/authenticated/'):
+            if 'Authorization' not in headers:
+                return (200, b'bad') if self.expose else (403, b'')
             key = path.removeprefix('/object/authenticated/')
             data = self.objects[key]
             if self.corrupt:
@@ -61,6 +63,15 @@ class PrivateStorageTests(unittest.TestCase):
                 self.assertEqual(headers['x-upsert'], 'false')
             if path.startswith('/object/public/'):
                 self.assertNotIn('Authorization', headers)
+
+    def test_synthetic_namespace_is_separate(self):
+        fake = FakeStorage()
+        receipt = self.storage(fake).put_verified_bundle(
+            self.directory, self.digest, 100000, smoke=True)
+        self.assertTrue(receipt['synthetic_test'])
+        self.assertTrue(receipt['prefix'].startswith('smoke/v1/'))
+        self.assertTrue(all(key.startswith(BUCKET + '/smoke/v1/') for key in fake.objects))
+        self.assertFalse(receipt['reclamation_authorized'])
 
     def test_public_bucket_fails_before_upload(self):
         fake = FakeStorage(public=True)

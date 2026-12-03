@@ -23,6 +23,8 @@ BATCH_STORAGE_RESERVATION = 1_200_000
 EGRESS_TARGET = 4_000_000_000
 STORAGE_TARGET = 800_000_000
 REGISTRY_LOCK = 73194027
+BULK_TEST_IDS = (1171,1172,1446,1447,1553,1554,2056,2057,2551,2678,4167,4323)
+PILOT_IDS = frozenset((3749,4795))
 BULK_SQL = """
 WITH eligible AS MATERIALIZED (
  SELECT h.id,row_to_json(h)::text AS raw
@@ -45,7 +47,7 @@ SELECT h.id,encode(sha256(convert_to(row_to_json(h)::text || chr(10),'UTF8')),'h
 PLAN_SQL = """
 SELECT h.id, h.sport,pg_column_size(h.payload) AS payload_bytes
 """ + EXPANDED_FROM_SQL + """
- AND h.id > %s AND NOT EXISTS (
+ AND h.id > %s AND h.id NOT IN (3749,4795) AND NOT EXISTS (
    SELECT 1 FROM sea_archive_internal.receipt_rows r WHERE r.row_id=h.id
  ) ORDER BY h.id LIMIT %s
 """
@@ -163,14 +165,14 @@ def revalidate_source(conn, entries, days):
         conn.rollback()
 
 
-def store_receipt(registry, run_id, receipt, directory, days, source):
+def store_receipt(registry, run_id, receipt, directory, days, source, *, test_only=False):
     """Commit metadata only after storage readback, restore, and source recheck."""
     digest = receipt["manifest_sha256"]
     if (receipt.get("historical_pilot") is not False or receipt.get("synthetic_test") is not False
             or receipt.get("authenticated_readback_verified") is not True
             or receipt.get("database_restore_verified") is not True
             or receipt.get("public_url_denied") is not True
-            or receipt.get("prefix") != "v1/" + digest + "/"):
+            or receipt.get("prefix") != ("bulk-test/v1/" if test_only else "v1/") + digest + "/"):
         raise ValueError("Not a verified bulk archive receipt")
     verify_bundle(directory,digest)
     manifest = json.loads((Path(directory)/"manifest.json").read_text())
@@ -199,7 +201,7 @@ def store_receipt(registry, run_id, receipt, directory, days, source):
     return digest
 
 
-def run_bounded_bulk(source, registry, storage, approved_batches, days, directory, ledger, usage):
+def run_bounded_bulk(source, registry, storage, approved_batches, days, directory, ledger, usage, *, test_only=False):
     """Explicit batches only; never invoked by current workflows.
     Connections must be fresh and distinct, registry autocommit=True;
     session-level lock prevents concurrent archive coordinators.
@@ -211,6 +213,10 @@ def run_bounded_bulk(source, registry, storage, approved_batches, days, director
     flattened = [i for batch in batches for i in batch]
     if not 1 <= len(batches) <= MAX_RUN_BATCHES or len(set(flattened)) != len(flattened):
         raise ValueError("Invalid batch count or duplicate across batches")
+    if PILOT_IDS.intersection(flattened):
+        raise ValueError("Pilot records already archived separately")
+    if test_only and (len(batches) != 1 or tuple(batches[0]) != BULK_TEST_IDS):
+        raise ValueError("Only the twelve approved bulk test rows are allowed")
     if source is registry or getattr(registry,"autocommit",False) is not True:
         raise ValueError("Require separate autocommit registry connection")
     # PostgreSQL transaction-mode pooling cannot preserve a session advisory lock.
@@ -222,6 +228,8 @@ def run_bounded_bulk(source, registry, storage, approved_batches, days, director
     if not registry.execute("SELECT pg_try_advisory_lock(%s) AS acquired",(REGISTRY_LOCK,)).fetchone()["acquired"]:
         raise ValueError("Archive coordinator already active")
     try:
+        if test_only and registry.execute("SELECT 1 FROM sea_archive_internal.reservations LIMIT 1").fetchone():
+            raise ValueError("One-shot bulk test already attempted; review registry before retry")
         run_id = reserve_run(registry,usage,len(batches))
         receipts = []
         for index, ids in enumerate(batches):
@@ -236,8 +244,8 @@ def run_bounded_bulk(source, registry, storage, approved_batches, days, director
             if object_bytes > BATCH_STORAGE_RESERVATION:
                 raise ValueError("Reserved storage limit exceeded")
             receipt = storage.put_verified_bundle(path,digest,BATCH_EGRESS_RESERVATION,
-                                                 bulk=True,restore_check=restore_local)
-            receipts.append(store_receipt(registry,run_id,receipt,path,days,source))
+                                                 bulk=True,bulk_test=test_only,restore_check=restore_local)
+            receipts.append(store_receipt(registry,run_id,receipt,path,days,source,test_only=test_only))
         return {"verified_receipts":receipts,"source_deleted_rows":0,"reclamation_authorized":False}
     finally:
         registry.execute("SELECT pg_advisory_unlock(%s)",(REGISTRY_LOCK,))

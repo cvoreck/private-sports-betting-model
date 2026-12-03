@@ -116,6 +116,8 @@ def backfill_games(conn, max_days):
               updated_at=NOW() WHERE sport=%s AND season_start=%s''', (sport, year))
             conn.commit()
             continue
+        from archive_dependency_guard import refuse_if_archived_sources_removed
+        refuse_if_archived_sources_removed(conn)
         domain, league = SPORTS[sport]
         try:
             board = fetch(domain, league, 'scoreboard',
@@ -261,10 +263,6 @@ def main():
             logging.warning('Historical backfill paused by storage guard: database_bytes=%s threshold_bytes=%s; odds_api_requests=0',
                             policy['database_bytes'], policy['restrict_bytes'])
             return
-        if days:
-            from archive_dependency_guard import refuse_if_archived_sources_removed
-            refuse_if_archived_sources_removed(conn)
-            conn.rollback()
         conn.execute(SCHEMA)
         conn.commit()
         init_progress(conn)

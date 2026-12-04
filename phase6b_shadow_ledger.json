@@ -33312,7 +33312,13 @@
       "grade": null,
       "grade_sha256": null,
       "key": "icehockey_nhl|81a0c36038e6d89ebe4df0fcce190466|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "draftkings",
+        "captured_at": "2026-12-02T17:38:48.075295+00:00",
+        "delta_from_frozen_reference": 0.0,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": 1.5
+      }
     },
     {
       "first_recorded_at": "2026-12-02T13:39:56.016623+00:00",
@@ -33360,7 +33366,13 @@
       "grade": null,
       "grade_sha256": null,
       "key": "icehockey_nhl|81a0c36038e6d89ebe4df0fcce190466|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "draftkings",
+        "captured_at": "2026-12-02T17:38:48.075295+00:00",
+        "delta_from_frozen_reference": 0.0,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": 5.5
+      }
     },
     {
       "first_recorded_at": "2026-12-02T13:39:56.016623+00:00",
@@ -33408,7 +33420,13 @@
       "grade": null,
       "grade_sha256": null,
       "key": "icehockey_nhl|8a7c76b3c978cbf6c99ae29602b9aae8|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "draftkings",
+        "captured_at": "2026-12-02T17:38:48.075295+00:00",
+        "delta_from_frozen_reference": 0.0,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": 1.5
+      }
     },
     {
       "first_recorded_at": "2026-12-02T13:39:56.016623+00:00",
@@ -33456,7 +33474,13 @@
       "grade": null,
       "grade_sha256": null,
       "key": "icehockey_nhl|8a7c76b3c978cbf6c99ae29602b9aae8|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "draftkings",
+        "captured_at": "2026-12-02T17:38:48.075295+00:00",
+        "delta_from_frozen_reference": 0.0,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": 6.5
+      }
     },
     {
       "first_recorded_at": "2026-12-02T13:39:56.016623+00:00",
@@ -33504,7 +33528,13 @@
       "grade": null,
       "grade_sha256": null,
       "key": "icehockey_nhl|acc75cbc94e4d331aecc8fbaef409406|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "draftkings",
+        "captured_at": "2026-12-02T17:38:48.075295+00:00",
+        "delta_from_frozen_reference": 0.0,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": 1.5
+      }
     },
     {
       "first_recorded_at": "2026-12-02T13:39:56.016623+00:00",
@@ -33552,7 +33582,13 @@
       "grade": null,
       "grade_sha256": null,
       "key": "icehockey_nhl|acc75cbc94e4d331aecc8fbaef409406|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "draftkings",
+        "captured_at": "2026-12-02T17:38:48.075295+00:00",
+        "delta_from_frozen_reference": 0.0,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": 6.5
+      }
     },
     {
       "first_recorded_at": "2026-12-01T06:33:13.489551+00:00",
@@ -33844,5 +33880,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-03T17:56:22.484085+00:00"
+  "updated_at": "2026-12-04T13:52:07.107241+00:00"
 }

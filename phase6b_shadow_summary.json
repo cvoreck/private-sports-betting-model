@@ -13,7 +13,7 @@
   "database_writes": 0,
   "evaluation_mode": "IMMUTABLE_PROSPECTIVE_SHADOW_GRADING",
   "first_capture_per_sport_event_market_version": true,
-  "generated_at": "2026-12-04T13:52:07.107241+00:00",
+  "generated_at": "2026-12-04T23:02:13.268435+00:00",
   "github_branch_write": true,
   "grading_database_read_counts": {
     "americanfootball_nfl": {

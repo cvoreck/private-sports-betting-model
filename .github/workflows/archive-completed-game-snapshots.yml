@@ -1,33 +1,344 @@
-name: Archive Covered ESPN Final Snapshots (No Deletion)
+name: Archive Covered ESPN Final Snapshots (Approved Removal Mode)
 on:
   workflow_dispatch:
     inputs:
-      older_than_days:
-        description: 'Only archive covered completed-game snapshots older than this many days'
+      mode:
+        description: 'Select operation; filesystem_metrics is a read-only disk diagnostic'
         required: true
-        default: '30'
+        type: choice
+        options:
+          - tests
+          - plan
+          - storage_test
+          - recovery_pilot
+          - safety_validation
+          - bulk_test
+          - scale_validation
+          - rollout
+          - campaign_validation
+          - campaign_run
+          - final_recovery
+          - removal_run
+          - bulk_removal_run
+          - filesystem_metrics
+        default: tests
+      older_than_days:
+        description: 'Minimum age of both raw snapshot and completed game (at least 90 days)'
+        required: true
+        default: '90'
+      usage_confirmed:
+        description: 'Bulk test, rollout, campaign or final recovery: fresh account-wide dashboard values verified'
+        type: boolean
+        default: false
+      usage_asof:
+        description: 'Bulk test, rollout, campaign or final recovery: dashboard measurement ISO UTC timestamp'
+        required: false
+        default: ''
+      usage_period_end:
+        description: 'Bulk test, rollout, campaign or final recovery: billing period end ISO UTC timestamp'
+        required: false
+        default: ''
+      usage_egress_bytes:
+        description: 'Bulk test, rollout, campaign or final recovery: conservative total account egress in bytes'
+        required: false
+        default: ''
+      usage_storage_bytes:
+        description: 'Bulk test, rollout, campaign or final recovery: conservative account file storage in bytes'
+        required: false
+        default: ''
+      approved_plan_sha256:
+        description: 'Campaign or removal run: explicitly approved plan digest'
+        required: false
+        default: ''
+      campaign_expires_at:
+        description: 'Campaign run: optional earlier authorization expiration UTC'
+        required: false
+        default: ''
+      disk_confirmed_pct:
+        description: 'Removal only: current physical disk percent; verify within 30 minutes with usage'
+        required: false
+        default: ''
 permissions:
   contents: read
+concurrency:
+  group: sports-edge-archive-planning
+  cancel-in-progress: false
 jobs:
   archive:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Offline archival safety regression tests
+        run: python -m unittest discover -s sports_betting_cloud -p 'test_archive*.py' -v
       - name: Install PostgreSQL driver
+        if: inputs.mode == 'plan'
         run: python -m pip install 'psycopg[binary]>=3.1,<4'
-      - name: Export and verify archive (READ ONLY)
+      - name: Read-only storage plan (no payload export)
+        if: inputs.mode == 'plan'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DAYS: ${{ inputs.older_than_days }}
-        run: python sports_betting_cloud/archive_completed_snapshots.py --days "$DAYS" --out archive_output
-      - name: Upload private archive artifact (download promptly)
-        uses: actions/upload-artifact@v4
+        run: python sports_betting_cloud/archive_storage_plan.py --days "$DAYS"
+
+  storage-smoke:
+    if: inputs.mode == 'storage_test' && github.ref == 'refs/heads/phase3/archive-safety-plan-20261202'
+    needs: archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: sea-archive
+    steps:
+      - uses: actions/checkout@v4
         with:
-          name: covered-espn-final-snapshot-archive
-          path: archive_output/
-          if-no-files-found: error
-          retention-days: 7
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Upload and read back synthetic bundle only
+        env:
+          SEA_ARCHIVE_PROJECT_REF: ${{ vars.SEA_ARCHIVE_PROJECT_REF }}
+          SEA_ARCHIVE_PUBLIC_KEY: ${{ vars.SEA_ARCHIVE_PUBLIC_KEY }}
+          SEA_ARCHIVE_EMAIL: ${{ secrets.SEA_ARCHIVE_EMAIL }}
+          SEA_ARCHIVE_PASSWORD: ${{ secrets.SEA_ARCHIVE_PASSWORD }}
+          SEA_ARCHIVE_USER_ID: ${{ vars.SEA_ARCHIVE_USER_ID }}
+        run: python sports_betting_cloud/archive_authenticated_transfer.py
+
+  historical-pilot:
+    if: (inputs.mode == 'recovery_pilot' || inputs.mode == 'safety_validation' || inputs.mode == 'bulk_test' || inputs.mode == 'scale_validation' || inputs.mode == 'rollout' || inputs.mode == 'campaign_validation' || inputs.mode == 'campaign_run' || inputs.mode == 'final_recovery' || inputs.mode == 'removal_run' || inputs.mode == 'bulk_removal_run') && github.ref == 'refs/heads/phase3/archive-safety-plan-20261202'
+    needs: archive
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ (inputs.mode == 'campaign_run' || inputs.mode == 'final_recovery') && 300 || ((inputs.mode == 'removal_run' || inputs.mode == 'bulk_removal_run') && 45 || 30) }}
+    environment: sea-archive
+    permissions:
+      contents: read
+      actions: read
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: archive_rehearsal
+          POSTGRES_PASSWORD: local-pilot-only
+          POSTGRES_DB: archive_rehearsal
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U archive_rehearsal -d archive_rehearsal"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install PostgreSQL driver
+        run: python -m pip install 'psycopg[binary]>=3.1,<4'
+      - name: Fetch current shadow ledger, fail closed if missing
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin refs/heads/phase6b-shadow-ledger
+          git show FETCH_HEAD:phase6b_shadow_ledger.json > "$RUNNER_TEMP/archive-shadow-ledger.json"
+      - name: Transfer two approved historical rows and rehearse isolated recovery
+        if: inputs.mode == 'recovery_pilot'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SEA_ARCHIVE_PROJECT_REF: ${{ vars.SEA_ARCHIVE_PROJECT_REF }}
+          SEA_ARCHIVE_PUBLIC_KEY: ${{ vars.SEA_ARCHIVE_PUBLIC_KEY }}
+          SEA_ARCHIVE_EMAIL: ${{ secrets.SEA_ARCHIVE_EMAIL }}
+          SEA_ARCHIVE_PASSWORD: ${{ secrets.SEA_ARCHIVE_PASSWORD }}
+          SEA_ARCHIVE_USER_ID: ${{ vars.SEA_ARCHIVE_USER_ID }}
+          PILOT_IDS: '3749,4795'
+          PILOT_LEDGER: ${{ runner.temp }}/archive-shadow-ledger.json
+          DAYS: ${{ inputs.older_than_days }}
+        run: python sports_betting_cloud/archive_recovery_pilot.py
+
+      - name: Compact research and raw-history guard regressions
+        if: inputs.mode == 'safety_validation'
+        run: |
+          python -m pip install 'requests>=2,<3'
+          python -m unittest discover -s sports_betting_cloud -p 'test_compact_research_readers.py' -v
+      - name: Verify existing pilot, source hashes, isolated registry and physical plan
+        if: inputs.mode == 'safety_validation'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SEA_ARCHIVE_PROJECT_REF: ${{ vars.SEA_ARCHIVE_PROJECT_REF }}
+          SEA_ARCHIVE_PUBLIC_KEY: ${{ vars.SEA_ARCHIVE_PUBLIC_KEY }}
+          SEA_ARCHIVE_EMAIL: ${{ secrets.SEA_ARCHIVE_EMAIL }}
+          SEA_ARCHIVE_PASSWORD: ${{ secrets.SEA_ARCHIVE_PASSWORD }}
+          SEA_ARCHIVE_USER_ID: ${{ vars.SEA_ARCHIVE_USER_ID }}
+          PILOT_LEDGER: ${{ runner.temp }}/archive-shadow-ledger.json
+          DAYS: ${{ inputs.older_than_days }}
+        run: python sports_betting_cloud/archive_safety_validation.py
+
+      - name: One-shot cross-sport bulk archive test
+        if: inputs.mode == 'bulk_test'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SEA_ARCHIVE_PROJECT_REF: ${{ vars.SEA_ARCHIVE_PROJECT_REF }}
+          SEA_ARCHIVE_PUBLIC_KEY: ${{ vars.SEA_ARCHIVE_PUBLIC_KEY }}
+          SEA_ARCHIVE_EMAIL: ${{ secrets.SEA_ARCHIVE_EMAIL }}
+          SEA_ARCHIVE_PASSWORD: ${{ secrets.SEA_ARCHIVE_PASSWORD }}
+          SEA_ARCHIVE_USER_ID: ${{ vars.SEA_ARCHIVE_USER_ID }}
+          PILOT_LEDGER: ${{ runner.temp }}/archive-shadow-ledger.json
+          USAGE_CONFIRMED: ${{ inputs.usage_confirmed }}
+          USAGE_ASOF: ${{ inputs.usage_asof }}
+          USAGE_PERIOD_END: ${{ inputs.usage_period_end }}
+          USAGE_EGRESS_BYTES: ${{ inputs.usage_egress_bytes }}
+          USAGE_STORAGE_BYTES: ${{ inputs.usage_storage_bytes }}
+        run: python sports_betting_cloud/archive_bulk_test.py
+
+      - name: Isolated resumable batching and locked rollback rehearsal
+        if: inputs.mode == 'scale_validation'
+        run: python sports_betting_cloud/archive_scale_validation.py
+
+      - name: Read-only production-scale metadata estimate
+        if: inputs.mode == 'scale_validation'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python sports_betting_cloud/archive_scale_plan.py
+
+      - name: Rehearse scoped storage RLS locally before rollout
+        if: inputs.mode == 'rollout'
+        run: python sports_betting_cloud/archive_rollout_policy_validation.py
+
+      - name: Bounded production rollout or resume
+        if: inputs.mode == 'rollout'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SEA_ARCHIVE_PROJECT_REF: ${{ vars.SEA_ARCHIVE_PROJECT_REF }}
+          SEA_ARCHIVE_PUBLIC_KEY: ${{ vars.SEA_ARCHIVE_PUBLIC_KEY }}
+          SEA_ARCHIVE_EMAIL: ${{ secrets.SEA_ARCHIVE_EMAIL }}
+          SEA_ARCHIVE_PASSWORD: ${{ secrets.SEA_ARCHIVE_PASSWORD }}
+          SEA_ARCHIVE_USER_ID: ${{ vars.SEA_ARCHIVE_USER_ID }}
+          PILOT_LEDGER: ${{ runner.temp }}/archive-shadow-ledger.json
+          USAGE_CONFIRMED: ${{ inputs.usage_confirmed }}
+          USAGE_ASOF: ${{ inputs.usage_asof }}
+          USAGE_PERIOD_END: ${{ inputs.usage_period_end }}
+          USAGE_EGRESS_BYTES: ${{ inputs.usage_egress_bytes }}
+          USAGE_STORAGE_BYTES: ${{ inputs.usage_storage_bytes }}
+        run: python sports_betting_cloud/archive_rollout.py
+
+      - name: Isolated generalized campaign, quota and resume rehearsal
+        if: inputs.mode == 'campaign_validation' || inputs.mode == 'campaign_run'
+        run: python sports_betting_cloud/archive_campaign_validation.py
+
+      - name: Read-only current full campaign fingerprint and resource plan
+        if: inputs.mode == 'campaign_validation'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python sports_betting_cloud/archive_campaign_plan.py
+
+      - name: Approved archival campaign execution (no deletion)
+        if: inputs.mode == 'campaign_run'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SEA_ARCHIVE_PROJECT_REF: ${{ vars.SEA_ARCHIVE_PROJECT_REF }}
+          SEA_ARCHIVE_PUBLIC_KEY: ${{ vars.SEA_ARCHIVE_PUBLIC_KEY }}
+          SEA_ARCHIVE_EMAIL: ${{ secrets.SEA_ARCHIVE_EMAIL }}
+          SEA_ARCHIVE_PASSWORD: ${{ secrets.SEA_ARCHIVE_PASSWORD }}
+          SEA_ARCHIVE_USER_ID: ${{ vars.SEA_ARCHIVE_USER_ID }}
+          PILOT_LEDGER: ${{ runner.temp }}/archive-shadow-ledger.json
+          USAGE_CONFIRMED: ${{ inputs.usage_confirmed }}
+          USAGE_ASOF: ${{ inputs.usage_asof }}
+          USAGE_PERIOD_END: ${{ inputs.usage_period_end }}
+          USAGE_EGRESS_BYTES: ${{ inputs.usage_egress_bytes }}
+          USAGE_STORAGE_BYTES: ${{ inputs.usage_storage_bytes }}
+          APPROVED_PLAN_SHA256: ${{ inputs.approved_plan_sha256 }}
+          CAMPAIGN_EXPIRES_AT: ${{ inputs.campaign_expires_at }}
+        run: python sports_betting_cloud/archive_campaign_execute.py
+
+      - name: Compact reader and raw replay regressions
+        if: inputs.mode == 'final_recovery' || inputs.mode == 'removal_run' || inputs.mode == 'bulk_removal_run'
+        run: |
+          python -m pip install 'requests>=2,<3'
+          python -m unittest discover -s sports_betting_cloud -p 'test_compact_research_readers.py' -v
+          python -m unittest discover -s sports_betting_cloud -p 'test_compact_history.py' -v
+          python -m unittest discover -s sports_betting_cloud -p 'test_compact_boxscore_queue.py' -v
+
+      - name: Independently retrieve and restore all historical bundles (read only)
+        if: inputs.mode == 'final_recovery'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SEA_ARCHIVE_PROJECT_REF: ${{ vars.SEA_ARCHIVE_PROJECT_REF }}
+          SEA_ARCHIVE_PUBLIC_KEY: ${{ vars.SEA_ARCHIVE_PUBLIC_KEY }}
+          SEA_ARCHIVE_EMAIL: ${{ secrets.SEA_ARCHIVE_EMAIL }}
+          SEA_ARCHIVE_PASSWORD: ${{ secrets.SEA_ARCHIVE_PASSWORD }}
+          SEA_ARCHIVE_USER_ID: ${{ vars.SEA_ARCHIVE_USER_ID }}
+          PILOT_LEDGER: ${{ runner.temp }}/archive-shadow-ledger.json
+          USAGE_CONFIRMED: ${{ inputs.usage_confirmed }}
+          USAGE_ASOF: ${{ inputs.usage_asof }}
+          USAGE_PERIOD_END: ${{ inputs.usage_period_end }}
+          USAGE_EGRESS_BYTES: ${{ inputs.usage_egress_bytes }}
+          USAGE_STORAGE_BYTES: ${{ inputs.usage_storage_bytes }}
+        run: python sports_betting_cloud/archive_final_verify.py
+
+      - name: Rehearse actual transactional removal in disposable local PostgreSQL
+        id: removal_rehearsal
+        if: inputs.mode == 'removal_run' || inputs.mode == 'bulk_removal_run'
+        run: python sports_betting_cloud/archive_removal_validation.py
+
+      - name: Approved first receipt only (53 records, no maintenance)
+        if: inputs.mode == 'removal_run' && steps.removal_rehearsal.outcome == 'success'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SEA_ARCHIVE_PROJECT_REF: ${{ vars.SEA_ARCHIVE_PROJECT_REF }}
+          SEA_ARCHIVE_PUBLIC_KEY: ${{ vars.SEA_ARCHIVE_PUBLIC_KEY }}
+          SEA_ARCHIVE_EMAIL: ${{ secrets.SEA_ARCHIVE_EMAIL }}
+          SEA_ARCHIVE_PASSWORD: ${{ secrets.SEA_ARCHIVE_PASSWORD }}
+          SEA_ARCHIVE_USER_ID: ${{ vars.SEA_ARCHIVE_USER_ID }}
+          USAGE_CONFIRMED: ${{ inputs.usage_confirmed }}
+          USAGE_ASOF: ${{ inputs.usage_asof }}
+          USAGE_PERIOD_END: ${{ inputs.usage_period_end }}
+          USAGE_EGRESS_BYTES: ${{ inputs.usage_egress_bytes }}
+          USAGE_STORAGE_BYTES: ${{ inputs.usage_storage_bytes }}
+          APPROVED_PLAN_SHA256: ${{ inputs.approved_plan_sha256 }}
+          DISK_CONFIRMED_PCT: ${{ inputs.disk_confirmed_pct }}
+          SEA_FIRST_REMOVAL_REHEARSED: ${{ steps.removal_rehearsal.outcome == 'success' }}
+          SEA_ACTIONS_READ_TOKEN: ${{ github.token }}
+        run: python sports_betting_cloud/archive_removal_execute.py
+
+      - name: Approved remaining bounded removal (no maintenance)
+        if: inputs.mode == 'bulk_removal_run' && steps.removal_rehearsal.outcome == 'success'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SEA_ARCHIVE_PROJECT_REF: ${{ vars.SEA_ARCHIVE_PROJECT_REF }}
+          SEA_ARCHIVE_PUBLIC_KEY: ${{ vars.SEA_ARCHIVE_PUBLIC_KEY }}
+          SEA_ARCHIVE_EMAIL: ${{ secrets.SEA_ARCHIVE_EMAIL }}
+          SEA_ARCHIVE_PASSWORD: ${{ secrets.SEA_ARCHIVE_PASSWORD }}
+          SEA_ARCHIVE_USER_ID: ${{ vars.SEA_ARCHIVE_USER_ID }}
+          USAGE_CONFIRMED: ${{ inputs.usage_confirmed }}
+          USAGE_ASOF: ${{ inputs.usage_asof }}
+          USAGE_PERIOD_END: ${{ inputs.usage_period_end }}
+          USAGE_EGRESS_BYTES: ${{ inputs.usage_egress_bytes }}
+          USAGE_STORAGE_BYTES: ${{ inputs.usage_storage_bytes }}
+          APPROVED_PLAN_SHA256: ${{ inputs.approved_plan_sha256 }}
+          DISK_CONFIRMED_PCT: ${{ inputs.disk_confirmed_pct }}
+          SEA_FIRST_REMOVAL_REHEARSED: ${{ steps.removal_rehearsal.outcome == 'success' }}
+          SEA_ACTIONS_READ_TOKEN: ${{ github.token }}
+        run: python sports_betting_cloud/archive_bulk_removal_execute.py
+
+  filesystem-metrics:
+    if: inputs.mode == 'filesystem_metrics' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/phase3/archive-safety-plan-20261202' && github.repository == 'cvoreck/private-sports-betting-model'
+    needs: archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: sea-reclamation-metrics
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recheck offline metrics regressions before supplying any credential
+        run: python3 -m unittest discover -s sports_betting_cloud -p 'test_archive_filesystem_metrics.py' -v
+      - name: Read-only filesystem diagnostic (no database connection or maintenance)
+        timeout-minutes: 1
+        env:
+          SEA_METRICS_SECRET_KEY: ${{ secrets.SEA_METRICS_SECRET_KEY }}
+        run: python3 -I sports_betting_cloud/archive_filesystem_metrics.py

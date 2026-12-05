@@ -54,12 +54,16 @@ STAGES = frozenset((
     'HANDOFF_HISTORY', 'HANDOFF_MODEL', 'HANDOFF_RECEIPT', 'PRE_ESPN_FRESHNESS',
     'ESPN_REQUEST', 'POST_ESPN_FRESHNESS', 'ESPN_RESPONSE', 'ESPN_FIXTURES',
     'RESEARCH_FEATURES', 'PRE_PROPLINE_FRESHNESS', 'SHADOW_EXECUTION',
-    'UNCLASSIFIED',
+    'UNCLASSIFIED', 'ESPN_TARGET', 'ESPN_DEADLINE', 'ESPN_CONNECT',
+    'ESPN_SEND', 'ESPN_READ_HEADERS', 'ESPN_HEADERS', 'ESPN_ENCODING',
+    'ESPN_DECLARED_SIZE', 'ESPN_BODY_SIZE', 'ESPN_BODY_READ', 'ESPN_TRUNCATED',
+    'ESPN_JSON', 'ESPN_EVENT_LIST',
 )) | frozenset(
     endpoint + '_HTTP_' + code
     for endpoint in ('GITHUB_RUN_READ', 'GITHUB_APPROVALS_READ')
     for code in ('401', '403', '404', '429', 'OTHER')
-)
+) | frozenset('ESPN_HTTP_' + code for code in (
+    '301', '302', '307', '308', '400', '401', '403', '404', '429', '500', '502', '503', '504', 'OTHER'))
 
 
 class StageFailure(shadow.Refused):
@@ -441,53 +445,58 @@ def espn_board(target,*,factory=http.client.HTTPSConnection,clock=time.monotonic
     fixture filter below accepts only the explicitly approved Pacific slate.
     """
     if type(target) is not dt.date:
-        fail()
+        reject('ESPN_TARGET')
     path='/apis/site/v2/sports/hockey/nhl/scoreboard?'+urlencode({
         'dates':target.strftime('%Y%m%d')+'-'+(target+dt.timedelta(days=1)).strftime('%Y%m%d'),
         'limit':128})
     deadline=clock()+20
-    conn=factory(ESPN_HOST,timeout=5,context=ssl.create_default_context())
+    conn=gate('ESPN_CONNECT',lambda: factory(ESPN_HOST,timeout=5,context=ssl.create_default_context()))
     try:
-        conn.request('GET',path,headers={'Accept':'application/json','Accept-Encoding':'identity',
-                                      'User-Agent':'sea-nhl-shadow'})
-        response=conn.getresponse()
-        if response.status!=200 or clock()>=deadline:
-            fail()
+        gate('ESPN_SEND',conn.request,'GET',path,headers={
+            'Accept':'application/json','Accept-Encoding':'identity','User-Agent':'sea-nhl-shadow'})
+        response=gate('ESPN_READ_HEADERS',conn.getresponse)
+        if response.status!=200:
+            code=str(response.status) if response.status in (301,302,307,308,400,401,403,404,429,500,502,503,504) else 'OTHER'
+            reject('ESPN_HTTP_'+code)
+        if clock()>=deadline:
+            reject('ESPN_DEADLINE')
         h={}
-        for name,value in response.getheaders():
+        for name,value in gate('ESPN_HEADERS',response.getheaders):
             name=name.lower()
             if name not in ('content-encoding','content-length','transfer-encoding'):
                 continue
             if name in h:
-                fail()
+                reject('ESPN_HEADERS')
             h[name]=value.strip()
         if h.get('content-encoding','identity').lower()!='identity':
-            fail()
+            reject('ESPN_ENCODING')
         declared=h.get('content-length')
         if declared is not None:
             if not re.fullmatch(r'[0-9]{1,10}',declared) or int(declared)>MAX_ESPN_BODY:
-                fail()
+                reject('ESPN_DECLARED_SIZE')
             declared=int(declared)
         if 'transfer-encoding' in h and (h['transfer-encoding'].lower()!='chunked' or declared is not None):
-            fail()
+            reject('ESPN_HEADERS')
         body=bytearray()
         while True:
             if clock()>=deadline:
-                fail()
-            chunk=response.read1(min(65536,MAX_ESPN_BODY+1-len(body)))
-            if not isinstance(chunk,bytes) or clock()>=deadline:
-                fail()
+                reject('ESPN_DEADLINE')
+            chunk=gate('ESPN_BODY_READ',response.read1,min(65536,MAX_ESPN_BODY+1-len(body)))
+            if not isinstance(chunk,bytes):
+                reject('ESPN_BODY_READ')
+            if clock()>=deadline:
+                reject('ESPN_DEADLINE')
             body.extend(chunk)
             if len(body)>MAX_ESPN_BODY:
-                fail()
+                reject('ESPN_BODY_SIZE')
             if not chunk:
                 break
         if declared is not None and declared!=len(body):
-            fail()
-        data=strict_json(bytes(body))
+            reject('ESPN_TRUNCATED')
+        data=gate('ESPN_JSON',strict_json,bytes(body))
         events=data.get('events') if isinstance(data,dict) else None
         if not isinstance(events,list) or len(events)>pre.MAX_EVENTS:
-            fail()
+            reject('ESPN_EVENT_LIST')
         return events,len(body)
     finally:
         conn.close()

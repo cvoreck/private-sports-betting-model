@@ -45,6 +45,42 @@ def fail():
     raise shadow.Refused('shadow gate rejected')
 
 
+# Only fixed stage names may appear in public logs. No exception text.
+STAGES = frozenset((
+    'MODE', 'RUNTIME_CONTEXT', 'INPUT_SIZE', 'INPUT_JSON', 'INPUT_SOURCE',
+    'CREDENTIAL_PRESENCE', 'INPUT_TARGET', 'GITHUB_RUN_READ', 'GITHUB_APPROVALS_READ',
+    'RUN_METADATA', 'REVIEW_IDENTITY', 'REVIEW_COMMENT', 'REVIEW_QUOTA',
+    'REVIEW_POLICY', 'HANDOFF_FORMAT', 'HANDOFF_AGE', 'HANDOFF_CACHE',
+    'HANDOFF_HISTORY', 'HANDOFF_MODEL', 'HANDOFF_RECEIPT', 'PRE_ESPN_FRESHNESS',
+    'ESPN_REQUEST', 'POST_ESPN_FRESHNESS', 'ESPN_RESPONSE', 'ESPN_FIXTURES',
+    'RESEARCH_FEATURES', 'PRE_PROPLINE_FRESHNESS', 'SHADOW_EXECUTION',
+    'UNCLASSIFIED',
+)) | frozenset(
+    endpoint + '_HTTP_' + code
+    for endpoint in ('GITHUB_RUN_READ', 'GITHUB_APPROVALS_READ')
+    for code in ('401', '403', '404', '429', 'OTHER')
+)
+
+
+class StageFailure(shadow.Refused):
+    def __init__(self, stage):
+        self.stage = stage if stage in STAGES else 'UNCLASSIFIED'
+        super().__init__('shadow gate rejected')
+
+
+def reject(stage):
+    raise StageFailure(stage) from None
+
+
+def gate(stage, fn, *args, **kwargs):
+    try:
+        return fn(*args, **kwargs)
+    except StageFailure:
+        raise
+    except Exception:
+        reject(stage)
+
+
 def utcnow():
     return dt.datetime.now(dt.timezone.utc)
 
@@ -95,7 +131,11 @@ def github_get(path, token, factory=http.client.HTTPSConnection):
             'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',
             'User-Agent':'sea-nhl-shadow','Accept-Encoding':'identity'})
         response = conn.getresponse()
-        if response.status != 200 or response.getheader('Content-Encoding','identity').lower() != 'identity':
+        if response.status != 200:
+            endpoint = 'GITHUB_APPROVALS_READ' if path.endswith('/approvals') else 'GITHUB_RUN_READ'
+            code = str(response.status) if response.status in (401,403,404,429) else 'OTHER'
+            reject(endpoint + '_HTTP_' + code)
+        if response.getheader('Content-Encoding','identity').lower() != 'identity':
             fail()
         raw = response.read(MAX_GH_RESPONSE+1)
         if len(raw)>MAX_GH_RESPONSE:
@@ -105,7 +145,7 @@ def github_get(path, token, factory=http.client.HTTPSConnection):
         conn.close()
 
 
-def exact_review(context, metadata, reviews, now, digest, target_day=None, *, reuse=False):
+def exact_review(context, metadata, reviews, now, digest, target_day=None, *, reuse=False, diagnostic_only=False):
     """Validate actual GitHub API metadata and the owner's explicit review.
 
     Review comment includes manually observed quota and no-overage attestations.
@@ -124,48 +164,50 @@ def exact_review(context, metadata, reviews, now, digest, target_day=None, *, re
             and (metadata.get('actor') or {}).get('id')==REVIEWER_ID
             and (metadata.get('triggering_actor') or {}).get('id')==REVIEWER_ID
             and isinstance(reviews,list)):
-        fail()
+        reject('RUN_METADATA')
     relevant = [r for r in reviews if isinstance(r,dict) and any(
         e.get('name')==pre.ENVIRONMENT for e in r.get('environments',[]) if isinstance(e,dict))]
     if len(relevant)!=1:
-        fail()
+        reject('REVIEW_IDENTITY')
     r=relevant[0]
     if (r.get('state')!='approved' or (r.get('user') or {}).get('login')!=REVIEWER
             or (r.get('user') or {}).get('id')!=REVIEWER_ID):
-        fail()
+        reject('REVIEW_IDENTITY')
     comment=r.get('comment')
     # Exactly one line. No secret values in comments.
     if not isinstance(comment,str) or len(comment)>512:
-        fail()
-    if reuse and target_day is None:
-        fail()
+        reject('REVIEW_COMMENT')
+    if (reuse and target_day is None) or (diagnostic_only and not reuse):
+        reject('REVIEW_COMMENT')
     if target_day is not None:
-        prefix=('SEA_NHL_SHADOW_V3 ' if reuse else 'SEA_NHL_SHADOW_V2 ')+target_day.isoformat()+' '
+        prefix=('SEA_NHL_SHADOW_DIAG_V3 ' if diagnostic_only else 'SEA_NHL_SHADOW_V3 ' if reuse else 'SEA_NHL_SHADOW_V2 ')+target_day.isoformat()+' '
         if not comment.startswith(prefix):
-            fail()
+            reject('REVIEW_COMMENT')
         comment='SEA_NHL_SHADOW_V1 '+comment[len(prefix):]
     # V3 explicitly authorizes the existing secret, not an externally attested
     # digest. Substitute only after matching its exact, fixed source token.
     if reuse:
         marker=' EXISTING_INPUT_SECRET FREE_NO_OVERAGE RESOURCES_OK OTHER_CLIENTS_CONTROLLED'
         if not comment.endswith(marker):
-            fail()
+            reject('REVIEW_COMMENT')
         comment=comment[:-len(marker)]+' '+digest+' FREE_NO_OVERAGE RESOURCES_OK OTHER_CLIENTS_CONTROLLED'
     m=re.fullmatch(
         r'SEA_NHL_SHADOW_V1 ([0-9a-f]{40}) ([0-9]{1,20}) ([0-9]{4}-[0-9]{2}-[0-9]{2}) '
         r'([0-9]{1,4}) ([0-9]{1,4}) (\S{20,35}) ([0-9a-f]{64}) '
         r'FREE_NO_OVERAGE RESOURCES_OK OTHER_CLIENTS_CONTROLLED',comment.strip())
     if not m:
-        fail()
+        reject('REVIEW_COMMENT')
     sha,run,day,limit,used,at,approved_digest=m.groups()
     limit,used=int(limit),int(used)
     stamp=odds.stamp(at)
     if (sha!=context.commit or run!=context.run_id or day!=now.date().isoformat()
-            or approved_digest!=digest or not stamp or limit!=1000
+            or approved_digest!=digest):
+        reject('REVIEW_COMMENT')
+    if (not stamp or limit!=1000
             or not shadow.valid_observation(limit,used,stamp,now) or limit-used<103):
-        fail()
+        reject('REVIEW_QUOTA')
     approval=pre.Approval(sha,run,day,True,True,True,True,research_only=target_day is not None)
-    pre.authorize(context,approval,now)
+    gate('REVIEW_POLICY',pre.authorize,context,approval,now)
     return approval,(limit,used,stamp)
 
 
@@ -283,14 +325,19 @@ def validate_handoff(raw,now):
 
 
 def execute(env, *, clock=utcnow, get=github_get, transport=None, board_fetch=None):
-    context=context_from_env(env)
+    mode=env.get('SEA_NHL_SHADOW_MODE','live')
+    if mode not in ('live','diagnostic'):
+        reject('MODE')
+    context=gate('RUNTIME_CONTEXT',context_from_env,env)
     now=shadow.utc(clock())
     raw=env.get('SEA_NHL_SHADOW_INPUT_JSON','')
     if not isinstance(raw,str) or not raw or len(raw.encode('utf-8'))>MAX_HANDOFF:
-        fail()
-    parsed=strict_json(raw)
+        reject('INPUT_SIZE')
+    parsed=gate('INPUT_JSON',strict_json,raw)
     if isinstance(parsed,dict) and parsed.get('source')==RESEARCH_SOURCE:
-        return execute_research(env,context,raw,clock=clock,get=get,transport=transport,board_fetch=board_fetch)
+        return execute_research(env,context,raw,clock=clock,get=get,transport=transport,board_fetch=board_fetch,diagnostic_only=mode=='diagnostic')
+    if mode=='diagnostic':
+        reject('INPUT_SOURCE')
     if not 6<=now.astimezone(odds.PT).hour<=7:
         fail()
     key=env.get('SEA_NHL_SHADOW_KEY','')
@@ -352,38 +399,38 @@ def target_date(value,now):
 def research_handoff(raw,now,*,reuse=False):
     """Validate the bounded, digest-bound read-only handoff before any network."""
     if not isinstance(raw,str) or len(raw.encode('utf-8'))>MAX_HANDOFF:
-        fail()
+        reject('HANDOFF_FORMAT')
     raw=raw.strip()
-    bundle=strict_json(raw)
+    bundle=gate('HANDOFF_FORMAT',strict_json,raw)
     if not isinstance(bundle,dict) or bundle.get('source')!=RESEARCH_SOURCE:
-        fail()
-    target=target_date(bundle.get('target_day'),now)
+        reject('HANDOFF_FORMAT')
+    target=gate('INPUT_TARGET',target_date,bundle.get('target_day'),now)
     exported=odds.stamp(bundle.get('exported_at'))
     max_age=MAX_RESEARCH_REUSE_AGE if reuse else MAX_HANDOFF_AGE
     if not exported or not 0<=(now-exported).total_seconds()<=max_age:
-        fail()
+        reject('HANDOFF_AGE')
     if bundle.get('espn_events') not in (None,[]):
-        fail()  # No caller-supplied fixture claims in research mode.
+        reject('HANDOFF_FORMAT')  # No caller-supplied fixture claims in research mode.
     primary=bundle.get('primary')
     present=bundle.get('cache_present')
     cache_at=odds.stamp(bundle.get('cache_at'))
     if (not isinstance(primary,list) or len(primary)>pre.MAX_EVENTS or type(present) is not bool
             or any(not isinstance(e,dict) or e.get('sport_key')!=odds.SPORT for e in primary)):
-        fail()
+        reject('HANDOFF_CACHE')
     if present:
         if not cache_at or not 0<=(exported-cache_at).total_seconds()<=10800:
-            fail()
+            reject('HANDOFF_CACHE')
     elif primary or bundle.get('cache_at') is not None:
-        fail()
+        reject('HANDOFF_CACHE')
     # Reuse mode is intentionally provider-only: no snapshot prices, even
     # if apparently fresh, may masquerade as an independently current baseline.
     if reuse:
         bundle.update(primary=[],cache_present=False,cache_at=None)
     if not isinstance(bundle.get('history'),list) or not bundle['history']:
-        fail()
+        reject('HANDOFF_HISTORY')
     # Validate candidate/history before public ESPN request, then rebuild board closure later.
     bundle['espn_events']=[]
-    model_and_policy(bundle,now,research_only=True)
+    gate('HANDOFF_MODEL',model_and_policy,bundle,now,research_only=True)
     return bundle,target,hashlib.sha256(raw.encode('utf-8')).hexdigest()
 
 
@@ -476,31 +523,31 @@ def compact_board(events,now,target):
     return result
 
 
-def execute_research(env,context,raw,*,clock,get,transport,board_fetch):
+def execute_research(env,context,raw,*,clock,get,transport,board_fetch,diagnostic_only=False):
     now=shadow.utc(clock())
     key=env.get('SEA_NHL_SHADOW_KEY','')
     token=env.get('SEA_SHADOW_GH_TOKEN','')
     if not key or not token:
-        fail()
+        reject('CREDENTIAL_PRESENCE')
     # Inspect the input's declared target, but do not trust it as approval.
     # Only an authenticated exact V3 review permits the longer age limit.
-    parsed=strict_json(raw)
+    parsed=gate('INPUT_JSON',strict_json,raw)
     if not isinstance(parsed,dict) or parsed.get('source')!=RESEARCH_SOURCE:
-        fail()
-    target=target_date(parsed.get('target_day'),now)
+        reject('INPUT_SOURCE')
+    target=gate('INPUT_TARGET',target_date,parsed.get('target_day'),now)
     digest=hashlib.sha256(raw.strip().encode('utf-8')).hexdigest()
     path='/repos/'+pre.REPOSITORY+'/actions/runs/'+context.run_id
-    metadata=get(path,token)
-    reviews=get(path+'/approvals',token)
+    metadata=gate('GITHUB_RUN_READ',get,path,token)
+    reviews=gate('GITHUB_APPROVALS_READ',get,path+'/approvals',token)
     now=shadow.utc(clock())
     reuse=isinstance(reviews,list) and any(isinstance(r,dict)
-        and isinstance(r.get('comment'),str) and r['comment'].startswith('SEA_NHL_SHADOW_V3 ')
+        and isinstance(r.get('comment'),str) and r['comment'].startswith('SEA_NHL_SHADOW_DIAG_V3 ' if diagnostic_only else 'SEA_NHL_SHADOW_V3 ')
         and any(isinstance(e,dict) and e.get('name')==pre.ENVIRONMENT for e in r.get('environments',[]))
         for r in reviews)
-    approval,quota=exact_review(context,metadata,reviews,now,digest,target,reuse=reuse)
-    bundle,checked_target,checked_digest=research_handoff(raw,now,reuse=reuse)
+    approval,quota=gate('REVIEW_COMMENT',exact_review,context,metadata,reviews,now,digest,target,reuse=reuse,diagnostic_only=diagnostic_only)
+    bundle,checked_target,checked_digest=gate('HANDOFF_FORMAT',research_handoff,raw,now,reuse=reuse)
     if checked_target!=target or checked_digest!=digest:
-        fail()
+        reject('HANDOFF_RECEIPT')
     max_age=MAX_RESEARCH_REUSE_AGE if reuse else MAX_HANDOFF_AGE
     def check_fresh(at):
         if (target_date(target.isoformat(),at)!=target
@@ -509,17 +556,27 @@ def execute_research(env,context,raw,*,clock,get,transport,board_fetch):
             fail()
         if bundle['cache_present'] and not 0<=(at-odds.stamp(bundle['cache_at'])).total_seconds()<=10800:
             fail()
-    check_fresh(now)
+    gate('PRE_ESPN_FRESHNESS',check_fresh,now)
+    # Terminal branch: diagnostic authorization can never reach sports IO.
+    # This checks credential presence, not validity at the vendor.
+    if diagnostic_only:
+        return dict(mode='diagnostic_only',status='diagnostic_validated',
+                    target_day=target.isoformat(),historical_input_reused=True,
+                    input_sha256=digest,input_bytes=len(raw.strip().encode('utf-8')),
+                    input_age_seconds=int((now-odds.stamp(bundle['exported_at'])).total_seconds()),
+                    quota_before=quota[0]-quota[1],quota_after=None,
+                    espn_requests=0,requests=0,model_promoted=False,
+                    primary_baseline_available=False,coverage_gaps=None)
     # No network until exact review and handoff/credit evidence pass. ESPN is
     # independent public data, not a second paid odds-provider request.
-    events,espn_bytes=(board_fetch or espn_board)(target)
+    events,espn_bytes=gate('ESPN_REQUEST',board_fetch or espn_board,target)
     now=shadow.utc(clock())
-    check_fresh(now)
+    gate('POST_ESPN_FRESHNESS',check_fresh,now)
     if type(espn_bytes) is not int or not 0<=espn_bytes<=MAX_ESPN_BODY:
-        fail()
-    bundle['espn_events']=compact_board(events,now,target)
-    version,predict,policy=model_and_policy(bundle,now,research_only=True)
-    games=pre.fixtures(bundle['espn_events'],now,target)
+        reject('ESPN_RESPONSE')
+    bundle['espn_events']=gate('ESPN_FIXTURES',compact_board,events,now,target)
+    version,predict,policy=gate('RESEARCH_FEATURES',model_and_policy,bundle,now,research_only=True)
+    games=gate('ESPN_FIXTURES',pre.fixtures,bundle['espn_events'],now,target)
     # With no baseline, all verified fixtures are provider-only opportunities,
     # not proof of incremental coverage. Never report gaps or uplift.
     opportunities=[g for g in games if odds.needs_fallback(bundle['primary'],[g],now,target)]
@@ -537,9 +594,9 @@ def execute_research(env,context,raw,*,clock,get,transport,board_fetch):
         metrics['status']='no_eligible_games' if not games else 'no_gap'
         return metrics
     if any(predict(g,odds.stamp(g['commence_time'])) is None for g in opportunities):
-        fail()
+        reject('RESEARCH_FEATURES')
     def bounded(slot,cap):
-        check_fresh(shadow.utc(clock()))
+        gate('PRE_PROPLINE_FRESHNESS',check_fresh,shadow.utc(clock()))
         metrics['requests']+=1
         if metrics['requests']!=1:
             fail()
@@ -554,7 +611,7 @@ def execute_research(env,context,raw,*,clock,get,transport,board_fetch):
         ledger=shadow.Ledger(lambda:sqlite3.connect(db,timeout=5))
         with ledger.tx() as conn:
             conn.execute(shadow.SCHEMA)
-        result=pre.run_shadow(context=context,approval=approval,ledger=ledger,clock=clock,quota=quota,
+        result=gate('SHADOW_EXECUTION',pre.run_shadow,context=context,approval=approval,ledger=ledger,clock=clock,quota=quota,
             primary=bundle['primary'],espn_events=bundle['espn_events'],promoted_version=version,
             predict=predict,policy=policy,transport=bounded,target_day=target)
     if result['requests']!=metrics['requests']:
@@ -574,9 +631,12 @@ def main():
     try:
         metrics=execute(os.environ)
         print('SEA_SHADOW_SUMMARY '+json.dumps(metrics,separators=(',',':'),sort_keys=True))
-        return 0 if metrics['status'] in ('shadow_only','no_gap','no_eligible_games') else 2
+        return 0 if metrics['status'] in ('shadow_only','no_gap','no_eligible_games','diagnostic_validated') else 2
+    except StageFailure as exc:
+        print('SEA_SHADOW_STOP stage='+exc.stage+'; do not rerun')
+        return 2
     except Exception:
-        print('SEA_SHADOW_STOP: a gate failed or execution was uncertain; do not rerun')
+        print('SEA_SHADOW_STOP stage=UNCLASSIFIED; do not rerun')
         return 2
 
 

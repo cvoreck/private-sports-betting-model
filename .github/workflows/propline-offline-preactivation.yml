@@ -7,6 +7,7 @@ on:
       - 'sports_betting_cloud/propline_nhl_research_handoff.sql'
       - 'sports_betting_cloud/test_propline_independent.py'
       - 'sports_betting_cloud/test_propline_reuse.py'
+      - 'sports_betting_cloud/test_propline_runtime_diagnostics.py'
       - 'sports_betting_cloud/propline_preflight.py'
       - 'sports_betting_cloud/propline_shadow.py'
       - 'sports_betting_cloud/test_propline_preflight.py'
@@ -22,7 +23,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   offline:
-    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'feature/propline-preactivation-20261204' || github.event.pull_request.head.ref == 'feature/propline-live-shadow-20261204' || github.event.pull_request.head.ref == 'feature/propline-independent-shadow-20261204' || github.event.pull_request.head.ref == 'feature/propline-reuse-shadow-20261205')
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'feature/propline-preactivation-20261204' || github.event.pull_request.head.ref == 'feature/propline-live-shadow-20261204' || github.event.pull_request.head.ref == 'feature/propline-independent-shadow-20261204' || github.event.pull_request.head.ref == 'feature/propline-reuse-shadow-20261205' || github.event.pull_request.head.ref == 'feature/propline-runtime-diagnostics-20261205')
     runs-on: ubuntu-latest
     timeout-minutes: 8
     services:

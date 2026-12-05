@@ -1,6 +1,13 @@
 name: PropLine protected NHL shadow (one request maximum)
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Diagnostic (zero sports requests) or explicitly authorized live research'
+        type: choice
+        required: true
+        default: diagnostic
+        options: [diagnostic, live]
 permissions:
   contents: read
   actions: read
@@ -21,6 +28,7 @@ jobs:
           persist-credentials: false
       - name: Verify actual reviewer and run bounded shadow
         env:
+          SEA_NHL_SHADOW_MODE: ${{ inputs.mode }}
           SEA_NHL_SHADOW_KEY: ${{ secrets.SEA_NHL_SHADOW_KEY }}
           SEA_NHL_SHADOW_INPUT_JSON: ${{ secrets.SEA_NHL_SHADOW_INPUT_JSON }}
           SEA_SHADOW_GH_TOKEN: ${{ github.token }}

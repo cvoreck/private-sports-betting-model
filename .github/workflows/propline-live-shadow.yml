@@ -1,0 +1,30 @@
+name: PropLine protected NHL shadow (one request maximum)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: sea-propline-nhl-shadow
+  cancel-in-progress: false
+jobs:
+  shadow:
+    if: github.repository == 'cvoreck/private-sports-betting-model' && github.event.repository.private == false && github.ref == 'refs/heads/main' && github.run_attempt == '1' && github.actor == 'cvoreck'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: sea-propline-shadow
+    steps:
+      - name: Check out the exact approved run commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify actual reviewer and run bounded shadow
+        env:
+          SEA_NHL_SHADOW_KEY: ${{ secrets.SEA_NHL_SHADOW_KEY }}
+          SEA_NHL_SHADOW_INPUT_JSON: ${{ secrets.SEA_NHL_SHADOW_INPUT_JSON }}
+          SEA_SHADOW_GH_TOKEN: ${{ github.token }}
+          PYTHONNOUSERSITE: '1'
+          PYTHONPATH: ''
+        run: |
+          python3 -B sports_betting_cloud/propline_live_runner.py

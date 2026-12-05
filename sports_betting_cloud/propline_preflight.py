@@ -23,7 +23,7 @@ MAX_INPUT = 512 * 1024
 MAX_EVENTS = 128
 MAX_OUTPUT = odds.MAX_COMPACT
 CRITICAL = ('x-daily-limit', 'x-daily-used', 'x-daily-remaining',
-            'content-length', 'content-encoding', 'transfer-encoding')
+            'content-length', 'content-encoding', 'transfer-encoding', 'x-daily-reset')
 
 
 @dataclass(frozen=True)
@@ -107,9 +107,9 @@ def bounded_transport(slot, cap, key, *, connection_factory=None, clock=time.mon
     deadline on DNS/TLS. Application body cap, not a network billing guarantee.
     """
     if slot != 'nhl_odds' or type(cap) is not int or not 0 < cap <= MAX_BODY:
-        raise shadow.Refused('unsupported transport scope')
+        raise shadow.OptionalFailure('PROPLINE_SCOPE')
     if not isinstance(key, str) or not 1 <= len(key) <= 512 or any(not 33 <= ord(c) <= 126 for c in key):
-        raise shadow.Refused('invalid credential')
+        raise shadow.OptionalFailure('PROPLINE_CREDENTIAL')
     factory = connection_factory or http.client.HTTPSConnection
     deadline = clock() + 20
     conn = None
@@ -118,26 +118,33 @@ def bounded_transport(slot, cap, key, *, connection_factory=None, clock=time.mon
         conn.request('GET', odds.PATH, headers={'X-API-Key': key,
                      'Accept': 'application/json', 'Accept-Encoding': 'identity'})
         response = conn.getresponse()
-        if response.status != 200 or clock() >= deadline:
-            raise shadow.Refused('status or deadline rejected')
-        headers, length = strict_headers(response, cap)
+        if response.status != 200:
+            raise shadow.OptionalFailure('PROPLINE_HTTP_'+str(response.status))
+        if clock() >= deadline:
+            raise shadow.OptionalFailure('PROPLINE_TRANSPORT')
+        try:
+            headers, length = strict_headers(response, cap)
+        except Exception:
+            raise shadow.OptionalFailure('PROPLINE_HEADERS') from None
         body = bytearray()
         while True:
             if clock() >= deadline:
-                raise shadow.Refused('response deadline exceeded')
+                raise shadow.OptionalFailure('PROPLINE_BODY')
             chunk = response.read1(min(65536, cap + 1 - len(body)))
             if not isinstance(chunk, bytes) or clock() >= deadline:
-                raise shadow.Refused('invalid or late response')
+                raise shadow.OptionalFailure('PROPLINE_BODY')
             body.extend(chunk)
             if len(body) > cap:
-                raise shadow.Refused('response exceeds cap')
+                raise shadow.OptionalFailure('PROPLINE_BODY')
             if not chunk:
                 break
         if length is not None and len(body) != length:
-            raise shadow.Refused('truncated response')
+            raise shadow.OptionalFailure('PROPLINE_BODY')
         return headers, bytes(body)
+    except shadow.OptionalFailure:
+        raise
     except Exception:
-        raise shadow.Refused('bounded transport refused') from None
+        raise shadow.OptionalFailure('PROPLINE_TRANSPORT') from None
     finally:
         if conn is not None:
             conn.close()
@@ -257,9 +264,11 @@ def run_shadow(*, context, approval, ledger, clock, quota, primary, espn_events,
         return transport(slot,cap)
     try:
         delta = session.nhl(primary,games,counted,target_day)
-    except shadow.Refused:
+    except shadow.Refused as exc:
         # Uncertain response or denied claim: no retry and no optional data.
-        return {'status':'optional_stopped','requests':attempts,'picks':[],'identities':[]}
+        stage=exc.stage if isinstance(exc,shadow.OptionalFailure) else 'PROPLINE_UNCLASSIFIED'
+        return {'status':'optional_stopped','requests':attempts,'picks':[],'identities':[],
+                'failure_stage':stage}
     now = shadow.utc(clock())
     # Recheck provider quote freshness at ranking, not only at request start.
     for d in delta:

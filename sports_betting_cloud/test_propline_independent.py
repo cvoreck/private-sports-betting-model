@@ -71,7 +71,7 @@ class TestIndependent(unittest.TestCase):
         self.transport.assert_called_once()
 
     def test_primary_available_gap_and_preservation(self):
-        primary=copy.deepcopy(old.PRIMARY)
+        primary=dict(copy.deepcopy(old.PRIMARY),sport_key=odds.SPORT)
         primary['commence_time']=self.event['date']
         self.b.update(cache_present=True,cache_at=NIGHT.isoformat(),primary=[primary])
         self.bind()
@@ -81,7 +81,7 @@ class TestIndependent(unittest.TestCase):
         self.assertEqual(result['accepted_events'],1)
 
     def test_primary_available_no_gap(self):
-        primary=copy.deepcopy(old.PRIMARY)
+        primary=dict(copy.deepcopy(old.PRIMARY),sport_key=odds.SPORT)
         primary['commence_time']=self.event['date']
         primary['bookmakers']=[dict(key=k,markets=[dict(key='h2h')]) for k in odds.BOOKS]
         self.b.update(cache_present=True,cache_at=NIGHT.isoformat(),primary=[primary])

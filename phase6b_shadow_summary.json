@@ -1,7 +1,7 @@
 {
   "accuracy_comparisons_exclude_abstentions": true,
   "candidate_screening": {
-    "stale_or_late_snapshot": 30,
+    "stale_or_late_snapshot": 28,
     "valid_capture_candidates": 0
   },
   "capture_this_run": {
@@ -13,14 +13,14 @@
   "database_writes": 0,
   "evaluation_mode": "IMMUTABLE_PROSPECTIVE_SHADOW_GRADING",
   "first_capture_per_sport_event_market_version": true,
-  "generated_at": "2026-12-04T23:02:13.268435+00:00",
+  "generated_at": "2026-12-05T13:02:20.725312+00:00",
   "github_branch_write": true,
   "grading_database_read_counts": {
     "americanfootball_nfl": {
-      "espn_snapshot_candidates": 0,
+      "espn_snapshot_candidates": 42,
       "rows": 42,
       "snapshot_finals_added": 0,
-      "windows": 5
+      "windows": 6
     },
     "basketball_nba": {
       "espn_snapshot_candidates": 0,
@@ -38,11 +38,11 @@
   "grading_this_run": {
     "counts": {
       "already_graded": 503,
-      "awaiting_result_lag": 6,
+      "awaiting_result_lag": 4,
       "later_quote_observed": 101
     },
     "pending_reasons": {
-      "FINAL_NOT_FOUND": 6
+      "FINAL_NOT_FOUND": 8
     }
   },
   "grading_wait_hours_after_start": 24,

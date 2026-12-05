@@ -31,6 +31,7 @@ REF = 'refs/heads/main'
 MAX_HANDOFF = 40 * 1024
 MAX_GH_RESPONSE = 256 * 1024
 MAX_HANDOFF_AGE = 600
+MAX_RESEARCH_REUSE_AGE = 24 * 3600
 MAX_HISTORY = 320
 SOURCE = 'sea-readonly-nhl-v1'
 RESEARCH_SOURCE = 'sea-readonly-nhl-research-v2'
@@ -104,7 +105,7 @@ def github_get(path, token, factory=http.client.HTTPSConnection):
         conn.close()
 
 
-def exact_review(context, metadata, reviews, now, digest, target_day=None):
+def exact_review(context, metadata, reviews, now, digest, target_day=None, *, reuse=False):
     """Validate actual GitHub API metadata and the owner's explicit review.
 
     Review comment includes manually observed quota and no-overage attestations.
@@ -136,11 +137,20 @@ def exact_review(context, metadata, reviews, now, digest, target_day=None):
     # Exactly one line. No secret values in comments.
     if not isinstance(comment,str) or len(comment)>512:
         fail()
+    if reuse and target_day is None:
+        fail()
     if target_day is not None:
-        prefix='SEA_NHL_SHADOW_V2 '+target_day.isoformat()+' '
+        prefix=('SEA_NHL_SHADOW_V3 ' if reuse else 'SEA_NHL_SHADOW_V2 ')+target_day.isoformat()+' '
         if not comment.startswith(prefix):
             fail()
         comment='SEA_NHL_SHADOW_V1 '+comment[len(prefix):]
+    # V3 explicitly authorizes the existing secret, not an externally attested
+    # digest. Substitute only after matching its exact, fixed source token.
+    if reuse:
+        marker=' EXISTING_INPUT_SECRET FREE_NO_OVERAGE RESOURCES_OK OTHER_CLIENTS_CONTROLLED'
+        if not comment.endswith(marker):
+            fail()
+        comment=comment[:-len(marker)]+' '+digest+' FREE_NO_OVERAGE RESOURCES_OK OTHER_CLIENTS_CONTROLLED'
     m=re.fullmatch(
         r'SEA_NHL_SHADOW_V1 ([0-9a-f]{40}) ([0-9]{1,20}) ([0-9]{4}-[0-9]{2}-[0-9]{2}) '
         r'([0-9]{1,4}) ([0-9]{1,4}) (\S{20,35}) ([0-9a-f]{64}) '
@@ -339,7 +349,7 @@ def target_date(value,now):
     return day
 
 
-def research_handoff(raw,now):
+def research_handoff(raw,now,*,reuse=False):
     """Validate the bounded, digest-bound read-only handoff before any network."""
     if not isinstance(raw,str) or len(raw.encode('utf-8'))>MAX_HANDOFF:
         fail()
@@ -349,7 +359,8 @@ def research_handoff(raw,now):
         fail()
     target=target_date(bundle.get('target_day'),now)
     exported=odds.stamp(bundle.get('exported_at'))
-    if not exported or not 0<=(now-exported).total_seconds()<=MAX_HANDOFF_AGE:
+    max_age=MAX_RESEARCH_REUSE_AGE if reuse else MAX_HANDOFF_AGE
+    if not exported or not 0<=(now-exported).total_seconds()<=max_age:
         fail()
     if bundle.get('espn_events') not in (None,[]):
         fail()  # No caller-supplied fixture claims in research mode.
@@ -364,6 +375,10 @@ def research_handoff(raw,now):
             fail()
     elif primary or bundle.get('cache_at') is not None:
         fail()
+    # Reuse mode is intentionally provider-only: no snapshot prices, even
+    # if apparently fresh, may masquerade as an independently current baseline.
+    if reuse:
+        bundle.update(primary=[],cache_present=False,cache_at=None)
     if not isinstance(bundle.get('history'),list) or not bundle['history']:
         fail()
     # Validate candidate/history before public ESPN request, then rebuild board closure later.
@@ -467,15 +482,29 @@ def execute_research(env,context,raw,*,clock,get,transport,board_fetch):
     token=env.get('SEA_SHADOW_GH_TOKEN','')
     if not key or not token:
         fail()
-    bundle,target,digest=research_handoff(raw,now)
+    # Inspect the input's declared target, but do not trust it as approval.
+    # Only an authenticated exact V3 review permits the longer age limit.
+    parsed=strict_json(raw)
+    if not isinstance(parsed,dict) or parsed.get('source')!=RESEARCH_SOURCE:
+        fail()
+    target=target_date(parsed.get('target_day'),now)
+    digest=hashlib.sha256(raw.strip().encode('utf-8')).hexdigest()
     path='/repos/'+pre.REPOSITORY+'/actions/runs/'+context.run_id
     metadata=get(path,token)
     reviews=get(path+'/approvals',token)
     now=shadow.utc(clock())
-    approval,quota=exact_review(context,metadata,reviews,now,digest,target)
+    reuse=isinstance(reviews,list) and any(isinstance(r,dict)
+        and isinstance(r.get('comment'),str) and r['comment'].startswith('SEA_NHL_SHADOW_V3 ')
+        and any(isinstance(e,dict) and e.get('name')==pre.ENVIRONMENT for e in r.get('environments',[]))
+        for r in reviews)
+    approval,quota=exact_review(context,metadata,reviews,now,digest,target,reuse=reuse)
+    bundle,checked_target,checked_digest=research_handoff(raw,now,reuse=reuse)
+    if checked_target!=target or checked_digest!=digest:
+        fail()
+    max_age=MAX_RESEARCH_REUSE_AGE if reuse else MAX_HANDOFF_AGE
     def check_fresh(at):
         if (target_date(target.isoformat(),at)!=target
-                or not 0<=(at-odds.stamp(bundle['exported_at'])).total_seconds()<=MAX_HANDOFF_AGE
+                or not 0<=(at-odds.stamp(bundle['exported_at'])).total_seconds()<=max_age
                 or not shadow.valid_observation(*quota,at)):
             fail()
         if bundle['cache_present'] and not 0<=(at-odds.stamp(bundle['cache_at'])).total_seconds()<=10800:
@@ -496,6 +525,9 @@ def execute_research(env,context,raw,*,clock,get,transport,board_fetch):
     opportunities=[g for g in games if odds.needs_fallback(bundle['primary'],[g],now,target)]
     metrics={'mode':'research_only','model':RESEARCH_VERSION,'model_promoted':False,
              'target_day':target.isoformat(),'primary_baseline_available':bundle['cache_present'],
+             'historical_input_reused':reuse,'input_sha256':digest,
+             'input_bytes':len(raw.strip().encode('utf-8')),
+             'input_age_seconds':int((now-odds.stamp(bundle['exported_at'])).total_seconds()),
              'coverage_gaps':len(opportunities) if bundle['cache_present'] else None,
              'verified_games':len(games),'provider_opportunities':len(opportunities),
              'espn_requests':1,'espn_response_bytes':espn_bytes,'requests':0,'response_bytes':0,

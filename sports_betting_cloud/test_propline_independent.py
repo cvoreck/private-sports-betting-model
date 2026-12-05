@@ -101,7 +101,7 @@ class TestIndependent(unittest.TestCase):
         result=live.execute(self.env,clock=lambda:NIGHT,get=self.get,
             board_fetch=lambda day:live.espn_board(day,factory=ef),
             transport=lambda slot,cap:pre.bounded_transport(slot,cap,'fixture-only',connection_factory=pf))
-        self.assertEqual((result['requests'],result['espn_requests'],result['accepted_moneylines'],result['shadow_selections']),(1,1,1,1))
+        self.assertEqual((result['status'],result.get('failure_stage'),result['requests'],result['espn_requests'],result['accepted_moneylines'],result['shadow_selections']),('shadow_only',None,1,1,1,1),msg=json.dumps(result,sort_keys=True))
         ef.return_value.request.assert_called_once()
         pf.return_value.request.assert_called_once()
         self.assertEqual(pf.return_value.request.call_args.args,('GET',odds.PATH))

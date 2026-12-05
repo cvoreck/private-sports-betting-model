@@ -28,6 +28,20 @@ class Refused(ValueError):
     pass
 
 
+def strict_json(raw):
+    """Provider payloads cannot silently overwrite duplicate fields or use NaN."""
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            if key in result:
+                raise Refused('duplicate JSON field')
+            result[key] = value
+        return result
+    def invalid(_):
+        raise Refused('nonfinite JSON constant')
+    return json.loads(raw, object_pairs_hook=pairs, parse_constant=invalid)
+
+
 def norm(value):
     if not isinstance(value, str):
         return ''
@@ -45,6 +59,7 @@ def stamp(value):
 def current(event, now, target_day=None):
     t = stamp(event.get('commence_time'))
     return bool(t and t > now and t.astimezone(PT).date() == (target_day or now.astimezone(PT).date())
+                and event.get('is_outright') in (None, False)
                 and event.get('live') in (None, False)
                 and event.get('completed') in (None, False)
                 and event.get('status') in (None, 'scheduled', 'upcoming', 'not_started', 'pre_game'))
@@ -104,13 +119,17 @@ def moneyline_pairs(event, game, now):
     names = {norm(game[k]): game[k] for k in ('home_team', 'away_team')}
     pairs = {}
     conflicts = set()
-    for b in event.get('bookmakers', []):
+    if not isinstance(event.get('bookmakers'), list):
+        raise Refused('invalid bookmaker collection')
+    for b in event['bookmakers']:
         if not isinstance(b, dict) or b.get('key') not in BOOKS:
             continue
         book = b['key']
-        for m in b.get('markets', []):
+        if not isinstance(b.get('markets'), list):
+            raise Refused('invalid market collection')
+        for m in b['markets']:
             if (not isinstance(m, dict) or m.get('key') != 'h2h' or m.get('period') not in (None, 'full', 'game')
-                    or m.get('team') or m.get('line_type') not in (None, 'main') or m.get('suspended') or m.get('live')):
+                    or m.get('team') or m.get('line_type') not in (None, 'main') or m.get('suspended') or m.get('suspended_at') is not None or m.get('live')):
                 continue
             t = stamp(m.get('last_update') or b.get('last_update'))
             if t is None or not -120 <= (now-t).total_seconds() <= 900:
@@ -122,6 +141,12 @@ def moneyline_pairs(event, game, now):
                    or not math.isfinite(o['price']) or abs(o['price']) < 100 or abs(o['price']) > 100000
                    or o['price'] != int(o['price']) or o.get('point') is not None
                    or o.get('line_type') not in (None, 'main') or o.get('suspended') for o in outcomes):
+                continue
+            if any(o.get('suspended_at') is not None or
+                   (o.get('last_seen_at') is not None and
+                    (stamp(o['last_seen_at']) is None or stamp(o['last_seen_at']) < t
+                     or not -120 <= (now-stamp(o['last_seen_at'])).total_seconds() <= 900))
+                   for o in outcomes):
                 continue
             if {norm(o.get('name')) for o in outcomes} != set(names):
                 continue
@@ -146,6 +171,8 @@ def fallback_delta(primary, secondary, games, now, target_day=None):
         if any(isinstance(p, dict) and reversed_game(p, g) for p in primary):
             continue
         matches = primary_matches(primary, g)
+        if any(reversed_game(e, g) for e in rows):
+            continue
         provider = [e for e in rows if same_game(e, g)]
         if len(matches) > 1 or len(provider) != 1:
             continue
@@ -235,7 +262,7 @@ def collect_nhl(primary, games, now, permit, key='', transport=_https):
             raise Refused('provider quota guard')
         if not isinstance(raw, bytes) or len(raw) > MAX_RESPONSE:
             raise Refused('response exceeds budget')
-        return fallback_delta(primary, json.loads(raw), games, now)
+        return fallback_delta(primary, strict_json(raw), games, now)
     except Refused:
         raise
     except Exception:

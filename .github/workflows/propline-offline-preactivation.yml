@@ -1,0 +1,68 @@
+name: PropLine offline preactivation (disposable PostgreSQL)
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'sports_betting_cloud/propline_preflight.py'
+      - 'sports_betting_cloud/propline_shadow.py'
+      - 'sports_betting_cloud/test_propline_preflight.py'
+      - '.github/workflows/propline-offline-preactivation.yml'
+permissions:
+  contents: read
+concurrency:
+  group: propline-offline-preactivation
+  cancel-in-progress: true
+jobs:
+  offline:
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feature/propline-preactivation-20261204'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: propline_ci
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: fixture_admin
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d propline_ci"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install test-only PostgreSQL driver
+        run: python -m pip install --disable-pip-version-check 'psycopg[binary]==3.2.13'
+      - name: Run offline suites on full checkout and disposable database
+        env:
+          PROPLINE_DISPOSABLE_PG: '1'
+          PROPLINE_API_KEY: ''
+          ODDS_API_KEY: ''
+          DATABASE_URL: ''
+        run: |
+          python - <<'PY'
+          import socket
+          import sys
+          import unittest
+          # Python network guard: tests may only use loopback sockets.
+          original = socket.socket.connect
+          def guarded(self, address):
+              if self.family in (socket.AF_INET, socket.AF_INET6):
+                  if address[0] not in ('127.0.0.1', '::1', 'localhost'):
+                      raise AssertionError('external test connection refused')
+              return original(self, address)
+          socket.socket.connect = guarded
+          sys.path.insert(0, 'sports_betting_cloud')
+          suite = unittest.defaultTestLoader.discover('sports_betting_cloud', pattern='test_propline*.py')
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          if result.skipped:
+              raise SystemExit('Unexpected skipped tests: '+str(len(result.skipped)))
+          raise SystemExit(0 if result.wasSuccessful() else 1)
+          PY

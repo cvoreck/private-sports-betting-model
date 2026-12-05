@@ -39,6 +39,16 @@ class Run:
     run_id: str
     approved: bool = False
     first_scheduled: bool = False
+    manual_shadow: bool = False
+
+
+def run_allowed(run, slot=None):
+    if run.approved is not True:
+        return False
+    if run.first_scheduled is True and run.manual_shadow is False:
+        return True
+    return (run.manual_shadow is True and run.first_scheduled is False
+            and slot in (None, 'nhl_odds'))
 
 
 class Ledger:
@@ -72,7 +82,7 @@ class Ledger:
     def open_day(self, run, now, limit, used, at):
         now = utc(now)
         local = now.astimezone(odds.PT)
-        if (run.approved is not True or run.first_scheduled is not True or not isinstance(run.run_id, str)
+        if (not run_allowed(run) or not isinstance(run.run_id, str)
                 or not run.run_id or len(run.run_id)>128 or not 6 <= local.hour <= 7
                 or not valid_observation(limit, used, at, now) or limit-used < 103):
             raise Refused('day authorization unavailable')
@@ -87,7 +97,7 @@ class Ledger:
 
     def claim(self, run, slot, now):
         now = utc(now)
-        if (slot not in SLOTS or run.approved is not True or run.first_scheduled is not True
+        if (slot not in SLOTS or not run_allowed(run, slot)
                 or not 6 <= now.astimezone(odds.PT).hour <= 7):
             raise Refused('slot not authorized')
         day = now.date().isoformat()

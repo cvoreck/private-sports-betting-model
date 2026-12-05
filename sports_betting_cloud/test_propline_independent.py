@@ -67,6 +67,8 @@ class TestIndependent(unittest.TestCase):
         self.assertFalse(result['primary_baseline_available'])
         self.assertIsNone(result['coverage_gaps'])
         self.assertNotIn('picks',result)
+        self.assertEqual(result['espn_query_date'],str(TARGET))
+        self.assertFalse(result['espn_full_slate_verified'])
         self.board.assert_called_once_with(TARGET)
         self.transport.assert_called_once()
 
@@ -205,11 +207,25 @@ class TestESPNTransport(unittest.TestCase):
         self.assertEqual(f.call_args.args,(live.ESPN_HOST,))
         args=f.return_value.request.call_args
         self.assertEqual(args.args[0],'GET')
-        self.assertIn('dates=20261205-20261206',args.args[1])
+        self.assertEqual(args.args[1],'/apis/site/v2/sports/hockey/nhl/scoreboard?dates=20261205&limit=128')
         self.assertNotIn('Authorization',args.kwargs['headers'])
         self.assertNotIn('X-API-Key',args.kwargs['headers'])
         f.return_value.request.assert_called_once()
         f.return_value.close.assert_called_once()
+
+    def test_date_range_rejection_regression(self):
+        # Simulate the current provider contract: range queries return 400;
+        # single-day requests may succeed. No live connection in this test.
+        for day in (TARGET,dt.date(2026,12,31),dt.date(2027,1,1)):
+            f,r=self.transport()
+            def send(method,path,headers):
+                self.assertEqual(method,'GET')
+                expected='/apis/site/v2/sports/hockey/nhl/scoreboard?dates='+day.strftime('%Y%m%d')+'&limit=128'
+                r.status=200 if path==expected else 400
+            f.return_value.request.side_effect=send
+            self.assertEqual(live.espn_board(day,factory=f),([],13))
+            f.return_value.request.assert_called_once()
+            f.return_value.close.assert_called_once()
 
     def test_oversize_redirect_or_duplicate_header(self):
         for status,headers in ((301,[]),(200,[('Content-Length',str(live.MAX_ESPN_BODY+1))]),

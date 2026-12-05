@@ -266,7 +266,9 @@ def run_shadow(*, context, approval, ledger, clock, quota, primary, espn_events,
     # Retain only provider-derived shadow selections and corresponding ESPN identity.
     picks = [p for p in picks if p.get('odds_source') == 'PropLine']
     ids = [g for g in games if g['espn_id'] in {p['espn_id'] for p in picks}]
-    result = {'status':'shadow_only','requests':attempts,'picks':picks,'identities':ids}
+    result = {'status':'shadow_only','requests':attempts,'picks':picks,'identities':ids,
+              'accepted_events':len(delta),
+              'accepted_moneylines':sum(len(b['markets']) for d in delta for b in d['bookmakers'])}
     if len(json.dumps(result,separators=(',', ':')).encode())>MAX_OUTPUT:
         raise shadow.Refused('shadow report cap exceeded')
     return result

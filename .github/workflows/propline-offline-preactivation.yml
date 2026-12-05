@@ -6,6 +6,10 @@ on:
       - 'sports_betting_cloud/propline_preflight.py'
       - 'sports_betting_cloud/propline_shadow.py'
       - 'sports_betting_cloud/test_propline_preflight.py'
+      - 'sports_betting_cloud/propline_live_runner.py'
+      - 'sports_betting_cloud/propline_nhl_readonly_handoff.sql'
+      - 'sports_betting_cloud/test_propline_live_runner.py'
+      - '.github/workflows/propline-live-shadow.yml'
       - '.github/workflows/propline-offline-preactivation.yml'
 permissions:
   contents: read
@@ -14,7 +18,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   offline:
-    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feature/propline-preactivation-20261204'
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'feature/propline-preactivation-20261204' || github.event.pull_request.head.ref == 'feature/propline-live-shadow-20261204')
     runs-on: ubuntu-latest
     timeout-minutes: 8
     services:
@@ -46,6 +50,9 @@ jobs:
           PROPLINE_API_KEY: ''
           ODDS_API_KEY: ''
           DATABASE_URL: ''
+          SEA_NHL_SHADOW_KEY: ''
+          SEA_NHL_SHADOW_INPUT_JSON: ''
+          SEA_SHADOW_GH_TOKEN: ''
         run: |
           python - <<'PY'
           import socket

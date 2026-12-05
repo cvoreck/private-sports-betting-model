@@ -226,6 +226,55 @@ class TestESPNTransport(unittest.TestCase):
             f,r=self.transport(headers=headers,body=body)
             with self.assertRaises(shadow.Refused):live.espn_board(TARGET,factory=f)
 
+    def test_especific_response_stages(self):
+        for status,headers,body,stage in (
+            (403,[],None,'ESPN_HTTP_403'),
+            (503,[],None,'ESPN_HTTP_503'),
+            (302,[],None,'ESPN_HTTP_302'),
+            (418,[],None,'ESPN_HTTP_OTHER'),
+            (200,[('Content-Encoding','gzip')],None,'ESPN_ENCODING'),
+            (200,[('Content-Length',str(live.MAX_ESPN_BODY+1))],None,'ESPN_DECLARED_SIZE'),
+            (200,[('Content-Length','invalid')],None,'ESPN_DECLARED_SIZE'),
+            (200,[('Content-Length','13'),('content-length','13')],None,'ESPN_HEADERS'),
+            (200,[('Content-Length','13'),('Transfer-Encoding','chunked')],None,'ESPN_HEADERS'),
+            (200,[],[b'x'*live.MAX_ESPN_BODY,b'x'],'ESPN_BODY_SIZE'),
+            (200,[('Content-Length','14')],[b'{"events":[]}',b''],'ESPN_TRUNCATED'),
+            (200,[],[b'{"events":[],"events":[]}',b''],'ESPN_JSON'),
+            (200,[],[b'{"events":null}',b''],'ESPN_EVENT_LIST'),
+        ):
+            f,r=self.transport(status,headers,body)
+            with self.subTest(stage=stage),self.assertRaises(live.StageFailure) as cm:
+                live.espn_board(TARGET,factory=f)
+            self.assertEqual(cm.exception.stage,stage)
+            f.return_value.request.assert_called_once()
+            f.return_value.close.assert_called_once()
+
+    def test_transport_exceptions_are_sanitized(self):
+        for attr,stage in (('request','ESPN_SEND'),('getresponse','ESPN_READ_HEADERS')):
+            f,r=self.transport()
+            getattr(f.return_value,attr).side_effect=OSError('private raw exception')
+            with self.assertRaises(live.StageFailure) as cm:
+                live.espn_board(TARGET,factory=f)
+            self.assertEqual(cm.exception.stage,stage)
+            self.assertNotIn('private',str(cm.exception))
+            f.return_value.request.assert_called_once()
+            f.return_value.close.assert_called_once()
+        f,r=self.transport()
+        r.read1.side_effect=OSError('private raw exception')
+        with self.assertRaises(live.StageFailure) as cm:
+            live.espn_board(TARGET,factory=f)
+        self.assertEqual(cm.exception.stage,'ESPN_BODY_READ')
+        f.return_value.request.assert_called_once()
+
+    def test_transport_deadline(self):
+        f,r=self.transport()
+        times=iter((0,21))
+        with self.assertRaises(live.StageFailure) as cm:
+            live.espn_board(TARGET,factory=f,clock=lambda:next(times))
+        self.assertEqual(cm.exception.stage,'ESPN_DEADLINE')
+        r.read1.assert_not_called()
+        f.return_value.request.assert_called_once()
+
 
 @unittest.skipUnless(os.environ.get('PROPLINE_DISPOSABLE_PG')=='1','requires disposable CI PostgreSQL')
 class TestResearchSQL(unittest.TestCase):

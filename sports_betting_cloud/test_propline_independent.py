@@ -1,6 +1,8 @@
 import copy
 import datetime as dt
 import hashlib
+import http.client
+import io
 import json
 import os
 import sqlite3
@@ -71,6 +73,81 @@ class TestIndependent(unittest.TestCase):
         self.assertFalse(result['espn_full_slate_verified'])
         self.board.assert_called_once_with(TARGET)
         self.transport.assert_called_once()
+
+    def test_full_http_parser_to_research_result(self):
+        # Real HTTPResponse framing and JSON parsing, fake in-memory socket.
+        def response(payload, headers=()):
+            raw=json.dumps(payload,separators=(',',':')).encode()
+            wire=b'HTTP/1.1 200 OK\r\n'+b''.join(
+                (k+': '+v+'\r\n').encode() for k,v in headers)
+            wire+=('Content-Length: '+str(len(raw))+'\r\n\r\n').encode()+raw
+            sock=Mock()
+            sock.makefile.return_value=io.BytesIO(wire)
+            res=http.client.HTTPResponse(sock)
+            res.begin()
+            return res
+        event=copy.deepcopy(self.event)
+        event['status']=event['competitions'][0]['status']
+        self.secondary.update(live=False,is_outright=False,espn_event_id=None)
+        m=self.secondary['bookmakers'][0]['markets'][0]
+        m.update(period=None,team=None,line_type='main',suspended_at=None)
+        for o in m['outcomes']:
+            o['last_seen_at']=m['last_update']
+        ef=Mock()
+        ef.return_value.getresponse.return_value=response({'events':[event]})
+        pf=Mock()
+        reset=int(dt.datetime(2026,12,6,tzinfo=dt.timezone.utc).timestamp())
+        pf.return_value.getresponse.return_value=response([self.secondary],list(HEADERS)+[('X-Daily-Reset',str(reset))])
+        result=live.execute(self.env,clock=lambda:NIGHT,get=self.get,
+            board_fetch=lambda day:live.espn_board(day,factory=ef),
+            transport=lambda slot,cap:pre.bounded_transport(slot,cap,'fixture-only',connection_factory=pf))
+        self.assertEqual((result['requests'],result['espn_requests'],result['accepted_moneylines'],result['shadow_selections']),(1,1,1,1))
+        ef.return_value.request.assert_called_once()
+        pf.return_value.request.assert_called_once()
+        self.assertEqual(pf.return_value.request.call_args.args,('GET',odds.PATH))
+        self.assertNotIn('fixture-only',json.dumps(result))
+
+    def test_withdrawn_or_stale_outcome_not_accepted(self):
+        for field,value in (('suspended_at',NIGHT.isoformat()),('last_seen_at',(NIGHT-dt.timedelta(seconds=1)).isoformat())):
+            event=copy.deepcopy(self.secondary)
+            m=event['bookmakers'][0]['markets'][0]
+            if field=='suspended_at':
+                m[field]=value
+            else:
+                m['outcomes'][0][field]=value
+            self.assertEqual(odds.fallback_delta([], [event], pre.fixtures([self.event],NIGHT,TARGET),NIGHT,TARGET),[])
+
+    def test_provider_duplicate_json_reports_safe_stop(self):
+        self.transport.return_value=(dict(HEADERS),b'[{"id":"42","id":"43"}]')
+        result=self.run_it()
+        self.assertEqual((result['status'],result['failure_stage'],result['requests']),('optional_stopped','PROPLINE_JSON',1))
+        self.transport.assert_called_once()
+
+    def test_provider_quota_mismatch_no_retry(self):
+        self.transport.return_value=({'X-Daily-Limit':'1000','X-Daily-Used':'12','X-Daily-Remaining':'988'},json.dumps([self.secondary]).encode())
+        result=self.run_it()
+        self.assertEqual((result['status'],result['failure_stage'],result['requests']),('optional_stopped','PROPLINE_QUOTA',1))
+        self.transport.assert_called_once()
+
+    def test_provider_wrong_reset_no_retry(self):
+        self.transport.return_value=(dict(HEADERS,**{'X-Daily-Reset':'0'}),json.dumps([self.secondary]).encode())
+        result=self.run_it()
+        self.assertEqual((result['status'],result['failure_stage'],result['requests']),('optional_stopped','PROPLINE_QUOTA',1))
+
+    def test_provider_http_categories_and_no_retry(self):
+        for status in (400,401,403,429,503):
+            f=Mock()
+            f.return_value.getresponse.return_value.status=status
+            with self.subTest(status=status),self.assertRaises(shadow.OptionalFailure) as cm:
+                pre.bounded_transport('nhl_odds',pre.MAX_BODY,'fixture-only',connection_factory=f)
+            self.assertEqual(cm.exception.stage,'PROPLINE_HTTP_'+str(status))
+            f.return_value.request.assert_called_once()
+            f.return_value.getresponse.return_value.read1.assert_not_called()
+
+    def test_reversed_duplicate_provider_is_not_accepted(self):
+        event=copy.deepcopy(self.secondary)
+        event.update(id='other',home_team=event['away_team'],away_team=event['home_team'])
+        self.assertEqual(odds.fallback_delta([], [self.secondary,event],pre.fixtures([self.event],NIGHT,TARGET),NIGHT,TARGET),[])
 
     def test_primary_available_gap_and_preservation(self):
         primary=dict(copy.deepcopy(old.PRIMARY),sport_key=odds.SPORT)

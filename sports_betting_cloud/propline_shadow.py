@@ -40,10 +40,11 @@ class Run:
     approved: bool = False
     first_scheduled: bool = False
     manual_shadow: bool = False
+    research_shadow: bool = False
 
 
 def run_allowed(run, slot=None):
-    if run.approved is not True:
+    if run.approved is not True or (run.research_shadow and (not run.manual_shadow or run.first_scheduled)):
         return False
     if run.first_scheduled is True and run.manual_shadow is False:
         return True
@@ -83,7 +84,7 @@ class Ledger:
         now = utc(now)
         local = now.astimezone(odds.PT)
         if (not run_allowed(run) or not isinstance(run.run_id, str)
-                or not run.run_id or len(run.run_id)>128 or not 6 <= local.hour <= 7
+                or not run.run_id or len(run.run_id)>128 or not (run.research_shadow or 6 <= local.hour <= 7)
                 or not valid_observation(limit, used, at, now) or limit-used < 103):
             raise Refused('day authorization unavailable')
         day = now.date().isoformat()
@@ -98,7 +99,7 @@ class Ledger:
     def claim(self, run, slot, now):
         now = utc(now)
         if (slot not in SLOTS or not run_allowed(run, slot)
-                or not 6 <= now.astimezone(odds.PT).hour <= 7):
+                or not (run.research_shadow or 6 <= now.astimezone(odds.PT).hour <= 7)):
             raise Refused('slot not authorized')
         day = now.date().isoformat()
         with self.tx() as c:
@@ -153,15 +154,15 @@ class Session:
             self.ledger.block(self.run,day)
             raise Refused('optional provider stopped') from None
 
-    def nhl(self, primary, games, transport):
+    def nhl(self, primary, games, transport, target_day=None):
         now=utc(self.clock())
-        if not odds.needs_fallback(primary,games,now):
+        if not odds.needs_fallback(primary,games,now,target_day):
             return []
         def consume(headers,raw):
             h={k.lower():v for k,v in headers.items()}
             if int(h['x-daily-remaining'])<102:
                 raise Refused('odds reserve unavailable')
-            return odds.fallback_delta(primary,json.loads(raw),games,now)
+            return odds.fallback_delta(primary,json.loads(raw),games,now,target_day)
         return self.request('nhl_odds',transport,consume)
 
     def injuries(self, slot, transport):
@@ -195,17 +196,17 @@ def combined_events(primary,delta):
     return result
 
 
-def rehearse(primary,delta,games,now,promoted_version,predict,policy):
+def rehearse(primary,delta,games,now,promoted_version,predict,policy,*,target_day=None,research_only=False):
     """Pure shadow pipeline. `predict` is the independent promoted-model seam.
     `policy` supplies existing publisher EV/no-vig/ranking functions. No DB writes.
     Provider-only identities are shadow-only; never settle or publish these rows.
     """
     candidates=[]
-    verified=odds.verified_games(games,now)
+    verified=odds.verified_games(games,now,target_day)
     combined=combined_events(primary,delta)
     for e in combined:
         matches=[g for g in verified if odds.same_game(e,g)]
-        if len(matches)!=1 or not odds.current(e,now): continue
+        if len(matches)!=1 or not odds.current(e,now,target_day): continue
         g=matches[0]
         if sum(odds.same_game(x,g) or odds.reversed_game(x,g) for x in combined)!=1: continue
         eid=e.get('id')
@@ -213,7 +214,7 @@ def rehearse(primary,delta,games,now,promoted_version,predict,policy):
         pred=predict(g,odds.stamp(g['commence_time']))
         if pred is None: continue
         version,p=pred
-        if (not isinstance(version,str) or version!=promoted_version or not version.startswith(('rolling-homewin-v2-','nhl-context-v3-'))
+        if (not isinstance(version,str) or version!=promoted_version or not (version == 'nhl-research-candidate-20261130' if research_only else version.startswith(('rolling-homewin-v2-','nhl-context-v3-')))
                 or type(p) not in (int,float) or not math.isfinite(p) or not 0<p<1): continue
         for b in e.get('bookmakers',[]):
             for m in b.get('markets',[]):
@@ -230,4 +231,7 @@ def rehearse(primary,delta,games,now,promoted_version,predict,policy):
                         prob=prob,ev=ev,market_fair_prob=fair,model_version=version,bookmaker=b.get('title',b['key']),
                         odds_source=source,source=f"Shadow: {source} / {b.get('title',b['key'])}",espn_id=g['espn_id'],
                         new_event=bool(e.get('new_event')),shadow_only=True))
-    return policy.rank_candidates(candidates,now.astimezone(odds.PT).date())
+    ranked=policy.rank_candidates(candidates,target_day or now.astimezone(odds.PT).date())
+    if research_only:
+        ranked=[dict(p,quality='research_candidate',research_only=True,model_promoted=False) for p in ranked]
+    return ranked

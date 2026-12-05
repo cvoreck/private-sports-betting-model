@@ -46,6 +46,7 @@ class Approval:
     free_plan_confirmed: bool = False
     isolated_ledger_confirmed: bool = False
     no_paid_overage_confirmed: bool = False
+    research_only: bool = False
 
 
 def authorize(context, approval, now):
@@ -63,9 +64,9 @@ def authorize(context, approval, now):
             and isinstance(context.run_id, str) and re.fullmatch(r'[0-9]{1,20}', context.run_id)
             and context.run_id == approval.run_id
             and approval.day == now.date().isoformat()
-            and 6 <= now.astimezone(odds.PT).hour <= 7):
+            and (approval.research_only is True or 6 <= now.astimezone(odds.PT).hour <= 7)):
         raise shadow.Refused('protected single-run approval unavailable')
-    return shadow.Run('shadow:' + context.run_id, approved=True, manual_shadow=True)
+    return shadow.Run('shadow:' + context.run_id, approved=True, manual_shadow=True, research_shadow=approval.research_only)
 
 
 def strict_headers(response, cap):
@@ -142,7 +143,7 @@ def bounded_transport(slot, cap, key, *, connection_factory=None, clock=time.mon
             conn.close()
 
 
-def espn_fixture(event, now, final=False):
+def espn_fixture(event, now, final=False, target_day=None):
     """Construct oriented identity from a supplied independently sourced NHL board."""
     if not isinstance(event, dict) or (event.get('season') or {}).get('type') != 2:
         return None
@@ -174,23 +175,23 @@ def espn_fixture(event, now, final=False):
     result = dict(espn_id=eid, sport_key=odds.SPORT, regular_season=True,
                   verification_source='espn', home_team=hn, away_team=an,
                   home_team_id=hid, away_team_id=aid, commence_time=start.isoformat())
-    if not final and not odds.current(result, now):
+    if not final and not odds.current(result, now, target_day):
         return None
     return result
 
 
-def fixtures(events, now):
+def fixtures(events, now, target_day=None):
     if not isinstance(events, list) or len(events) > MAX_EVENTS:
         raise shadow.Refused('ESPN fixture input limit')
     rows = []
     for event in events:
         try:
-            row = espn_fixture(event, now)
+            row = espn_fixture(event, now, target_day=target_day)
         except (TypeError, KeyError, AttributeError, ValueError):
             continue
         if row:
             rows.append(row)
-    return odds.verified_games(rows, now)
+    return odds.verified_games(rows, now, target_day)
 
 
 def grade_shadow(pick, identity, finals, now, settlement):
@@ -228,18 +229,24 @@ def grade_shadow(pick, identity, finals, now, settlement):
 
 
 def run_shadow(*, context, approval, ledger, clock, quota, primary, espn_events,
-               promoted_version, predict, policy, transport):
+               promoted_version, predict, policy, transport, target_day=None):
     """No production IO. Injected transport is called only after explicit gates.
     Caller must use an isolated ledger and reviewed inputs; no secret discovery.
     """
     now = shadow.utc(clock())
     run = authorize(context,approval,now)
+    if approval.research_only:
+        if (type(target_day) is not dt.date or target_day not in (now.astimezone(odds.PT).date(),now.astimezone(odds.PT).date()+dt.timedelta(days=1))
+                or promoted_version != 'nhl-research-candidate-20261130'):
+            raise shadow.Refused('research target or model rejected')
+    elif target_day is not None:
+        raise shadow.Refused('target override requires research approval')
     if (not isinstance(primary,list) or len(primary)>MAX_EVENTS
             or len(json.dumps([primary,espn_events],separators=(',', ':')).encode())>MAX_INPUT
             or any(not isinstance(e,dict) or e.get('sport_key',odds.SPORT)!=odds.SPORT for e in primary)):
         raise shadow.Refused('input cap or sport rejected')
-    games = fixtures(espn_events,now)
-    if not odds.needs_fallback(primary,games,now):
+    games = fixtures(espn_events,now,target_day)
+    if not odds.needs_fallback(primary,games,now,target_day):
         return {'status':'no_gap','requests':0,'picks':[],'identities':[]}
     ledger.open_day(run,now,*quota)
     session = shadow.Session(ledger,run,clock)
@@ -249,7 +256,7 @@ def run_shadow(*, context, approval, ledger, clock, quota, primary, espn_events,
         attempts += 1
         return transport(slot,cap)
     try:
-        delta = session.nhl(primary,games,counted)
+        delta = session.nhl(primary,games,counted,target_day)
     except shadow.Refused:
         # Uncertain response or denied claim: no retry and no optional data.
         return {'status':'optional_stopped','requests':attempts,'picks':[],'identities':[]}
@@ -261,8 +268,8 @@ def run_shadow(*, context, approval, ledger, clock, quota, primary, espn_events,
                 odds.stamp(m.get('last_update')) is not None and
                 -120 <= (now-odds.stamp(m['last_update'])).total_seconds() <= 900]
         d['bookmakers'] = [b for b in d['bookmakers'] if b['markets']]
-    delta = [d for d in delta if d['bookmakers']]
-    picks = shadow.rehearse(primary,delta,games,now,promoted_version,predict,policy)
+    delta = [d for d in delta if d['bookmakers'] and (not approval.research_only or odds.current(d,now,target_day))]
+    picks = shadow.rehearse(primary,delta,games,now,promoted_version,predict,policy,target_day=target_day,research_only=approval.research_only)
     # Retain only provider-derived shadow selections and corresponding ESPN identity.
     picks = [p for p in picks if p.get('odds_source') == 'PropLine']
     ids = [g for g in games if g['espn_id'] in {p['espn_id'] for p in picks}]

@@ -42,9 +42,9 @@ def stamp(value):
         return None
 
 
-def current(event, now):
+def current(event, now, target_day=None):
     t = stamp(event.get('commence_time'))
-    return bool(t and t > now and t.astimezone(PT).date() == now.astimezone(PT).date()
+    return bool(t and t > now and t.astimezone(PT).date() == (target_day or now.astimezone(PT).date())
                 and event.get('live') in (None, False)
                 and event.get('completed') in (None, False)
                 and event.get('status') in (None, 'scheduled', 'upcoming', 'not_started', 'pre_game'))
@@ -62,13 +62,13 @@ def identity(value):
     return str(value) if type(value) in (str, int) and 0 < len(str(value)) <= 128 else ''
 
 
-def verified_games(games, now):
+def verified_games(games, now, target_day=None):
     """Caller provides independently verified ESPN identity and regular season.
     A provider's claimed ESPN ID is never accepted as verification by itself.
     """
     rows = [g for g in games if isinstance(g, dict) and g.get('sport_key') == SPORT
             and g.get('regular_season') is True and g.get('verification_source') == 'espn'
-            and identity(g.get('espn_id')) and current(g, now)]
+            and identity(g.get('espn_id')) and current(g, now, target_day)]
     return [g for g in rows if sum(identity(h['espn_id']) == identity(g['espn_id']) or same_game(h, g)
                                      for h in rows) == 1]
 
@@ -88,12 +88,12 @@ def occupied(event):
             and any(isinstance(m, dict) and m.get('key') == 'h2h' for m in b.get('markets', []))}
 
 
-def needs_fallback(primary, games, now):
-    for g in verified_games(games, now):
+def needs_fallback(primary, games, now, target_day=None):
+    for g in verified_games(games, now, target_day):
         if any(isinstance(p, dict) and reversed_game(p, g) for p in primary):
             continue
         matches = primary_matches(primary, g)
-        if not matches or (len(matches) == 1 and current(matches[0], now)
+        if not matches or (len(matches) == 1 and current(matches[0], now, target_day)
                            and identity(matches[0].get('id')) and BOOKS.keys() - occupied(matches[0])):
             return True
     return False
@@ -132,16 +132,16 @@ def moneyline_pairs(event, game, now):
     return {k: v for k, v in pairs.items() if k not in conflicts}
 
 
-def fallback_delta(primary, secondary, games, now):
+def fallback_delta(primary, secondary, games, now, target_day=None):
     """Additive delta only. Existing primary IDs/labels preserved; new games
     use a separate ESPN namespace and require model generation before publishing.
     """
     if not isinstance(secondary, list):
         raise Refused('unexpected provider response shape')
     rows = [e for e in secondary if isinstance(e, dict) and e.get('sport_key') in ('hockey_nhl', SPORT)
-            and identity(e.get('id')) and current(e, now)]
+            and identity(e.get('id')) and current(e, now, target_day)]
     result = []
-    eligible = verified_games(games, now)
+    eligible = verified_games(games, now, target_day)
     for g in eligible:
         if any(isinstance(p, dict) and reversed_game(p, g) for p in primary):
             continue
@@ -159,7 +159,7 @@ def fallback_delta(primary, secondary, games, now):
         if e.get('espn_event_id') is not None and identity(e['espn_event_id']) != identity(g['espn_id']):
             continue
         base = matches[0] if matches else g
-        if matches and (not current(base, now) or not identity(base.get('id'))
+        if matches and (not current(base, now, target_day) or not identity(base.get('id'))
                         or sum(isinstance(p, dict) and identity(p.get('id')) == identity(base['id']) for p in primary) != 1):
             continue
         event_id = identity(base['id']) if matches else 'espn:' + SPORT + ':' + identity(g['espn_id'])

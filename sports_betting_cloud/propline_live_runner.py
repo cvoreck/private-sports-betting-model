@@ -15,6 +15,8 @@ import sqlite3
 import ssl
 import sys
 import tempfile
+import time
+from urllib.parse import urlencode
 from collections import defaultdict
 from pathlib import Path
 from types import SimpleNamespace
@@ -31,6 +33,11 @@ MAX_GH_RESPONSE = 256 * 1024
 MAX_HANDOFF_AGE = 600
 MAX_HISTORY = 320
 SOURCE = 'sea-readonly-nhl-v1'
+RESEARCH_SOURCE = 'sea-readonly-nhl-research-v2'
+RESEARCH_VERSION = 'nhl-research-candidate-20261130'
+CANDIDATE_AT = '2026-11-30T12:54:34.333979+00:00'
+ESPN_HOST = 'site.api.espn.com'
+MAX_ESPN_BODY = 512 * 1024
 
 
 def fail():
@@ -97,7 +104,7 @@ def github_get(path, token, factory=http.client.HTTPSConnection):
         conn.close()
 
 
-def exact_review(context, metadata, reviews, now, digest):
+def exact_review(context, metadata, reviews, now, digest, target_day=None):
     """Validate actual GitHub API metadata and the owner's explicit review.
 
     Review comment includes manually observed quota and no-overage attestations.
@@ -129,6 +136,11 @@ def exact_review(context, metadata, reviews, now, digest):
     # Exactly one line. No secret values in comments.
     if not isinstance(comment,str) or len(comment)>512:
         fail()
+    if target_day is not None:
+        prefix='SEA_NHL_SHADOW_V2 '+target_day.isoformat()+' '
+        if not comment.startswith(prefix):
+            fail()
+        comment='SEA_NHL_SHADOW_V1 '+comment[len(prefix):]
     m=re.fullmatch(
         r'SEA_NHL_SHADOW_V1 ([0-9a-f]{40}) ([0-9]{1,20}) ([0-9]{4}-[0-9]{2}-[0-9]{2}) '
         r'([0-9]{1,4}) ([0-9]{1,4}) (\S{20,35}) ([0-9a-f]{64}) '
@@ -142,7 +154,7 @@ def exact_review(context, metadata, reviews, now, digest):
             or approved_digest!=digest or not stamp or limit!=1000
             or not shadow.valid_observation(limit,used,stamp,now) or limit-used<103):
         fail()
-    approval=pre.Approval(sha,run,day,True,True,True,True)
+    approval=pre.Approval(sha,run,day,True,True,True,True,research_only=target_day is not None)
     pre.authorize(context,approval,now)
     return approval,(limit,used,stamp)
 
@@ -164,7 +176,7 @@ def pure_functions(filename, names, constants, ns):
     return ns
 
 
-def model_and_policy(bundle,now):
+def model_and_policy(bundle,now,research_only=False):
     """Actual production pure NHL features and rank functions, no DB imports."""
     trainer=pure_functions('weekly_trainer.py',('append_history','nhl_features','sigmoid'),
                            ('NHL_FEATURES',),dict(math=math,MIN_PRIOR=5))
@@ -184,7 +196,13 @@ def model_and_policy(bundle,now):
     weights=c.get('weights')
     trained=odds.stamp(model.get('trained_at'))
     exported=odds.stamp(bundle['exported_at'])
-    if (not isinstance(version,str) or not version.startswith(('nhl-context-v3-','rolling-homewin-v2-'))
+    if research_only and (version!=RESEARCH_VERSION or trained!=odds.stamp(CANDIDATE_AT)
+            or model.get('status')!='rejected_below_baseline_threshold'
+            or model.get('train_games')!=5396 or model.get('test_games')!=1349
+            or model.get('candidate_logloss')!=0.690566752468819
+            or model.get('baseline_logloss')!=0.693147180559921):
+        fail()
+    if (not isinstance(version,str) or not (version==RESEARCH_VERSION if research_only else version.startswith(('nhl-context-v3-','rolling-homewin-v2-')))
             or not trained or trained>exported or c.get('features')!=trainer['NHL_FEATURES']
             or c.get('margin_scale')!=2.5 or not isinstance(weights,list)
             or len(weights)!=len(trainer['NHL_FEATURES'])
@@ -254,9 +272,15 @@ def validate_handoff(raw,now):
     return b,digest,version,predict,policy,len(games),len(gaps)
 
 
-def execute(env, *, clock=utcnow, get=github_get, transport=None):
+def execute(env, *, clock=utcnow, get=github_get, transport=None, board_fetch=None):
     context=context_from_env(env)
     now=shadow.utc(clock())
+    raw=env.get('SEA_NHL_SHADOW_INPUT_JSON','')
+    if not isinstance(raw,str) or not raw or len(raw.encode('utf-8'))>MAX_HANDOFF:
+        fail()
+    parsed=strict_json(raw)
+    if isinstance(parsed,dict) and parsed.get('source')==RESEARCH_SOURCE:
+        return execute_research(env,context,raw,clock=clock,get=get,transport=transport,board_fetch=board_fetch)
     if not 6<=now.astimezone(odds.PT).hour<=7:
         fail()
     key=env.get('SEA_NHL_SHADOW_KEY','')
@@ -304,13 +328,221 @@ def execute(env, *, clock=utcnow, get=github_get, transport=None):
     return metrics
 
 
+
+def target_date(value,now):
+    if not isinstance(value,str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}',value):
+        fail()
+    day=dt.date.fromisoformat(value)
+    today=now.astimezone(odds.PT).date()
+    if day not in (today,today+dt.timedelta(days=1)):
+        fail()
+    return day
+
+
+def research_handoff(raw,now):
+    """Validate the bounded, digest-bound read-only handoff before any network."""
+    if not isinstance(raw,str) or len(raw.encode('utf-8'))>MAX_HANDOFF:
+        fail()
+    raw=raw.strip()
+    bundle=strict_json(raw)
+    if not isinstance(bundle,dict) or bundle.get('source')!=RESEARCH_SOURCE:
+        fail()
+    target=target_date(bundle.get('target_day'),now)
+    exported=odds.stamp(bundle.get('exported_at'))
+    if not exported or not 0<=(now-exported).total_seconds()<=MAX_HANDOFF_AGE:
+        fail()
+    if bundle.get('espn_events') not in (None,[]):
+        fail()  # No caller-supplied fixture claims in research mode.
+    primary=bundle.get('primary')
+    present=bundle.get('cache_present')
+    cache_at=odds.stamp(bundle.get('cache_at'))
+    if (not isinstance(primary,list) or len(primary)>pre.MAX_EVENTS or type(present) is not bool
+            or any(not isinstance(e,dict) or e.get('sport_key')!=odds.SPORT for e in primary)):
+        fail()
+    if present:
+        if not cache_at or not 0<=(exported-cache_at).total_seconds()<=10800:
+            fail()
+    elif primary or bundle.get('cache_at') is not None:
+        fail()
+    if not isinstance(bundle.get('history'),list) or not bundle['history']:
+        fail()
+    # Validate candidate/history before public ESPN request, then rebuild board closure later.
+    bundle['espn_events']=[]
+    model_and_policy(bundle,now,research_only=True)
+    return bundle,target,hashlib.sha256(raw.encode('utf-8')).hexdigest()
+
+
+def espn_board(target,*,factory=http.client.HTTPSConnection,clock=time.monotonic):
+    """Exactly one public ESPN NHL scoreboard GET, no credentials, redirects or retries.
+
+    Two adjacent calendar dates handle UTC/Pacific boundaries; the actual
+    fixture filter below accepts only the explicitly approved Pacific slate.
+    """
+    if type(target) is not dt.date:
+        fail()
+    path='/apis/site/v2/sports/hockey/nhl/scoreboard?'+urlencode({
+        'dates':target.strftime('%Y%m%d')+'-'+(target+dt.timedelta(days=1)).strftime('%Y%m%d'),
+        'limit':128})
+    deadline=clock()+20
+    conn=factory(ESPN_HOST,timeout=5,context=ssl.create_default_context())
+    try:
+        conn.request('GET',path,headers={'Accept':'application/json','Accept-Encoding':'identity',
+                                      'User-Agent':'sea-nhl-shadow'})
+        response=conn.getresponse()
+        if response.status!=200 or clock()>=deadline:
+            fail()
+        h={}
+        for name,value in response.getheaders():
+            name=name.lower()
+            if name not in ('content-encoding','content-length','transfer-encoding'):
+                continue
+            if name in h:
+                fail()
+            h[name]=value.strip()
+        if h.get('content-encoding','identity').lower()!='identity':
+            fail()
+        declared=h.get('content-length')
+        if declared is not None:
+            if not re.fullmatch(r'[0-9]{1,10}',declared) or int(declared)>MAX_ESPN_BODY:
+                fail()
+            declared=int(declared)
+        if 'transfer-encoding' in h and (h['transfer-encoding'].lower()!='chunked' or declared is not None):
+            fail()
+        body=bytearray()
+        while True:
+            if clock()>=deadline:
+                fail()
+            chunk=response.read1(min(65536,MAX_ESPN_BODY+1-len(body)))
+            if not isinstance(chunk,bytes) or clock()>=deadline:
+                fail()
+            body.extend(chunk)
+            if len(body)>MAX_ESPN_BODY:
+                fail()
+            if not chunk:
+                break
+        if declared is not None and declared!=len(body):
+            fail()
+        data=strict_json(bytes(body))
+        events=data.get('events') if isinstance(data,dict) else None
+        if not isinstance(events,list) or len(events)>pre.MAX_EVENTS:
+            fail()
+        return events,len(body)
+    finally:
+        conn.close()
+
+
+def compact_board(events,now,target):
+    """Only valid regular-season future games on the selected Pacific date."""
+    if not isinstance(events,list) or len(events)>pre.MAX_EVENTS:
+        fail()
+    result=[]
+    seen=set()
+    for event in events:
+        if not isinstance(event,dict):
+            fail()
+        try:
+            g=pre.espn_fixture(event,now,target_day=target)
+        except (TypeError,KeyError,AttributeError,ValueError):
+            fail()
+        if g is None:
+            continue
+        status=(event['competitions'][0].get('status') or event.get('status') or {}).get('type') or {}
+        if status.get('name')!='STATUS_SCHEDULED':
+            continue
+        if g['espn_id'] in seen:
+            fail()
+        seen.add(g['espn_id'])
+        result.append(dict(id=g['espn_id'],date=g['commence_time'],season={'type':2},
+            competitions=[dict(status={'type':{'state':'pre','completed':False}},
+                competitors=[dict(homeAway=side,team={'id':g[side+'_team_id'],
+                    'displayName':g[side+'_team']}) for side in ('home','away')])]))
+    if len(pre.fixtures(result,now,target))!=len(result):
+        fail()
+    return result
+
+
+def execute_research(env,context,raw,*,clock,get,transport,board_fetch):
+    now=shadow.utc(clock())
+    key=env.get('SEA_NHL_SHADOW_KEY','')
+    token=env.get('SEA_SHADOW_GH_TOKEN','')
+    if not key or not token:
+        fail()
+    bundle,target,digest=research_handoff(raw,now)
+    path='/repos/'+pre.REPOSITORY+'/actions/runs/'+context.run_id
+    metadata=get(path,token)
+    reviews=get(path+'/approvals',token)
+    now=shadow.utc(clock())
+    approval,quota=exact_review(context,metadata,reviews,now,digest,target)
+    def check_fresh(at):
+        if (target_date(target.isoformat(),at)!=target
+                or not 0<=(at-odds.stamp(bundle['exported_at'])).total_seconds()<=MAX_HANDOFF_AGE
+                or not shadow.valid_observation(*quota,at)):
+            fail()
+        if bundle['cache_present'] and not 0<=(at-odds.stamp(bundle['cache_at'])).total_seconds()<=10800:
+            fail()
+    check_fresh(now)
+    # No network until exact review and handoff/credit evidence pass. ESPN is
+    # independent public data, not a second paid odds-provider request.
+    events,espn_bytes=(board_fetch or espn_board)(target)
+    now=shadow.utc(clock())
+    check_fresh(now)
+    if type(espn_bytes) is not int or not 0<=espn_bytes<=MAX_ESPN_BODY:
+        fail()
+    bundle['espn_events']=compact_board(events,now,target)
+    version,predict,policy=model_and_policy(bundle,now,research_only=True)
+    games=pre.fixtures(bundle['espn_events'],now,target)
+    # With no baseline, all verified fixtures are provider-only opportunities,
+    # not proof of incremental coverage. Never report gaps or uplift.
+    opportunities=[g for g in games if odds.needs_fallback(bundle['primary'],[g],now,target)]
+    metrics={'mode':'research_only','model':RESEARCH_VERSION,'model_promoted':False,
+             'target_day':target.isoformat(),'primary_baseline_available':bundle['cache_present'],
+             'coverage_gaps':len(opportunities) if bundle['cache_present'] else None,
+             'verified_games':len(games),'provider_opportunities':len(opportunities),
+             'espn_requests':1,'espn_response_bytes':espn_bytes,'requests':0,'response_bytes':0,
+             'quota_before':quota[0]-quota[1],'quota_after':None,'status':'not_run',
+             'shadow_selections':0,'accepted_events':0,'accepted_moneylines':0}
+    if not opportunities:
+        metrics['status']='no_eligible_games' if not games else 'no_gap'
+        return metrics
+    if any(predict(g,odds.stamp(g['commence_time'])) is None for g in opportunities):
+        fail()
+    def bounded(slot,cap):
+        check_fresh(shadow.utc(clock()))
+        metrics['requests']+=1
+        if metrics['requests']!=1:
+            fail()
+        headers,body=(transport or pre.bounded_transport)(slot,cap,key)
+        metrics['response_bytes']=len(body)
+        h={k.lower():v for k,v in headers.items()}
+        try: metrics['quota_after']=int(h['x-daily-remaining'])
+        except (KeyError,TypeError,ValueError): pass
+        return headers,body
+    with tempfile.TemporaryDirectory(prefix='sea-nhl-shadow-') as directory:
+        db=str(Path(directory)/'ledger.sqlite')
+        ledger=shadow.Ledger(lambda:sqlite3.connect(db,timeout=5))
+        with ledger.tx() as conn:
+            conn.execute(shadow.SCHEMA)
+        result=pre.run_shadow(context=context,approval=approval,ledger=ledger,clock=clock,quota=quota,
+            primary=bundle['primary'],espn_events=bundle['espn_events'],promoted_version=version,
+            predict=predict,policy=policy,transport=bounded,target_day=target)
+    if result['requests']!=metrics['requests']:
+        fail()
+    if any(p.get('research_only') is not True or p.get('model_promoted') is not False
+           or p.get('quality')!='research_candidate' for p in result['picks']):
+        fail()
+    metrics.update(status=result['status'],shadow_selections=len(result['picks']),
+                   accepted_events=result.get('accepted_events',0),
+                   accepted_moneylines=result.get('accepted_moneylines',0))
+    return metrics
+
+
 def main():
     # The only live entry point is the reviewed protected workflow.
     # Never print exceptions (including provider strings or secret values).
     try:
         metrics=execute(os.environ)
         print('SEA_SHADOW_SUMMARY '+json.dumps(metrics,separators=(',',':'),sort_keys=True))
-        return 0 if metrics['status'] in ('shadow_only','no_gap') else 2
+        return 0 if metrics['status'] in ('shadow_only','no_gap','no_eligible_games') else 2
     except Exception:
         print('SEA_SHADOW_STOP: a gate failed or execution was uncertain; do not rerun')
         return 2

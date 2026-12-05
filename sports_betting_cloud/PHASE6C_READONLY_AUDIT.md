@@ -67,3 +67,7 @@ From repository root, with a locally saved unchanged shadow ledger:
 
 Only generated files under reports/ are written locally. The input ledger
 is never rewritten. Raw ledger data is not in the GitHub artifact.
+
+## December 5 prospective checkpoint
+
+Standing authorization now permits independent offline research and validated PR work, without authorizing physical maintenance, record deletion, paid services, publisher schedule changes or PR #27. Re-run this existing draft PR's aggregate-only audit against the current frozen ledger (observed head c7c6bdb8686df6e2b1c13c8c2583599e4015fe50). Verify the exact evaluated ledger revision in the completed report. No source ledger write, database query, new vendor call, production activation or promotion. Keep this audit draft unmerged pending review of the current results; no new recurring workflow. The repository is public; report aggregate statistics only. The existing sample checkpoint and no-promotion interpretation remain unchanged.

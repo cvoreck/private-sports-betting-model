@@ -441,13 +441,14 @@ def research_handoff(raw,now,*,reuse=False):
 def espn_board(target,*,factory=http.client.HTTPSConnection,clock=time.monotonic):
     """Exactly one public ESPN NHL scoreboard GET, no credentials, redirects or retries.
 
-    Two adjacent calendar dates handle UTC/Pacific boundaries; the actual
-    fixture filter below accepts only the explicitly approved Pacific slate.
+    The site scoreboard rejects date ranges with HTTP 400. Query the approved
+    date only; coverage may be incomplete around calendar boundaries. The
+    fixture filter still accepts only the approved Pacific slate.
     """
     if type(target) is not dt.date:
         reject('ESPN_TARGET')
     path='/apis/site/v2/sports/hockey/nhl/scoreboard?'+urlencode({
-        'dates':target.strftime('%Y%m%d')+'-'+(target+dt.timedelta(days=1)).strftime('%Y%m%d'),
+        'dates':target.strftime('%Y%m%d'),
         'limit':128})
     deadline=clock()+20
     conn=gate('ESPN_CONNECT',lambda: factory(ESPN_HOST,timeout=5,context=ssl.create_default_context()))
@@ -597,6 +598,7 @@ def execute_research(env,context,raw,*,clock,get,transport,board_fetch,diagnosti
              'coverage_gaps':len(opportunities) if bundle['cache_present'] else None,
              'verified_games':len(games),'provider_opportunities':len(opportunities),
              'espn_requests':1,'espn_response_bytes':espn_bytes,'requests':0,'response_bytes':0,
+             'espn_query_date':target.isoformat(),'espn_full_slate_verified':False,
              'quota_before':quota[0]-quota[1],'quota_after':None,'status':'not_run',
              'shadow_selections':0,'accepted_events':0,'accepted_moneylines':0}
     if not opportunities:

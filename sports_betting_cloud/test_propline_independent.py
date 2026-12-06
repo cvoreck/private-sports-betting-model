@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import propline_live_runner as live
 import propline_odds as odds
@@ -98,9 +98,11 @@ class TestIndependent(unittest.TestCase):
         pf=Mock()
         reset=int(dt.datetime(2026,12,6,tzinfo=dt.timezone.utc).timestamp())
         pf.return_value.getresponse.return_value=response([self.secondary],list(HEADERS)+[('X-Daily-Reset',str(reset))])
-        result=live.execute(self.env,clock=lambda:NIGHT,get=self.get,
-            board_fetch=lambda day:live.espn_board(day,factory=ef),
-            transport=lambda slot,cap:pre.bounded_transport(slot,cap,'fixture-only',connection_factory=pf))
+        # Use the actual default provider transport, not a mock with a
+        # different function signature. Only the socket factory is replaced.
+        with patch.object(pre.http.client,'HTTPSConnection',pf):
+            result=live.execute(self.env,clock=lambda:NIGHT,get=self.get,
+                board_fetch=lambda day:live.espn_board(day,factory=ef))
         self.assertEqual((result['status'],result.get('failure_stage'),result['requests'],result['espn_requests'],result['accepted_moneylines'],result['shadow_selections']),('shadow_only',None,1,1,1,1),msg=json.dumps(result,sort_keys=True))
         ef.return_value.request.assert_called_once()
         pf.return_value.request.assert_called_once()

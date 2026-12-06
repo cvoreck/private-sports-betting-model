@@ -607,15 +607,29 @@ def execute_research(env,context,raw,*,clock,get,transport,board_fetch,diagnosti
     if any(predict(g,odds.stamp(g['commence_time'])) is None for g in opportunities):
         reject('RESEARCH_FEATURES')
     def bounded(slot,cap):
-        gate('PRE_PROPLINE_FRESHNESS',check_fresh,shadow.utc(clock()))
+        try:
+            gate('PRE_PROPLINE_FRESHNESS',check_fresh,shadow.utc(clock()))
+        except StageFailure:
+            raise shadow.OptionalFailure('PRE_PROPLINE_FRESHNESS') from None
         metrics['requests']+=1
         if metrics['requests']!=1:
             fail()
         headers,body=(transport or pre.bounded_transport)(slot,cap,key)
         metrics['response_bytes']=len(body)
         h={k.lower():v for k,v in headers.items()}
-        try: metrics['quota_after']=int(h['x-daily-remaining'])
-        except (KeyError,TypeError,ValueError): pass
+        try:
+            limit,used,left=(int(h['x-daily-'+k]) for k in ('limit','used','remaining'))
+            metrics['quota_after']=left
+            # The protected research run permits exactly one account request.
+            # A different increment is evidence of concurrent activity or mismatch.
+            if limit!=quota[0] or used!=quota[1]+1 or left!=limit-used or left<102:
+                raise ValueError('quota mismatch')
+            if 'x-daily-reset' in h:
+                next_day=dt.datetime.combine(quota[2].date()+dt.timedelta(days=1),dt.time(),tzinfo=dt.timezone.utc)
+                if int(h['x-daily-reset'])!=int(next_day.timestamp()):
+                    raise ValueError('quota reset mismatch')
+        except (KeyError,TypeError,ValueError):
+            raise shadow.OptionalFailure('PROPLINE_QUOTA') from None
         return headers,body
     with tempfile.TemporaryDirectory(prefix='sea-nhl-shadow-') as directory:
         db=str(Path(directory)/'ledger.sqlite')
@@ -625,8 +639,13 @@ def execute_research(env,context,raw,*,clock,get,transport,board_fetch,diagnosti
         result=gate('SHADOW_EXECUTION',pre.run_shadow,context=context,approval=approval,ledger=ledger,clock=clock,quota=quota,
             primary=bundle['primary'],espn_events=bundle['espn_events'],promoted_version=version,
             predict=predict,policy=policy,transport=bounded,target_day=target)
-    if result['requests']!=metrics['requests']:
+    if result['requests']!=metrics['requests'] and not (
+            result['status']=='optional_stopped' and result.get('failure_stage')=='PRE_PROPLINE_FRESHNESS'
+            and result['requests']==1 and metrics['requests']==0):
         fail()
+    if result['status']=='optional_stopped':
+        stage=result.get('failure_stage')
+        metrics['failure_stage']=stage if stage in shadow.OPTIONAL_STAGES else 'PROPLINE_UNCLASSIFIED'
     if any(p.get('research_only') is not True or p.get('model_promoted') is not False
            or p.get('quality')!='research_candidate' for p in result['picks']):
         fail()

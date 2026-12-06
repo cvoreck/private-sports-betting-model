@@ -22,6 +22,22 @@ class Refused(odds.Refused):
     pass
 
 
+# Public diagnostics carry only fixed categories, never raw exception text.
+OPTIONAL_STAGES = frozenset((
+    'PROPLINE_SCOPE', 'PROPLINE_CREDENTIAL', 'PROPLINE_TRANSPORT',
+    'PROPLINE_HEADERS', 'PROPLINE_BODY', 'PROPLINE_JSON',
+    'PROPLINE_MATCHING', 'PROPLINE_QUOTA', 'PROPLINE_CLAIM',
+    'PRE_PROPLINE_FRESHNESS', 'PROPLINE_UNCLASSIFIED',
+)) | frozenset('PROPLINE_HTTP_' + str(n) for n in
+    (301, 302, 307, 308, 400, 401, 403, 404, 429, 500, 502, 503, 504)) | {'PROPLINE_HTTP_OTHER'}
+
+
+class OptionalFailure(Refused):
+    def __init__(self, stage):
+        self.stage = stage if stage in OPTIONAL_STAGES else 'PROPLINE_UNCLASSIFIED'
+        super().__init__('optional provider stopped')
+
+
 def utc(t):
     if not isinstance(t, dt.datetime) or t.tzinfo is None:
         raise Refused('aware timestamp required')
@@ -140,19 +156,26 @@ class Session:
         self.ledger,self.run,self.clock = ledger,run,clock
 
     def request(self, slot, transport, consume):
-        day=self.ledger.claim(self.run,slot,self.clock())
+        try:
+            day=self.ledger.claim(self.run,slot,self.clock())
+        except Refused:
+            raise OptionalFailure('PROPLINE_CLAIM') from None
+        stage='PROPLINE_TRANSPORT'
         try:
             headers,raw=transport(slot,CAPS[slot])
+            stage='PROPLINE_BODY'
             if not isinstance(raw,bytes) or len(raw)>CAPS[slot]:
                 raise Refused('response exceeds cap')
+            stage='PROPLINE_JSON'
             result=consume(headers,raw)
+            stage='PROPLINE_QUOTA'
             self.ledger.finish(self.run,slot,day,headers,self.clock())
             return result
-        except Exception:
+        except Exception as exc:
             # If persisting the block fails, the committed in-flight marker still
             # prevents subsequent claims. Never retry transport or refund a slot.
             self.ledger.block(self.run,day)
-            raise Refused('optional provider stopped') from None
+            raise OptionalFailure(exc.stage if isinstance(exc,OptionalFailure) else stage) from None
 
     def nhl(self, primary, games, transport, target_day=None):
         now=utc(self.clock())
@@ -160,9 +183,19 @@ class Session:
             return []
         def consume(headers,raw):
             h={k.lower():v for k,v in headers.items()}
-            if int(h['x-daily-remaining'])<102:
-                raise Refused('odds reserve unavailable')
-            return odds.fallback_delta(primary,json.loads(raw),games,now,target_day)
+            try:
+                if int(h['x-daily-remaining'])<102:
+                    raise Refused('odds reserve unavailable')
+            except Exception:
+                raise OptionalFailure('PROPLINE_QUOTA') from None
+            try:
+                data=odds.strict_json(raw)
+            except Exception:
+                raise OptionalFailure('PROPLINE_JSON') from None
+            try:
+                return odds.fallback_delta(primary,data,games,now,target_day)
+            except Exception:
+                raise OptionalFailure('PROPLINE_MATCHING') from None
         return self.request('nhl_odds',transport,consume)
 
     def injuries(self, slot, transport):

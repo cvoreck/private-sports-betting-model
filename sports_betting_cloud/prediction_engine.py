@@ -258,10 +258,11 @@ def trained_home_probability(event, history, sport, weights, asof):
          else trained_features(hid, aid, history, sport))
     return trained_sigmoid(sum(a*b for a,b in zip(weights, x))) if x and len(x) == len(weights) else None
 
-def main():
+def main(nhl_handoff_sink=None):
     logging.basicConfig(level=logging.INFO,format='%(levelname)s %(message)s')
     now=datetime.now(timezone.utc);today=now.astimezone(PT).date()
     counts={'events':0,'matched':0,'regular':0,'moneyline_predictions':0,'spread_predictions':0,'total_predictions':0,'trained_moneyline_events':0,'no_trained_model':0,'insufficient_team_history':0,'college_events_awaiting_ap_verification':0,'trained_noncollege_events':0,'cached_odds_events':0,'missing_commence_time':0,'already_started':0,'other_pacific_date':0,'unmatched_espn':0,'non_regular_season':0,'missing_event_id':0}
+    nhl_capture = []
     with psycopg.connect(os.environ['DATABASE_URL'],row_factory=dict_row) as conn:
         conn.execute(SCHEMA)
         conn.execute(NHL_SHADOW_SCHEMA)
@@ -376,9 +377,13 @@ def main():
                     # The publisher applies its same-bookmaker market-aware
                     # adjustment to the published pick, avoiding double shrinkage
                     # and preserving a raw baseline for future audits.
+                    saved = 0
                     for team,prob in ((hn,p),(an,1-p)):
                         if save_prediction(conn,eid,'h2h',team,None,prob,now,trained_model[0]):
                             counts['moneyline_predictions']+=1
+                            saved += 1
+                    if nhl_handoff_sink is not None and sport_key == 'icehockey_nhl' and saved == 2:
+                        nhl_capture.append((event, e, trained_model[0], p, now))
                 if sport not in ('NBA','NHL','NFL') or len(home_games)<4 or len(away_games)<4:continue
                 # Independent expected scores: average own points scored and opponent points allowed.
                 home_mean=(statistics.mean(x['scored'] for x in home_games)+statistics.mean(x['allowed'] for x in away_games))/2
@@ -419,4 +424,12 @@ def main():
                          json.dumps(sport_funnel, sort_keys=True))
         logging.info('Prediction engine funnel: %s',counts)
         logging.warning('Raw trained moneyline predictions are retained for auditing; publisher applies provisional market-aware adjustment. Experimental spreads/totals are generated for shadow evaluation only, not published. College requires AP Top 25 verification; no props or injury model.')
+    # Only deliver after the prediction transaction has successfully committed.
+    # No extra database reads or scoreboard requests; no on-disk artifact.
+    if nhl_handoff_sink is not None:
+        from propline_cutover import build_handoff
+        try:
+            nhl_handoff_sink(build_handoff(nhl_capture, os.environ, now))
+        except Exception:
+            logging.warning('Optional NHL handoff unavailable; primary remains usable')
 if __name__=='__main__':main()

@@ -1,0 +1,25 @@
+name: SEA synthetic physical reclamation rehearsal
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'sports_betting_cloud/rehearse_physical_reclamation.py'
+      - '.github/workflows/sea-reclamation-rehearsal.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/reclamation-rehearsal-20261205'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Synthetic isolated PostgreSQL 17.11 rewrite
+        env:
+          DATABASE_URL: ''
+          SUPABASE_SERVICE_ROLE_KEY: ''
+          SEA_METRICS_SECRET_KEY: ''
+          PROPLINE_API_KEY: ''
+        run: python3 sports_betting_cloud/rehearse_physical_reclamation.py

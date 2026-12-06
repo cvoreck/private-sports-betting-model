@@ -1,7 +1,7 @@
 {
   "accuracy_comparisons_exclude_abstentions": true,
   "candidate_screening": {
-    "stale_or_late_snapshot": 28,
+    "stale_or_late_snapshot": 24,
     "valid_capture_candidates": 0
   },
   "capture_this_run": {
@@ -13,7 +13,7 @@
   "database_writes": 0,
   "evaluation_mode": "IMMUTABLE_PROSPECTIVE_SHADOW_GRADING",
   "first_capture_per_sport_event_market_version": true,
-  "generated_at": "2026-12-05T22:37:59.340533+00:00",
+  "generated_at": "2026-12-06T12:58:53.543144+00:00",
   "github_branch_write": true,
   "grading_database_read_counts": {
     "americanfootball_nfl": {
@@ -23,10 +23,10 @@
       "windows": 6
     },
     "basketball_nba": {
-      "espn_snapshot_candidates": 0,
+      "espn_snapshot_candidates": 141,
       "rows": 117,
       "snapshot_finals_added": 0,
-      "windows": 3
+      "windows": 4
     },
     "icehockey_nhl": {
       "espn_snapshot_candidates": 146,
@@ -38,11 +38,10 @@
   "grading_this_run": {
     "counts": {
       "already_graded": 503,
-      "awaiting_result_lag": 4,
-      "later_quote_observed": 101
+      "later_quote_observed": 105
     },
     "pending_reasons": {
-      "FINAL_NOT_FOUND": 8
+      "FINAL_NOT_FOUND": 12
     }
   },
   "grading_wait_hours_after_start": 24,
@@ -161,14 +160,14 @@
         "captured": 115,
         "graded": 113,
         "graded_non_abstained": 113,
-        "line_movement_sample": 9,
+        "line_movement_sample": 11,
         "mean_absolute_error": {
           "anchored": 10.2484,
           "baseline": 10.2591,
           "market": 10.2301,
           "trained": 10.5997
         },
-        "mean_later_observed_line_shift": -0.6111,
+        "mean_later_observed_line_shift": -0.5,
         "nonpush_conditional_brier": {
           "market_no_vig": 0.249988,
           "shadow_heuristic": 0.250544
@@ -195,14 +194,14 @@
         "captured": 115,
         "graded": 113,
         "graded_non_abstained": 113,
-        "line_movement_sample": 9,
+        "line_movement_sample": 11,
         "mean_absolute_error": {
           "anchored": 15.0398,
           "baseline": 16.2388,
           "market": 15.0221,
           "trained": 16.2399
         },
-        "mean_later_observed_line_shift": -0.9444,
+        "mean_later_observed_line_shift": -0.7727,
         "nonpush_conditional_brier": {
           "market_no_vig": 0.249056,
           "shadow_heuristic": 0.249472

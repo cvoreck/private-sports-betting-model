@@ -33732,7 +33732,13 @@
       "grade": null,
       "grade_sha256": null,
       "key": "basketball_nba|9a5909940102f54ed4492ad19236373b|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "draftkings",
+        "captured_at": "2026-12-02T17:38:48.075295+00:00",
+        "delta_from_frozen_reference": 0.0,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": -1.5
+      }
     },
     {
       "first_recorded_at": "2026-12-02T13:39:56.016623+00:00",
@@ -33780,7 +33786,13 @@
       "grade": null,
       "grade_sha256": null,
       "key": "basketball_nba|9a5909940102f54ed4492ad19236373b|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "draftkings",
+        "captured_at": "2026-12-02T17:38:48.075295+00:00",
+        "delta_from_frozen_reference": 0.0,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": 229.5
+      }
     },
     {
       "first_recorded_at": "2026-12-02T13:39:56.016623+00:00",
@@ -33828,7 +33840,13 @@
       "grade": null,
       "grade_sha256": null,
       "key": "basketball_nba|efc7c7c4a8de1f77ebb8ecd5d7282038|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "draftkings",
+        "captured_at": "2026-12-02T17:38:48.075295+00:00",
+        "delta_from_frozen_reference": 0.0,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": -8.5
+      }
     },
     {
       "first_recorded_at": "2026-12-02T13:39:56.016623+00:00",
@@ -33876,9 +33894,15 @@
       "grade": null,
       "grade_sha256": null,
       "key": "basketball_nba|efc7c7c4a8de1f77ebb8ecd5d7282038|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "draftkings",
+        "captured_at": "2026-12-02T17:38:48.075295+00:00",
+        "delta_from_frozen_reference": 0.0,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": 222.5
+      }
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-05T22:37:59.340533+00:00"
+  "updated_at": "2026-12-06T12:58:53.543144+00:00"
 }

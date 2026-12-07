@@ -3,6 +3,8 @@ name: Phase 6C Read-Only Performance Validation
 on:
   pull_request:
     paths:
+      - 'sports_betting_cloud/phase7_nhl_frozen_candidate.py'
+      - 'sports_betting_cloud/test_phase7_nhl_frozen_candidate.py'
       - 'sports_betting_cloud/phase7_calibration_research.py'
       - 'sports_betting_cloud/test_phase7_calibration_research.py'
       - 'sports_betting_cloud/phase6c_readonly_audit.py'
@@ -30,12 +32,15 @@ jobs:
           python -m py_compile sports_betting_cloud/phase6c_readonly_audit.py
           python -m unittest discover -s sports_betting_cloud -p test_phase6c_readonly_audit.py -v
           python -m unittest discover -s sports_betting_cloud -p test_phase7_calibration_research.py -v
+          python -m unittest discover -s sports_betting_cloud -p test_phase7_nhl_frozen_candidate.py -v
       - name: Read-only fetch of current frozen shadow ledger
         shell: bash
         run: |
           set -euo pipefail
           git fetch --no-tags --depth=1 origin +refs/heads/phase6b-shadow-ledger:refs/remotes/origin/phase6b-shadow-ledger
           git show refs/remotes/origin/phase6b-shadow-ledger:phase6b_shadow_ledger.json > "$RUNNER_TEMP/phase6b_input.json"
+          git fetch --no-tags --depth=1 origin 2d0db0db2e1e12c87cdf4dfc469b8069b050001a
+          git show 2d0db0db2e1e12c87cdf4dfc469b8069b050001a:phase6b_shadow_ledger.json > "$RUNNER_TEMP/phase7_baseline.json"
           echo "LEDGER_COMMIT=$(git rev-parse refs/remotes/origin/phase6b-shadow-ledger)" >> "$GITHUB_ENV"
       - name: Produce read-only performance report
         shell: bash
@@ -48,6 +53,7 @@ jobs:
             --report-md reports/phase6c_audit.md
           cat reports/phase6c_audit.md
           python sports_betting_cloud/phase7_calibration_research.py --ledger "$RUNNER_TEMP/phase6b_input.json" --ledger-commit "$LEDGER_COMMIT"
+          python sports_betting_cloud/phase7_nhl_frozen_candidate.py --baseline "$RUNNER_TEMP/phase7_baseline.json" --current "$RUNNER_TEMP/phase6b_input.json"
       - name: Upload AGGREGATE report only (no raw ledger artifact)
         uses: actions/upload-artifact@v4
         with:

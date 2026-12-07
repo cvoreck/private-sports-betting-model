@@ -1,7 +1,7 @@
 {
   "accuracy_comparisons_exclude_abstentions": true,
   "candidate_screening": {
-    "stale_or_late_snapshot": 4,
+    "stale_or_late_snapshot": 2,
     "valid_capture_candidates": 0
   },
   "capture_this_run": {
@@ -13,7 +13,7 @@
   "database_writes": 0,
   "evaluation_mode": "IMMUTABLE_PROSPECTIVE_SHADOW_GRADING",
   "first_capture_per_sport_event_market_version": true,
-  "generated_at": "2026-12-06T22:41:02.189102+00:00",
+  "generated_at": "2026-12-07T14:50:59.387368+00:00",
   "github_branch_write": true,
   "grading_database_read_counts": {
     "americanfootball_nfl": {

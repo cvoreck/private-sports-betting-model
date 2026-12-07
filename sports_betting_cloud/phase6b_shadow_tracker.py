@@ -563,28 +563,41 @@ def fetch_relevant_finals(conn, ledger, now):
     return dict(fetched), read_counts
 
 
-def perform(conn, ledger, now, capture_window_hours=DEFAULT_CAPTURE_WINDOW_HOURS):
+def perform(conn, ledger, now, capture_window_hours=DEFAULT_CAPTURE_WINDOW_HOURS, *, clock=None):
     from psycopg.rows import dict_row
     from phase6a_market_anchor_shadow import produce_report, SPORTS
-    from phase5b_real_line_backtest import gather_events
-    conn.execute('SET TRANSACTION READ ONLY')
-    prospective = produce_report(conn, now)
-    candidates, cnt = extract_candidates(prospective, now, capture_window_hours)
+    # A single consistent read-only snapshot for forecast and grading inputs.
+    conn.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
+    conn.execute("SET LOCAL statement_timeout='60s'")
+    conn.execute("SET LOCAL lock_timeout='2s'")
+    events_by_sport = {}
+    prospective = produce_report(conn, now, max_capture_age=MAX_CAPTURE_AGE,
+                                 event_cache=events_by_sport)
+    # Never backdate actual capture to the beginning of a slow calculation.
+    captured_at = (clock or (lambda: dt.datetime.now(UTC)))()
+    if captured_at < now:
+        raise ValueError('capture clock regressed')
+    candidates, cnt = extract_candidates(prospective, captured_at, capture_window_hours)
+    now = captured_at
     capture = add_new_forecasts(ledger, candidates, now)
     # Only read completed-game score windows tied to recorded forecasts.
     # This avoids a redundant full-history scoreboard download each run.
     finals_by_sport, final_read_counts = fetch_relevant_finals(conn, ledger, now)
-    events_by_sport = {}
-    # Line-movement audit is optional: if no past snapshots exist, keep null.
+    # Optional line movement reuses the complete odds read when available.
+    # With no recent data, defer this diagnostic instead of scanning all odds
+    # a second time. Existing line movement and immutable grades are untouched.
     relevant_sports = {r['forecast']['sport'] for r in ledger['forecasts']
                        if now >= stamp(r['forecast']['event_start'])+RESULTS_LAG}
-    for sport in sorted(relevant_sports):
-        events_by_sport[sport] = gather_events(conn, sport, collections.Counter())
+    deferred = sorted(relevant_sports-set(events_by_sport))
     grading = apply_grades(ledger, finals_by_sport, events_by_sport, now)
     conn.rollback()
     ledger['updated_at'] = utc_iso(now)
     report = summarize(ledger, now, capture, grading, dict(cnt), capture_window_hours)
     report['grading_database_read_counts'] = final_read_counts
+    report['capture_source_counts'] = {sport: {'status': value['status'], 'counts': value['counts']}
+                                      for sport,value in prospective['sports'].items()}
+    report['line_movement_deferred_sports'] = deferred
+    report['odds_history_reads_reused_sports'] = sorted(events_by_sport)
     return report
 
 

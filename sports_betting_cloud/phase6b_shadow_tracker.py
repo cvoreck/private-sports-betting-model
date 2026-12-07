@@ -529,7 +529,7 @@ def fetch_relevant_finals(conn, ledger, now):
                 d += dt.timedelta(days=1)
         if not days:
             continue
-        sql = ("""SELECT DISTINCT ON (event_id) event_id,
+        sql = ("""SELECT event_id,
                  CASE WHEN jsonb_typeof(payload)='object'
                        AND jsonb_typeof(payload->'competitions')='array'
                        AND jsonb_typeof(payload#>'{competitions,0}')='object'
@@ -551,12 +551,16 @@ def fetch_relevant_finals(conn, ledger, now):
                                   WITH ORDINALITY AS x(v,n)),'[]'::jsonb)
                      )))
                   ELSE payload END AS payload, collected_at
-                 FROM historical_snapshots
-                 WHERE source='espn' AND category='game' AND sport=%s
-                   AND item_key=ANY(%s)
-                   AND payload #>> '{status,type,completed}'='true'
-                   AND collected_at <= %s
-                 ORDER BY event_id, collected_at DESC, id DESC""")
+                 FROM (
+                     SELECT DISTINCT ON (event_id) event_id,payload,collected_at,id
+                     FROM historical_snapshots
+                     WHERE source='espn' AND category='game' AND sport=%s
+                       AND item_key=ANY(%s)
+                       AND payload #>> '{status,type,completed}'='true'
+                       AND collected_at <= %s
+                     ORDER BY event_id, collected_at DESC, id DESC
+                 ) AS latest
+                 ORDER BY event_id""")
         snapshot_rows = conn.execute(sql, (sport, sorted(days), now)).fetchall()
         read_counts[sport]['espn_snapshot_candidates'] = len(snapshot_rows)
         from compact_history import parse_final

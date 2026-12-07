@@ -535,7 +535,7 @@ def fetch_relevant_finals(conn, ledger, now):
                        AND jsonb_typeof(payload#>'{competitions,0}')='object'
                        AND jsonb_typeof(payload#>'{competitions,0,competitors}')='array'
                        AND NOT EXISTS (
-                           SELECT 1 FROM jsonb_array_elements(payload#>'{competitions,0,competitors}') AS x(v)
+                           SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(payload#>'{competitions,0,competitors}')='array' THEN payload#>'{competitions,0,competitors}' ELSE '[]'::jsonb END) AS x(v)
                            WHERE jsonb_typeof(x.v) IS DISTINCT FROM 'object'
                        )
                   THEN (SELECT coalesce(jsonb_object_agg(k,v),'{}'::jsonb)

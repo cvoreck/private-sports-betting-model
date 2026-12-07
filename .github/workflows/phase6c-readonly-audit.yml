@@ -3,6 +3,8 @@ name: Phase 6C Read-Only Performance Validation
 on:
   pull_request:
     paths:
+      - 'sports_betting_cloud/phase7_calibration_research.py'
+      - 'sports_betting_cloud/test_phase7_calibration_research.py'
       - 'sports_betting_cloud/phase6c_readonly_audit.py'
       - 'sports_betting_cloud/test_phase6c_readonly_audit.py'
       - 'sports_betting_cloud/PHASE6C_READONLY_AUDIT.md'
@@ -27,6 +29,7 @@ jobs:
         run: |
           python -m py_compile sports_betting_cloud/phase6c_readonly_audit.py
           python -m unittest discover -s sports_betting_cloud -p test_phase6c_readonly_audit.py -v
+          python -m unittest discover -s sports_betting_cloud -p test_phase7_calibration_research.py -v
       - name: Read-only fetch of current frozen shadow ledger
         shell: bash
         run: |
@@ -44,6 +47,7 @@ jobs:
             --report-json reports/phase6c_audit.json \
             --report-md reports/phase6c_audit.md
           cat reports/phase6c_audit.md
+          python sports_betting_cloud/phase7_calibration_research.py --ledger "$RUNNER_TEMP/phase6b_input.json" --ledger-commit "$LEDGER_COMMIT"
       - name: Upload AGGREGATE report only (no raw ledger artifact)
         uses: actions/upload-artifact@v4
         with:

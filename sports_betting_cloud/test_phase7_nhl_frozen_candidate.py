@@ -7,6 +7,7 @@ from test_phase6c_readonly_audit import item,ledger,rehash,NOW
 def row(i,day=9,graded=True):
     r=item(eid=str(i),grade_present=graded,model_version=c.MANIFEST['source_model'])
     f=r['forecast'];f['sport']='icehockey_nhl'
+    r['key']='|'.join(str(f[x]) for x in ('sport','odds_event_id','market','model_version'))
     freeze=dt.datetime(2026,12,day,tzinfo=dt.timezone.utc)+dt.timedelta(minutes=i)
     start=freeze+dt.timedelta(hours=1)
     r['first_recorded_at']=freeze.isoformat()

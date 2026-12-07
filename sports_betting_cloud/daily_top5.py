@@ -14,7 +14,6 @@ from psycopg.rows import dict_row
 import requests
 
 import matchup_research as mr
-import injury_fallbacks as injury_extra
 from espn_event_match import scoreboard_params
 
 PT = ZoneInfo('America/Los_Angeles')
@@ -116,7 +115,7 @@ def odds_events(conn, key, today):
         (key,today.isoformat())).fetchone()
     return (row['payload'].get('events') or []) if row else []
 
-def find_candidates(conn, today, now):
+def find_candidates(conn, today, now, fallback=None, nhl_handoff=None):
     candidates = []
     approved_diagnostics = {}
     closest_trained = {}
@@ -135,6 +134,10 @@ def find_candidates(conn, today, now):
             # Missing subscription coverage is visible in logs, not silently invented.
             logging.warning('Odds unavailable for %s: %s', sport, exc)
             continue
+        optional_slots = set()
+        if key == 'icehockey_nhl' and fallback is not None and nhl_handoff is not None:
+            from propline_cutover import merge_nhl
+            events, optional_slots = merge_nhl(events, promoted.get(key), nhl_handoff, fallback, now)
         logging.info('%s: read %s cached odds events', sport, len(events))
         # Diagnostics only. Reuse events, verification rows, and prediction rows
         # already read by the publisher; NO extra SQL or vendor/API calls.
@@ -182,6 +185,7 @@ def find_candidates(conn, today, now):
             for bookmaker in event.get('bookmakers', []):
                 for market in bookmaker.get('markets', []):
                     mkey = market.get('key')
+                    optional = (event_id, bookmaker.get('key'), mkey) in optional_slots
                     if mkey not in ('h2h', 'spreads', 'totals'):
                         continue
                     for outcome in market.get('outcomes', []):
@@ -267,6 +271,8 @@ def find_candidates(conn, today, now):
                             'odds': int(odds), 'prob': p, 'edge_pp': 100*(p-american_break_even(odds)),
                             'ev': ev, 'market_fair_prob': fair_prob, 'start': start, 'bookmaker': bookmaker.get('title','Unknown'),
                             'model_version': prediction['model_version'],
+                            'odds_source': 'PropLine' if optional else 'The Odds API',
+                            'quote_at': market.get('last_update') if optional else None,
                             'verification_source': verified['verification_source'],
                             'context': dict(context) if context else {}
                         })
@@ -452,7 +458,7 @@ def _existing_note_lines(notes, prefix):
             if line.startswith(prefix) and line[len(prefix):].strip()]
 
 
-def refresh_existing_card_research(conn, today):
+def refresh_existing_card_research(conn, today, fallback=None):
     """Research existing picks from ESPN by matchup, without changing bet details.
 
     Previous code only joined prediction_context rows generated for the *current*
@@ -510,9 +516,10 @@ def refresh_existing_card_research(conn, today):
                 start = datetime.fromisoformat(event['date'].replace('Z', '+00:00'))
                 event_injuries = mr.supplement_event_injuries(
                     event, sport, league_injuries, home, away, summary_cache)
-                if sport in ('College Football', 'College Basketball'):
-                    event_injuries = injury_extra.supplement_college(
-                        sport, event, event_injuries, home, away, start)
+                if sport in ('College Football', 'College Basketball') and fallback is not None:
+                    from propline_cutover import merge_college
+                    event_injuries = merge_college(fallback, sport, event, event_injuries, home, away, start)
+                # Cutover: no legacy direct PropLine transport, even on missing evidence.
                 why, risks = mr.research(event, sport, home, away, recent, start,
                                          injury_reports=event_injuries)
             except (ValueError, KeyError, TypeError, requests.RequestException) as exc:
@@ -561,6 +568,14 @@ def record_card_run(conn, card_date, status, candidates, published):
       (card_date, status, candidates, published, detail))
 
 
+def optional_quote_current(candidate, at):
+    try:
+        quote = datetime.fromisoformat(candidate['quote_at'].replace('Z', '+00:00'))
+        return quote.tzinfo is not None and -120 <= (at-quote).total_seconds() <= 900
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return False
+
+
 def upcoming_at_publication(candidates, card_date, now):
     """Fail closed for elapsed starts, including time spent ranking or waiting for locks.
 
@@ -572,10 +587,11 @@ def upcoming_at_publication(candidates, card_date, now):
             if isinstance(c.get('start'), datetime)
             and c['start'].tzinfo is not None
             and c['start'].astimezone(PT).date() == card_date
-            and c['start'] > cutoff]
+            and c['start'] > cutoff
+            and (c.get('odds_source') != 'PropLine' or optional_quote_current(c, cutoff))]
 
 
-def main():
+def main(fallback=None, nhl_handoff=None):
     logging.basicConfig(level=logging.INFO, format='%(levelname)s %(message)s')
     now = datetime.now(timezone.utc)
     local = now.astimezone(PT)
@@ -593,10 +609,10 @@ def main():
             existing = conn.execute('''SELECT count(*) AS n FROM picks
               WHERE date=%s AND kind='Hypothetical' AND rank IS NOT NULL''', (today.isoformat(),)).fetchone()['n']
             if existing:
-                refreshed = refresh_existing_card_research(conn, today)
+                refreshed = refresh_existing_card_research(conn, today, fallback=fallback)
                 logging.info('Already have %s ranked hypothetical picks for %s; refreshed research on %s, preserved picks', existing, today, refreshed)
                 return
-        candidates = find_candidates(conn, today, now)
+        candidates = find_candidates(conn, today, now, fallback=fallback, nhl_handoff=nhl_handoff)
         top = rank_candidates(upcoming_at_publication(candidates, today, datetime.now(timezone.utc)), today)
         # Diagnostic summary reflects the chosen card, not merely eligible quotes.
         # Computed from in-memory selections; no extra SQL and no ranking changes.
@@ -685,7 +701,7 @@ def main():
                        notes,rank,start_pt,estimated_prob)
                       VALUES (%s,%s,%s,%s,%s,%s,%s,'Hypothetical','Pending',%s,%s,%s,%s,%s)''',
                       (today.isoformat(),c['sport'],c['matchup'],c['market'],pick_label,c['odds'],units,
-                       f"Auto: The Odds API / {c['bookmaker']}",notes,rank,
+                       f"Auto: {'PropLine' if c.get('odds_source') == 'PropLine' else 'The Odds API'} / {c['bookmaker']}",notes,rank,
                        c['start'].astimezone(PT).strftime('%Y-%m-%d %I:%M %p PT'),c['adjusted_prob']))
                     logging.info('Published rank=%s tier=%s selection=%s adjusted_edge_pp=%.3f '
                                  'raw_edge_pp=%.3f stake_units=%s',
@@ -697,7 +713,7 @@ def main():
         # Keep the card intact if optional ESPN research is unavailable.
         try:
             with conn.transaction():
-                refreshed = refresh_existing_card_research(conn, today)
+                refreshed = refresh_existing_card_research(conn, today, fallback=fallback)
             logging.info('Post-publication research refreshed %s picks', refreshed)
         except Exception:
             logging.exception('Optional post-publication research failed; published picks preserved')

@@ -529,7 +529,28 @@ def fetch_relevant_finals(conn, ledger, now):
                 d += dt.timedelta(days=1)
         if not days:
             continue
-        sql = ("""SELECT DISTINCT ON (event_id) event_id, payload, collected_at
+        sql = ("""SELECT DISTINCT ON (event_id) event_id,
+                 CASE WHEN jsonb_typeof(payload)='object'
+                       AND jsonb_typeof(payload->'competitions')='array'
+                       AND jsonb_typeof(payload#>'{competitions,0}')='object'
+                       AND jsonb_typeof(payload#>'{competitions,0,competitors}')='array'
+                       AND NOT EXISTS (
+                           SELECT 1 FROM jsonb_array_elements(payload#>'{competitions,0,competitors}') AS x(v)
+                           WHERE jsonb_typeof(x.v) IS DISTINCT FROM 'object'
+                       )
+                  THEN (SELECT coalesce(jsonb_object_agg(k,v),'{}'::jsonb)
+                        FROM jsonb_each(payload) AS p(k,v)
+                        WHERE k IN ('date','status','season'))
+                       || jsonb_build_object('competitions',jsonb_build_array(jsonb_build_object(
+                         'competitors',coalesce((SELECT jsonb_agg(
+                             (SELECT coalesce(jsonb_object_agg(k,v),'{}'::jsonb)
+                              FROM jsonb_each(x.v) AS c(k,v)
+                              WHERE k IN ('homeAway','score','team'))
+                             ORDER BY x.n)
+                             FROM jsonb_array_elements(payload#>'{competitions,0,competitors}')
+                                  WITH ORDINALITY AS x(v,n)),'[]'::jsonb)
+                     )))
+                  ELSE payload END AS payload, collected_at
                  FROM historical_snapshots
                  WHERE source='espn' AND category='game' AND sport=%s
                    AND item_key=ANY(%s)

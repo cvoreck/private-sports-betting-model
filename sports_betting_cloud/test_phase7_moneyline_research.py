@@ -52,3 +52,34 @@ class MoneylineResearch(unittest.TestCase):
         self.assertEqual(len(rows),6)
         self.assertEqual(sum(x['unique_nontie_games'] for x in rows),1)
         self.assertTrue(all(x['paired_moneyline_records']==0 for x in rows))
+
+    def test_capture_delta_no_new_and_no_performance(self):
+        old=ledger(item())
+        new=copy.deepcopy(old)
+        report=m.capture_delta(old,new)
+        self.assertEqual((report['new_forecasts'],report['new_grades']), (0,0))
+        self.assertFalse(report['performance_evaluated'])
+
+    def test_capture_delta_refuses_removed_or_modified_frozen_rows(self):
+        old=ledger(item())
+        with self.assertRaises(ValueError):m.capture_delta(old,ledger())
+        new=copy.deepcopy(old)
+        r=new['forecasts'][0]
+        r['first_recorded_at']=(m.audit.timestamp(r['first_recorded_at'])+dt.timedelta(minutes=1)).isoformat()
+        with self.assertRaises(ValueError):m.capture_delta(old,new)
+        new=copy.deepcopy(old)
+        r=new['forecasts'][0]
+        r['grade']=None;r['grade_sha256']=None
+        with self.assertRaises(ValueError):m.capture_delta(old,new)
+
+    def test_capture_delta_new_grade_only(self):
+        old=ledger(item(grade_present=False))
+        old['updated_at']=(m.audit.timestamp(old['updated_at'])-dt.timedelta(hours=1)).isoformat()
+        new=ledger(item())
+        report=m.capture_delta(old,new)
+        self.assertEqual((report['new_forecasts'],report['new_grades'],report['pending']),(0,1,0))
+
+    def test_capture_delta_rejects_backfilled_capture(self):
+        old=ledger(item())
+        new=ledger(item(),item(eid='2'))
+        with self.assertRaises(ValueError):m.capture_delta(old,new)

@@ -83,3 +83,88 @@ class MoneylineResearch(unittest.TestCase):
         old=ledger(item())
         new=ledger(item(),item(eid='2'))
         with self.assertRaises(ValueError):m.capture_delta(old,new)
+
+def capture_fixture(sport='icehockey_nhl'):
+    row=record(sport,1)
+    f=dict(row['forecast'])
+    del f['quote_at'];del f['frozen_at']
+    f.update(espn_event_id='espn-1',training_receipt_sha256='a'*64,eligibility_receipt_sha256='b'*64)
+    stamp=f['prediction_at']
+    market=dict(key='h2h',last_update=stamp,outcomes=[dict(name='A',price=-110),dict(name='B',price=-110)])
+    events=[dict(id=f['event_id'],home_team='A',away_team='B',commence_time=f['event_start'],
+                 bookmakers=[dict(key='fixture',last_update=stamp,markets=[market])])]
+    cache=dict(sport=sport,collected_at=stamp,source_receipt_sha256='c'*64,events=events,events_sha256=m.audit.sha256_json(events))
+    final=dict(sport=sport,espn_event_id='espn-1',home_team='A',away_team='B',completed=True,season_type=2,
+               played_at=f['event_start'],known_at=row['grade']['known_at'],home_score=2,away_score=1,source_receipt_sha256='d'*64)
+    return f,cache,stamp,final
+
+class CompactProvenanceTests(unittest.TestCase):
+    def capture(self,f,c,t):
+        c['events_sha256']=m.audit.sha256_json(c['events'])
+        return m.compact_capture(f,c,captured_at=t)
+
+    def test_all_sports_compact_pair_and_gate(self):
+        import json
+        for sport in m.SPORTS:
+            f,c,t,g=capture_fixture(sport)
+            cap=self.capture(f,c,t)
+            self.assertLessEqual(len(json.dumps(cap,sort_keys=True,separators=(',',':')).encode()),2048)
+            self.assertEqual(cap['forecast']['quote_at'],t)
+            paired=m.pair_completed(cap,g)
+            self.assertEqual(m.paired_moneyline([paired])[0]['status'],'insufficient_paired_sample')
+
+    def test_exact_odds_and_team_orientation(self):
+        for field,value in [('home_odds',-115),('home_team','B'),('away_team','C'),('bookmaker','other')]:
+            f,c,t,g=capture_fixture()
+            f[field]=value
+            with self.assertRaises(ValueError):self.capture(f,c,t)
+
+    def test_duplicate_event_book_and_market(self):
+        for level in ('events','books','markets'):
+            f,c,t,g=capture_fixture()
+            seq=c['events'] if level=='events' else c['events'][0]['bookmakers'] if level=='books' else c['events'][0]['bookmakers'][0]['markets']
+            seq.append(copy.deepcopy(seq[0]))
+            with self.assertRaises(ValueError):self.capture(f,c,t)
+
+    def test_quote_time_precedence_and_freshness(self):
+        f,c,t,g=capture_fixture()
+        b=c['events'][0]['bookmakers'][0]; market=b['markets'][0]
+        del market['last_update']
+        self.assertEqual(self.capture(f,c,t)['forecast']['quote_at'],t)
+        for quote in ('2025-12-30T00:00:00Z','2026-01-03T00:00:00Z',None):
+            market['last_update']=quote
+            with self.assertRaises(ValueError):self.capture(f,c,t)
+
+    def test_cache_hash_and_receipts(self):
+        f,c,t,g=capture_fixture()
+        c['events_sha256']='0'*64
+        with self.assertRaises(ValueError):m.compact_capture(f,c,captured_at=t)
+        f['training_receipt_sha256']=''
+        with self.assertRaises(ValueError):self.capture(f,c,t)
+
+    def test_no_backdating_or_late_capture(self):
+        f,c,t,g=capture_fixture()
+        for stamp in ('2026-01-01T00:00:00Z',f['event_start']):
+            with self.assertRaises(ValueError):self.capture(f,c,stamp)
+
+    def test_final_identity_time_and_ties(self):
+        f,c,t,g=capture_fixture();cap=self.capture(f,c,t)
+        for field,value in [('espn_event_id','other'),('home_team','B'),('completed',False),('season_type',1),
+                            ('known_at',f['event_start']),('home_score',1),('away_score',-1)]:
+            bad=dict(g,**{field:value})
+            with self.assertRaises(ValueError):m.pair_completed(cap,bad)
+
+    def test_append_only_and_physical_duplicate(self):
+        f,c,t,g=capture_fixture();cap=self.capture(f,c,t)
+        old={};saved=m.append_capture(old,cap)
+        self.assertEqual(old,{})
+        self.assertEqual(m.append_capture(saved,cap),saved)
+        f['raw_home_probability']=.6
+        with self.assertRaises(ValueError):m.append_capture(saved,self.capture(f,c,t))
+        f['event_id']='different';c['events'][0]['id']='different'
+        with self.assertRaises(ValueError):m.append_capture(saved,self.capture(f,c,t))
+
+    def test_hash_tampering(self):
+        f,c,t,g=capture_fixture();cap=self.capture(f,c,t)
+        cap['forecast']['raw_home_probability']=.9
+        with self.assertRaises(ValueError):m.pair_completed(cap,g)

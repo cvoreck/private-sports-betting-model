@@ -167,7 +167,7 @@ def names_to_ids(games, before, normalizer, parser):
     return {name: next(iter(ids)) for name, ids in known.items() if len(ids) == 1}
 
 
-def eligible_future_quotes(events, asof, choose_quote):
+def eligible_future_quotes(events, asof, choose_quote, max_capture_age=None):
     """Only unambiguous events with quotes already observed by asof."""
     selected = []
     counters = collections.Counter()
@@ -189,6 +189,11 @@ def eligible_future_quotes(events, asof, choose_quote):
         for market in ('spreads', 'totals'):
             # gather_events has already verified capture/update timestamps.
             candidates = [q for q in rec['quotes'] if q['kind'] == market and q['captured_at'] <= asof]
+            if max_capture_age is not None:
+                fresh = [q for q in candidates if asof-max_capture_age <= q['captured_at']]
+                if candidates and not fresh:
+                    counters['stale_quote_markets_before_fit'] += 1
+                candidates = fresh
             quote = choose_quote(candidates, market)
             if quote is not None:
                 found[market] = quote
@@ -200,7 +205,21 @@ def eligible_future_quotes(events, asof, choose_quote):
     return sorted(selected, key=lambda x: (x['start'], x['odds_event_id'])), counters
 
 
-def produce_report(conn, asof):
+def has_recent_odds(conn, sport, asof, max_age):
+    # Metadata-only existence probe. A positive result is NOT proof of
+    # eligible odds; the existing complete reader still validates all metadata.
+    from phase5b_real_line_backtest import CATEGORIES
+    row = conn.execute("""SELECT EXISTS (
+        SELECT 1 FROM historical_snapshots
+        WHERE source='the-odds-api' AND sport=%s AND category=ANY(%s)
+          AND collected_at >= %s AND collected_at <= %s
+    ) AS has_recent""", (sport, list(CATEGORIES), asof-max_age, asof)).fetchone()
+    if not isinstance(row, dict) or type(row.get('has_recent')) is not bool:
+        raise ValueError('invalid recent odds metadata')
+    return row['has_recent']
+
+
+def produce_report(conn, asof, *, max_capture_age=None, event_cache=None):
     from phase5a_event_matching_audit import norm, parse_time
     from phase5b_real_line_backtest import (gather_events, choose_quote, choose_training,
                                            features_as_of)
@@ -225,8 +244,15 @@ def produce_report(conn, asof):
               ], 'sports': {}}
     for sport in SPORTS:
         counts = collections.Counter()
+        if max_capture_age is not None and not has_recent_odds(conn, sport, asof, max_capture_age):
+            report['sports'][sport] = {
+                'status': 'NO_RECENT_ODDS_SNAPSHOTS', 'counts': {'freshness_probe_empty': 1},
+                'training': {}, 'games': []}
+            continue
         odds_events = gather_events(conn, sport, counts)
-        upcoming, screening = eligible_future_quotes(odds_events, asof, choose_quote)
+        if event_cache is not None:
+            event_cache[sport] = odds_events
+        upcoming, screening = eligible_future_quotes(odds_events, asof, choose_quote, max_capture_age)
         counts.update(screening)
         counts['future_events_with_quotes'] = len(upcoming)
         sport_result = {'status': 'SHADOW_ONLY', 'counts': {}, 'training': {}, 'games': []}

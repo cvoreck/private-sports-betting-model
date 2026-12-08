@@ -13,9 +13,10 @@ on:
           - cached
           - full
   schedule:
-    # 06:00 PDT / 06:00 PST; gate below handles DST and late starts.
-    - cron: '0 13 * * *'
-    - cron: '0 14 * * *'
+    # One Pacific-local trigger, offset from the congested top of the hour.
+    # GitHub handles PST/PDT; the existing gate handles delayed execution.
+    - cron: '7 6 * * *'
+      timezone: 'America/Los_Angeles'
 
 permissions:
   contents: read

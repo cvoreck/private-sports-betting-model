@@ -529,13 +529,38 @@ def fetch_relevant_finals(conn, ledger, now):
                 d += dt.timedelta(days=1)
         if not days:
             continue
-        sql = ("""SELECT DISTINCT ON (event_id) event_id, payload, collected_at
-                 FROM historical_snapshots
-                 WHERE source='espn' AND category='game' AND sport=%s
-                   AND item_key=ANY(%s)
-                   AND payload #>> '{status,type,completed}'='true'
-                   AND collected_at <= %s
-                 ORDER BY event_id, collected_at DESC, id DESC""")
+        sql = ("""SELECT event_id,
+                 CASE WHEN jsonb_typeof(payload)='object'
+                       AND jsonb_typeof(payload->'competitions')='array'
+                       AND jsonb_typeof(payload#>'{competitions,0}')='object'
+                       AND jsonb_typeof(payload#>'{competitions,0,competitors}')='array'
+                       AND NOT EXISTS (
+                           SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(payload#>'{competitions,0,competitors}')='array' THEN payload#>'{competitions,0,competitors}' ELSE '[]'::jsonb END) AS x(v)
+                           WHERE jsonb_typeof(x.v) IS DISTINCT FROM 'object'
+                       )
+                  THEN (SELECT coalesce(jsonb_object_agg(k,v),'{}'::jsonb)
+                        FROM jsonb_each(payload) AS p(k,v)
+                        WHERE k IN ('date','status','season'))
+                       || jsonb_build_object('competitions',jsonb_build_array(jsonb_build_object(
+                         'competitors',coalesce((SELECT jsonb_agg(
+                             (SELECT coalesce(jsonb_object_agg(k,v),'{}'::jsonb)
+                              FROM jsonb_each(x.v) AS c(k,v)
+                              WHERE k IN ('homeAway','score','team'))
+                             ORDER BY x.n)
+                             FROM jsonb_array_elements(payload#>'{competitions,0,competitors}')
+                                  WITH ORDINALITY AS x(v,n)),'[]'::jsonb)
+                     )))
+                  ELSE payload END AS payload, collected_at
+                 FROM (
+                     SELECT DISTINCT ON (event_id) event_id,payload,collected_at,id
+                     FROM historical_snapshots
+                     WHERE source='espn' AND category='game' AND sport=%s
+                       AND item_key=ANY(%s)
+                       AND payload #>> '{status,type,completed}'='true'
+                       AND collected_at <= %s
+                     ORDER BY event_id, collected_at DESC, id DESC
+                 ) AS latest
+                 ORDER BY event_id""")
         snapshot_rows = conn.execute(sql, (sport, sorted(days), now)).fetchall()
         read_counts[sport]['espn_snapshot_candidates'] = len(snapshot_rows)
         from compact_history import parse_final

@@ -16,6 +16,7 @@ import requests
 import matchup_research as mr
 import injury_fallbacks as injury_extra
 from espn_event_match import scoreboard_params
+from sea_publisher_recovery import quote_current, market_stamp
 
 PT = ZoneInfo('America/Los_Angeles')
 SPORT_KEYS = {
@@ -110,11 +111,11 @@ def suggested_units(edge_pp):
 
 
 def odds_events(conn, key, today):
-    row=conn.execute('''SELECT payload FROM historical_snapshots
+    row=conn.execute('''SELECT payload, collected_at FROM historical_snapshots
       WHERE source='the-odds-api' AND sport=%s AND category='daily_odds_cache'
         AND item_key=%s ORDER BY collected_at DESC LIMIT 1''',
         (key,today.isoformat())).fetchone()
-    return (row['payload'].get('events') or []) if row else []
+    return [dict(e, _sea_snapshot_at=row['collected_at']) for e in (row['payload'].get('events') or [])] if row else []
 
 def find_candidates(conn, today, now):
     candidates = []
@@ -145,7 +146,7 @@ def find_candidates(conn, today, now):
                       'missing_fresh_prediction', 'unapproved_or_old_model',
                       'invalid_probability', 'no_two_way_no_vig_quote',
                       'nonpositive_raw_ev', 'positive_raw_ev',
-                      'shadow_only_not_publishable')
+                      'shadow_only_not_publishable', 'stale_quote_or_prediction')
         h2h_funnel = dict.fromkeys(quote_keys, 0)
         shadow_funnel = dict.fromkeys(quote_keys, 0)
         per_sport_funnel[sport] = {
@@ -207,6 +208,13 @@ def find_candidates(conn, today, now):
                             quote_funnel['missing_fresh_prediction'] += 1
                             continue
                         counts['predictions'] += 1
+                        provenance = dict(odds_source='The Odds API',
+                            quote_at=market_stamp(market, bookmaker),
+                            snapshot_at=event.get('_sea_snapshot_at'),
+                            prediction_at=prediction.get('generated_at'))
+                        if not quote_current(provenance, datetime.now(timezone.utc)):
+                            quote_funnel['stale_quote_or_prediction'] += 1
+                            continue
                         version = prediction['model_version']
                         if (mkey == 'h2h' and version == promoted.get(key)
                                 and version.startswith(TRAINED_PREFIXES)):
@@ -267,6 +275,7 @@ def find_candidates(conn, today, now):
                             'odds': int(odds), 'prob': p, 'edge_pp': 100*(p-american_break_even(odds)),
                             'ev': ev, 'market_fair_prob': fair_prob, 'start': start, 'bookmaker': bookmaker.get('title','Unknown'),
                             'model_version': prediction['model_version'],
+                            **provenance,
                             'verification_source': verified['verification_source'],
                             'context': dict(context) if context else {}
                         })
@@ -572,7 +581,8 @@ def upcoming_at_publication(candidates, card_date, now):
             if isinstance(c.get('start'), datetime)
             and c['start'].tzinfo is not None
             and c['start'].astimezone(PT).date() == card_date
-            and c['start'] > cutoff]
+            and c['start'] > cutoff
+            and quote_current(c, now, buffer=timedelta(minutes=2))]
 
 
 def main():
@@ -583,6 +593,10 @@ def main():
         logging.info('Not 06:00 Pacific; exiting (%s). Set REQUIRE_SIX_AM=0 for a manual run.', local.isoformat())
         return
     today = local.date()
+    scheduled = os.environ.get('GITHUB_EVENT_NAME') == 'schedule'
+    managed_run = os.environ.get('GITHUB_EVENT_NAME') in ('schedule','workflow_dispatch')
+    if managed_run and not 6 <= local.hour < 18:
+        raise RuntimeError('Publication outside approved recovery window')
     database_url = os.environ['DATABASE_URL']
     
     with psycopg.connect(database_url, row_factory=dict_row, connect_timeout=15) as conn:
@@ -626,6 +640,9 @@ def main():
                 if existing:
                     logging.info('Another run already published %s picks; preserving card', existing)
                     return
+                final_local = (datetime.now(timezone.utc) + timedelta(minutes=2)).astimezone(PT)
+                if final_local.date() != today or (managed_run and final_local.hour >= 18):
+                    raise RuntimeError('Publication window expired; rolling back zero-card receipt')
                 record_card_run(conn, today, status, len(candidates), 0)
             return
         if len(top) < 5:
@@ -691,6 +708,12 @@ def main():
                                  'raw_edge_pp=%.3f stake_units=%s',
                                  rank, c['selection_tier'], pick_label,
                                  c['adjusted_edge_pp'], c['edge_pp'], units)
+            final_now = datetime.now(timezone.utc)
+            final_local = (final_now + timedelta(minutes=2)).astimezone(PT)
+            if final_local.date() != today or (managed_run and final_local.hour >= 18):
+                raise RuntimeError('Publication window expired; rolling back entire card')
+            if top and len(upcoming_at_publication(top, today, final_now)) != len(top):
+                raise RuntimeError('Publication freshness expired; rolling back entire card')
             record_card_run(conn, today, status, len(candidates), len(top))
         # Enrich newly published picks on the first daily run; the 6 AM workflow
         # normally runs only once, so waiting for a second invocation is unsafe.

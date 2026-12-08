@@ -185,7 +185,7 @@ def capture_delta(baseline, latest):
 
 def pinned_ledger(path, expected):
     raw=Path(path).read_bytes()
-    blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest()
+    blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+bytes([0])+raw).hexdigest()
     if blob!=expected:raise ValueError('wrong source ledger blob')
     return json.loads(raw)
 

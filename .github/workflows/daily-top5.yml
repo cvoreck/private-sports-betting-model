@@ -106,8 +106,8 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           REQUIRE_SIX_AM: '0'
           CANONICAL_HISTORY: '1'
-          # Disabled switch preserves existing behavior until atomic cutover.
-          PROPLINE_API_KEY: ${{ vars.SEA_PROPLINE_ENABLED != 'true' && steps.gate.outputs.optional == 'true' && github.event_name == 'schedule' && github.run_attempt == '1' && secrets.PROPLINE_API_KEY || '' }}
+          # Primary-only until protected cutover. No unaccounted legacy requests.
+          PROPLINE_API_KEY: ''
           SEA_PRIVATE_RUNTIME_DIR: ${{ steps.private-release.outputs.path }}
           SEA_PROPLINE_OPTIONAL: ${{ steps.private-release.outputs.ready == 'true' && steps.gate.outputs.optional == 'true' && 'true' || 'false' }}
           SEA_PROPLINE_RUNTIME_KEY: ${{ steps.private-release.outputs.ready == 'true' && secrets.SEA_PROPLINE_RUNTIME_KEY || '' }}

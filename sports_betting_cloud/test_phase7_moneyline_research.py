@@ -168,3 +168,11 @@ class CompactProvenanceTests(unittest.TestCase):
         f,c,t,g=capture_fixture();cap=self.capture(f,c,t)
         cap['forecast']['raw_home_probability']=.9
         with self.assertRaises(ValueError):m.pair_completed(cap,g)
+
+    def test_caller_mutation_cannot_change_saved_copy(self):
+        f,c,t,g=capture_fixture();cap=self.capture(f,c,t)
+        saved=m.append_capture({},cap)
+        paired=m.pair_completed(cap,g)
+        cap['forecast']['raw_home_probability']=.99
+        self.assertEqual(next(iter(saved.values()))['forecast']['raw_home_probability'],.55)
+        self.assertEqual(paired['forecast']['raw_home_probability'],.55)

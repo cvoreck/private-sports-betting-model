@@ -9,6 +9,8 @@ import collections
 import copy
 import datetime as dt
 import hashlib
+import hmac
+import sqlite3
 import json
 import math
 from pathlib import Path
@@ -245,6 +247,111 @@ def append_capture(existing, capture):
            (f['sport'],f['espn_event_id'],f['model_version']) for v in existing.values()):
         raise ValueError('duplicate physical event')
     return copy.deepcopy(dict(existing) | {key:capture})
+
+
+
+# Disposable synthetic persistence assessment. No production credentials,
+# network, external clock or production storage adapter is supplied.
+def canonical_bytes(value):
+    return json.dumps(value,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
+
+def fixture_receipt(kind, payload, key):
+    """Test signer only; production trust/key custody is not established."""
+    body=dict(kind=kind,payload=payload)
+    return dict(body,signature=hmac.new(key,canonical_bytes(body),hashlib.sha256).hexdigest())
+
+def verify_fixture_receipt(receipt, kind, payload, key):
+    if set(receipt)!={'kind','payload','signature'} or receipt['kind']!=kind or receipt['payload']!=payload:
+        raise ValueError('receipt identity mismatch')
+    expected=fixture_receipt(kind,payload,key)['signature']
+    if not isinstance(receipt['signature'],str) or not hmac.compare_digest(receipt['signature'],expected):
+        raise ValueError('receipt signature mismatch')
+    return audit.sha256_json(receipt)
+
+def fixture_capture(f, cache, captured_at, receipts, keys):
+    """Require role-specific authenticated evidence before the pure capture seam."""
+    if set(receipts)!={'training','eligibility','odds','prediction'} or set(keys)!=set(receipts):
+        raise ValueError('missing receipt role')
+    if len(set(keys.values()))!=4:
+        raise ValueError('receipt roles must be isolated')
+    training={k:f[k] for k in ('sport','model_version','training_cutoff')}
+    eligibility={k:f[k] for k in ('sport','event_id','espn_event_id','home_team','away_team','event_start')}
+    eligibility.update(regular_season=True,ap_top25_required=f['sport'] in ('americanfootball_ncaaf','basketball_ncaab'))
+    odds={k:cache[k] for k in ('sport','collected_at','events_sha256')}
+    for role,payload,ref in [('training',training,f['training_receipt_sha256']),
+                             ('eligibility',eligibility,f['eligibility_receipt_sha256']),
+                             ('odds',odds,cache['source_receipt_sha256'])]:
+        if verify_fixture_receipt(receipts[role],role,payload,keys[role])!=ref:
+            raise ValueError('receipt reference mismatch')
+    # Bind exact model output and actual capture time, not only model metadata.
+    verify_fixture_receipt(receipts['prediction'],'prediction',
+                           dict(forecast=f,captured_at=captured_at,cache_receipt=cache['source_receipt_sha256']),keys['prediction'])
+    result=compact_capture(f,cache,captured_at=captured_at)
+    result['prediction_receipt_sha256']=audit.sha256_json(receipts['prediction'])
+    if len(canonical_bytes(result))>2048:
+        raise ValueError('authenticated capture byte cap')
+    return result
+
+def fixture_grade(capture, final, receipt, key):
+    payload={k:v for k,v in final.items() if k!='source_receipt_sha256'}
+    if verify_fixture_receipt(receipt,'final',payload,key)!=final['source_receipt_sha256']:
+        raise ValueError('final receipt reference mismatch')
+    return pair_completed(capture,final)
+
+class FixtureStore:
+    """Disposable SQLite assessment only. SQL triggers do not protect from owner DDL."""
+    def __init__(self,path):
+        self.conn=sqlite3.connect(path,timeout=1)
+        self.conn.execute('PRAGMA foreign_keys=ON')
+        self.conn.executescript("""
+        CREATE TABLE IF NOT EXISTS forecasts(
+          sport TEXT NOT NULL,event_id TEXT NOT NULL,version TEXT NOT NULL,
+          physical_id TEXT NOT NULL,body BLOB NOT NULL CHECK(length(body)<=2048),
+          PRIMARY KEY(sport,event_id,version),UNIQUE(sport,physical_id,version));
+        CREATE TABLE IF NOT EXISTS grades(
+          sport TEXT NOT NULL,event_id TEXT NOT NULL,version TEXT NOT NULL,
+          body BLOB NOT NULL CHECK(length(body)<=1024),
+          PRIMARY KEY(sport,event_id,version),
+          FOREIGN KEY(sport,event_id,version) REFERENCES forecasts(sport,event_id,version));
+        CREATE TRIGGER IF NOT EXISTS forecast_no_update BEFORE UPDATE ON forecasts BEGIN SELECT RAISE(ABORT,'append only'); END;
+        CREATE TRIGGER IF NOT EXISTS forecast_no_delete BEFORE DELETE ON forecasts BEGIN SELECT RAISE(ABORT,'append only'); END;
+        CREATE TRIGGER IF NOT EXISTS grade_no_update BEFORE UPDATE ON grades BEGIN SELECT RAISE(ABORT,'append only'); END;
+        CREATE TRIGGER IF NOT EXISTS grade_no_delete BEFORE DELETE ON grades BEGIN SELECT RAISE(ABORT,'append only'); END;
+        """)
+        self.conn.execute('PRAGMA recursive_triggers=ON')
+    def close(self):
+        self.conn.close()
+    def save(self,capture):
+        f=capture['forecast']
+        if audit.sha256_json(f)!=capture['forecast_sha256'] or not receipt_digest(capture.get('prediction_receipt_sha256')):
+            raise ValueError('capture integrity or receipt missing')
+        body=canonical_bytes(capture)
+        key=(f['sport'],f['event_id'],f['model_version'])
+        with self.conn:
+            self.conn.execute('BEGIN IMMEDIATE')
+            existing=self.conn.execute('SELECT body FROM forecasts WHERE sport=? AND event_id=? AND version=?',key).fetchone()
+            if existing:
+                if existing[0]!=body:raise ValueError('conflicting frozen forecast')
+                return False
+            self.conn.execute('INSERT INTO forecasts VALUES(?,?,?,?,?)',(*key,f['espn_event_id'],body))
+        return True
+    def grade(self,paired):
+        f=paired['forecast'];g=paired['grade']
+        if audit.sha256_json(g)!=paired['grade_sha256']:
+            raise ValueError('grade integrity mismatch')
+        cap={k:v for k,v in paired.items() if k not in ('grade','grade_sha256')}
+        key=(f['sport'],f['event_id'],f['model_version'])
+        body=canonical_bytes(dict(grade=g,grade_sha256=paired['grade_sha256']))
+        with self.conn:
+            self.conn.execute('BEGIN IMMEDIATE')
+            stored=self.conn.execute('SELECT body FROM forecasts WHERE sport=? AND event_id=? AND version=?',key).fetchone()
+            if not stored or stored[0]!=canonical_bytes(cap):raise ValueError('no exact frozen forecast')
+            existing=self.conn.execute('SELECT body FROM grades WHERE sport=? AND event_id=? AND version=?',key).fetchone()
+            if existing:
+                if existing[0]!=body:raise ValueError('conflicting locked grade')
+                return False
+            self.conn.execute('INSERT INTO grades VALUES(?,?,?,?)',(*key,body))
+        return True
 
 
 def capture_delta(baseline, latest):

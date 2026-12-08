@@ -11,15 +11,19 @@ import sys
 import tempfile
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
-SOURCE_COMMIT = 'b92ba7207387c4a139631569ecda7c9a18da52a2'
+SOURCE_COMMIT = '8f154210a04ccde0389cd4c88fedb4ff3cbbee39'
 SOURCE_ID = 1486518544
 FILES = {
     "sports_betting_cloud/daily_top5.py": "e721e9d42f8dc27eb2b46887a4c4fc1993ba97f5",
     "sports_betting_cloud/prediction_engine.py": "d87aec5492b5d62a6d84a3039fce1198f5d470f2",
     "sports_betting_cloud/propline_cutover.py": "fe75a058c08623916d435af5819383f53c3b0701",
     "sports_betting_cloud/propline_production.py": "013a3a91f9787a1feb2c89fc794c328b4f0ff03b",
-    "sports_betting_cloud/propline_runtime.py": "97773bc2998a01d9b3ac26c2a714be19093e17cc"
+    "sports_betting_cloud/propline_runtime.py": "33a28342691d44b1db7212cf60beda87c2222533"
 }
+CA_PATH='review/propline-runtime/prod-ca-2021.crt'
+CA_BLOB='3d693669b23c340c57a3457bdc8b6fefe1806cc5'
+CA_SHA='700723581420dd1ac98fd7e9ac529f0ef210eadcaf87fc868a3ad7d114c2f3b7'
+CA_TARGET=Path('/tmp/sea-propline-ca.crt')
 MAX_BYTES = 256 * 1024
 
 class NoRedirect(HTTPRedirectHandler):
@@ -28,7 +32,7 @@ class NoRedirect(HTTPRedirectHandler):
 
 def fetch(path,token):
     root='/repositories/'+str(SOURCE_ID)
-    if path!=root and not re.fullmatch(r'/repos/cvoreck/[A-Za-z0-9_.-]+/contents/sports_betting_cloud/[A-Za-z0-9_]+\.py\?ref='+SOURCE_COMMIT,path):
+    if path!=root and not re.fullmatch(r'/repos/cvoreck/[A-Za-z0-9_.-]+/contents/(?:sports_betting_cloud/[A-Za-z0-9_]+\.py|review/propline-runtime/prod-ca-2021\.crt)\?ref='+SOURCE_COMMIT,path):
         raise ValueError('invalid source endpoint')
     req=Request('https://api.github.com'+path,headers={
         'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json',
@@ -61,6 +65,13 @@ def validated_files(token,request=fetch):
             raise ValueError('release checksum refused')
         compile(raw,path,'exec')
         result[path]=raw
+    obj=request('/repos/'+name+'/contents/'+CA_PATH+'?ref='+SOURCE_COMMIT,token)
+    if obj.get('type')!='file' or obj.get('path')!=CA_PATH or obj.get('sha')!=CA_BLOB or obj.get('encoding')!='base64':
+        raise ValueError('certificate identity refused')
+    ca=base64.b64decode(''.join(obj['content'].split()),validate=True)
+    if len(ca)>16384 or blob_sha(ca)!=CA_BLOB or hashlib.sha256(ca).hexdigest()!=CA_SHA:
+        raise ValueError('certificate checksum refused')
+    result[CA_PATH]=ca
     return result
 
 def prepare(env,request=fetch):
@@ -90,15 +101,23 @@ def run_release(env):
         f=work/Path(path).name
         if f.is_symlink() or blob_sha(f.read_bytes())!=expected:
             raise ValueError('private release changed')
+    ca=work/'prod-ca-2021.crt'
+    if ca.is_symlink() or hashlib.sha256(ca.read_bytes()).hexdigest()!=CA_SHA:
+        raise ValueError('certificate changed')
     child=dict(env)
     for key in ('SEA_PRIVATE_SOURCE_TOKEN','PROPLINE_API_KEY','SEA_NHL_SHADOW_KEY','ODDS_API_KEY','PYTHONPATH','PYTHONSTARTUP'):
         child.pop(key,None)
     # No traceback, private code, vendor payload or secret in public logs.
+    created=False
     try:
+        fd=os.open(CA_TARGET,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+        created=True
+        with os.fdopen(fd,'wb') as cert: cert.write(ca.read_bytes())
         completed=subprocess.run([sys.executable,'-B','propline_runtime.py'],cwd=work,env=child,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,check=False)
         if completed.returncode!=0:raise RuntimeError('private runtime failed; no second publication attempt')
         print('SEA_PRIVATE_RUNTIME_COMPLETED (not a provider quota receipt)')
     finally:
+        if created: CA_TARGET.unlink(missing_ok=True)
         shutil.rmtree(work)
 
 def main():

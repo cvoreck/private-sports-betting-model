@@ -1,0 +1,39 @@
+name: SEA one-time restricted ledger login
+on:
+  workflow_dispatch:
+    inputs:
+      approved_commit:
+        description: Exact reviewed main commit SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: sea-restricted-ledger-login
+  cancel-in-progress: false
+jobs:
+  provision:
+    if: github.repository_id == '1436163179' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && github.run_attempt == '1' && inputs.approved_commit == github.sha
+    environment: sea-propline-production
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install verified client dependency
+        run: python -m pip install 'psycopg[binary]==3.2.13'
+      - name: Retrieve and validate pinned public CA
+        env:
+          APPROVED_COMMIT: ${{ inputs.approved_commit }}
+          SEA_PRIVATE_SOURCE_TOKEN: ${{ secrets.SEA_PRIVATE_SOURCE_TOKEN }}
+        run: python sports_betting_cloud/sea_ledger_login.py certificate
+      - name: Activate only the restricted login and verify TLS
+        env:
+          APPROVED_COMMIT: ${{ inputs.approved_commit }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SEA_PROPLINE_LEDGER_DSN: ${{ secrets.SEA_PROPLINE_LEDGER_DSN }}
+        run: python sports_betting_cloud/sea_ledger_login.py activate
+      - name: Clean temporary certificate
+        if: always()
+        run: rm -f /tmp/sea-propline-ca.crt

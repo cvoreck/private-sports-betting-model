@@ -529,13 +529,38 @@ def fetch_relevant_finals(conn, ledger, now):
                 d += dt.timedelta(days=1)
         if not days:
             continue
-        sql = ("""SELECT DISTINCT ON (event_id) event_id, payload, collected_at
-                 FROM historical_snapshots
-                 WHERE source='espn' AND category='game' AND sport=%s
-                   AND item_key=ANY(%s)
-                   AND payload #>> '{status,type,completed}'='true'
-                   AND collected_at <= %s
-                 ORDER BY event_id, collected_at DESC, id DESC""")
+        sql = ("""SELECT event_id,
+                 CASE WHEN jsonb_typeof(payload)='object'
+                       AND jsonb_typeof(payload->'competitions')='array'
+                       AND jsonb_typeof(payload#>'{competitions,0}')='object'
+                       AND jsonb_typeof(payload#>'{competitions,0,competitors}')='array'
+                       AND NOT EXISTS (
+                           SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(payload#>'{competitions,0,competitors}')='array' THEN payload#>'{competitions,0,competitors}' ELSE '[]'::jsonb END) AS x(v)
+                           WHERE jsonb_typeof(x.v) IS DISTINCT FROM 'object'
+                       )
+                  THEN (SELECT coalesce(jsonb_object_agg(k,v),'{}'::jsonb)
+                        FROM jsonb_each(payload) AS p(k,v)
+                        WHERE k IN ('date','status','season'))
+                       || jsonb_build_object('competitions',jsonb_build_array(jsonb_build_object(
+                         'competitors',coalesce((SELECT jsonb_agg(
+                             (SELECT coalesce(jsonb_object_agg(k,v),'{}'::jsonb)
+                              FROM jsonb_each(x.v) AS c(k,v)
+                              WHERE k IN ('homeAway','score','team'))
+                             ORDER BY x.n)
+                             FROM jsonb_array_elements(payload#>'{competitions,0,competitors}')
+                                  WITH ORDINALITY AS x(v,n)),'[]'::jsonb)
+                     )))
+                  ELSE payload END AS payload, collected_at
+                 FROM (
+                     SELECT DISTINCT ON (event_id) event_id,payload,collected_at,id
+                     FROM historical_snapshots
+                     WHERE source='espn' AND category='game' AND sport=%s
+                       AND item_key=ANY(%s)
+                       AND payload #>> '{status,type,completed}'='true'
+                       AND collected_at <= %s
+                     ORDER BY event_id, collected_at DESC, id DESC
+                 ) AS latest
+                 ORDER BY event_id""")
         snapshot_rows = conn.execute(sql, (sport, sorted(days), now)).fetchall()
         read_counts[sport]['espn_snapshot_candidates'] = len(snapshot_rows)
         from compact_history import parse_final
@@ -563,28 +588,41 @@ def fetch_relevant_finals(conn, ledger, now):
     return dict(fetched), read_counts
 
 
-def perform(conn, ledger, now, capture_window_hours=DEFAULT_CAPTURE_WINDOW_HOURS):
+def perform(conn, ledger, now, capture_window_hours=DEFAULT_CAPTURE_WINDOW_HOURS, *, clock=None):
     from psycopg.rows import dict_row
     from phase6a_market_anchor_shadow import produce_report, SPORTS
-    from phase5b_real_line_backtest import gather_events
-    conn.execute('SET TRANSACTION READ ONLY')
-    prospective = produce_report(conn, now)
-    candidates, cnt = extract_candidates(prospective, now, capture_window_hours)
+    # A single consistent read-only snapshot for forecast and grading inputs.
+    conn.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
+    conn.execute("SET LOCAL statement_timeout='60s'")
+    conn.execute("SET LOCAL lock_timeout='2s'")
+    events_by_sport = {}
+    prospective = produce_report(conn, now, max_capture_age=MAX_CAPTURE_AGE,
+                                 event_cache=events_by_sport)
+    # Never backdate actual capture to the beginning of a slow calculation.
+    captured_at = (clock or (lambda: dt.datetime.now(UTC)))()
+    if captured_at < now:
+        raise ValueError('capture clock regressed')
+    candidates, cnt = extract_candidates(prospective, captured_at, capture_window_hours)
+    now = captured_at
     capture = add_new_forecasts(ledger, candidates, now)
     # Only read completed-game score windows tied to recorded forecasts.
     # This avoids a redundant full-history scoreboard download each run.
     finals_by_sport, final_read_counts = fetch_relevant_finals(conn, ledger, now)
-    events_by_sport = {}
-    # Line-movement audit is optional: if no past snapshots exist, keep null.
+    # Optional line movement reuses the complete odds read when available.
+    # With no recent data, defer this diagnostic instead of scanning all odds
+    # a second time. Existing line movement and immutable grades are untouched.
     relevant_sports = {r['forecast']['sport'] for r in ledger['forecasts']
                        if now >= stamp(r['forecast']['event_start'])+RESULTS_LAG}
-    for sport in sorted(relevant_sports):
-        events_by_sport[sport] = gather_events(conn, sport, collections.Counter())
+    deferred = sorted(relevant_sports-set(events_by_sport))
     grading = apply_grades(ledger, finals_by_sport, events_by_sport, now)
     conn.rollback()
     ledger['updated_at'] = utc_iso(now)
     report = summarize(ledger, now, capture, grading, dict(cnt), capture_window_hours)
     report['grading_database_read_counts'] = final_read_counts
+    report['capture_source_counts'] = {sport: {'status': value['status'], 'counts': value['counts']}
+                                      for sport,value in prospective['sports'].items()}
+    report['line_movement_deferred_sports'] = deferred
+    report['odds_history_reads_reused_sports'] = sorted(events_by_sport)
     return report
 
 

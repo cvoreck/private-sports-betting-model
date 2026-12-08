@@ -141,13 +141,65 @@ def paired_moneyline(rows):
         out.append(r)
     return out
 
+def capture_delta(baseline, latest):
+    """Progress-only comparison, never score or tune the frozen candidate."""
+    old={r['record']['key']:r['record'] for r in audit.validate_ledger(baseline)}
+    new={r['record']['key']:r['record'] for r in audit.validate_ledger(latest)}
+    before=audit.timestamp(baseline['updated_at'])
+    after=audit.timestamp(latest['updated_at'])
+    if after<before or baseline['created_at']!=latest['created_at']:
+        raise ValueError('ledger chronology or origin mismatch')
+    if not old.keys()<=new.keys():
+        raise ValueError('baseline forecast missing')
+    added=collections.Counter()
+    newly_graded=collections.Counter()
+    for key,r in new.items():
+        sport=r['forecast']['sport']
+        market=r['forecast']['market']
+        capture=audit.timestamp(r['first_recorded_at'])
+        if capture>after or (r.get('grade') and audit.timestamp(r['grade']['graded_at'])>after):
+            raise ValueError('record beyond ledger observation')
+        if key not in old:
+            if capture<=before:
+                raise ValueError('new record predates baseline')
+            added[(sport,market)]+=1
+            continue
+        previous=old[key]
+        if (r['forecast_sha256']!=previous['forecast_sha256'] or
+                capture!=audit.timestamp(previous['first_recorded_at'])):
+            raise ValueError('frozen forecast changed')
+        if previous.get('grade') is not None:
+            if r.get('grade_sha256')!=previous.get('grade_sha256'):
+                raise ValueError('locked grade changed')
+        elif r.get('grade') is not None:
+            if audit.timestamp(r['grade']['graded_at'])<=before:
+                raise ValueError('new grade predates baseline')
+            newly_graded[(sport,market)]+=1
+    keys=sorted({(r['forecast']['sport'],r['forecast']['market']) for r in new.values()})
+    return dict(baseline_updated_at=baseline['updated_at'],latest_updated_at=latest['updated_at'],
+                baseline_count=len(old),latest_count=len(new),new_forecasts=sum(added.values()),
+                new_grades=sum(newly_graded.values()),pending=sum(r.get('grade') is None for r in new.values()),
+                coverage=[dict(sport=s,market=m,new_forecasts=added[s,m],new_grades=newly_graded[s,m])
+                          for s,m in keys],performance_evaluated=False)
+
+
+def pinned_ledger(path, expected):
+    raw=Path(path).read_bytes()
+    blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest()
+    if blob!=expected:raise ValueError('wrong source ledger blob')
+    return json.loads(raw)
+
+
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--ledger',required=True);a=p.parse_args()
-    raw=Path(a.ledger).read_bytes()
-    blob=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
-    if blob!=SOURCE_BLOB:raise ValueError('wrong source ledger blob')
+    p=argparse.ArgumentParser();p.add_argument('--ledger',required=True);p.add_argument('--latest-ledger');a=p.parse_args()
+    baseline=pinned_ledger(a.ledger,SOURCE_BLOB)
+    progress=None
+    if a.latest_ledger:
+        latest=pinned_ledger(a.latest_ledger,'5aa580f4c2e0e7c9a9c51843221a89515e2e8fc7')
+        progress=capture_delta(baseline,latest)
+        print('SEA_CAPTURE_PROGRESS '+json.dumps(dict(latest_commit='02d8999e844b2e08c5bfe8e7dfb9ad6aabfba28a',**progress),sort_keys=True))
     print('SEA_MONEYLINE_RESEARCH '+json.dumps(dict(source_commit=SOURCE_COMMIT,
-        score_only=descriptive(json.loads(raw)),paired_moneyline=paired_moneyline([]),
+        score_only=descriptive(baseline),paired_moneyline=paired_moneyline([]),
         paired_input_status='NO_AUTHORIZED_PAIRED_MONEYLINE_ROWS_IN_THIS_SOURCE',
         limitations=['Spread/total sample is selection-biased and is not a moneyline backtest.',
                      'Final scores provide home-win labels only, not archived moneyline prices or raw ML model probabilities.',

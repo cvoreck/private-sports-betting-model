@@ -12,6 +12,15 @@ from pathlib import Path
 from types import SimpleNamespace
 import unittest
 from zoneinfo import ZoneInfo
+from sea_publisher_recovery import quote_current, market_stamp
+
+FIXTURE_NOW = datetime(2026, 11, 20, 15, 0, tzinfo=timezone.utc)
+
+class FixtureClock(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return FIXTURE_NOW.astimezone(tz) if tz else FIXTURE_NOW.replace(tzinfo=None)
+
 
 
 ROOT = Path(__file__).parent
@@ -34,7 +43,8 @@ SPORT_KEYS = {
 }
 ns = dict(
     json=json, logging=logging, math=math,
-    datetime=datetime, timedelta=timedelta, PT=ZoneInfo("America/Los_Angeles"),
+    datetime=FixtureClock, timezone=timezone, timedelta=timedelta,
+    quote_current=quote_current, market_stamp=market_stamp, PT=ZoneInfo("America/Los_Angeles"),
     requests=SimpleNamespace(HTTPError=RuntimeError),
     SPORT_KEYS=SPORT_KEYS, COLLEGE={"College Football", "College Basketball"},
     MAX_POSITIVE_AMERICAN_ODDS=200, MIN_NEGATIVE_AMERICAN_ODDS=-200,
@@ -48,9 +58,9 @@ exec(compile(ast.Module(body=functions, type_ignores=[]),
 
 def event(eid, markets):
     return {
-        "id": eid, "commence_time": "2026-11-21T01:00:00+00:00",
+        "_sea_snapshot_at": FIXTURE_NOW, "id": eid, "commence_time": "2026-11-21T01:00:00+00:00",
         "home_team": "Home", "away_team": "Away",
-        "bookmakers": [{"title": "Fake Book", "markets": markets}],
+        "bookmakers": [{"title": "Fake Book", "last_update": FIXTURE_NOW, "markets": markets}],
     }
 
 
@@ -81,14 +91,14 @@ class FakeConn:
             "cbb": {"ap_top25_team_in_match": True, "verification_source": "AP"},
         }
         self.predictions = {
-            ("nba", "h2h", "Home", ""): {"estimated_prob": .70, "model_version": "rolling-homewin-v2-test"},
-            ("nba", "h2h", "Away", ""): {"estimated_prob": .30, "model_version": "rolling-homewin-v2-test"},
+            ("nba", "h2h", "Home", ""): {"generated_at": FIXTURE_NOW, "estimated_prob": .70, "model_version": "rolling-homewin-v2-test"},
+            ("nba", "h2h", "Away", ""): {"generated_at": FIXTURE_NOW, "estimated_prob": .30, "model_version": "rolling-homewin-v2-test"},
             ("nba", "spreads", "Home", "-2.5"):
-                {"estimated_prob": .60, "model_version": "archive-market-shrink-v1-experimental"},
+                {"generated_at": FIXTURE_NOW, "estimated_prob": .60, "model_version": "archive-market-shrink-v1-experimental"},
             ("nba", "spreads", "Away", "-2.5"):
-                {"estimated_prob": .40, "model_version": "archive-market-shrink-v1-experimental"},
-            ("cbb", "h2h", "Home", ""): {"estimated_prob": .51, "model_version": "rolling-homewin-v2-test"},
-            ("cbb", "h2h", "Away", ""): {"estimated_prob": .49, "model_version": "rolling-homewin-v2-test"},
+                {"generated_at": FIXTURE_NOW, "estimated_prob": .40, "model_version": "archive-market-shrink-v1-experimental"},
+            ("cbb", "h2h", "Home", ""): {"generated_at": FIXTURE_NOW, "estimated_prob": .51, "model_version": "rolling-homewin-v2-test"},
+            ("cbb", "h2h", "Away", ""): {"generated_at": FIXTURE_NOW, "estimated_prob": .49, "model_version": "rolling-homewin-v2-test"},
         }
 
     def execute(self, statement, params=None):

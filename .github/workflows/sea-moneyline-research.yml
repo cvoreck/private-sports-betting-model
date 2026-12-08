@@ -27,4 +27,6 @@ jobs:
           set -euo pipefail
           git fetch --no-tags --depth=1 origin 2d0db0db2e1e12c87cdf4dfc469b8069b050001a
           git show 2d0db0db2e1e12c87cdf4dfc469b8069b050001a:phase6b_shadow_ledger.json > "$RUNNER_TEMP/sea_moneyline_input.json"
-          python sports_betting_cloud/phase7_moneyline_research.py --ledger "$RUNNER_TEMP/sea_moneyline_input.json"
+          git fetch --no-tags --depth=1 origin 02d8999e844b2e08c5bfe8e7dfb9ad6aabfba28a
+          git show 02d8999e844b2e08c5bfe8e7dfb9ad6aabfba28a:phase6b_shadow_ledger.json > "$RUNNER_TEMP/sea_capture_latest.json"
+          python sports_betting_cloud/phase7_moneyline_research.py --ledger "$RUNNER_TEMP/sea_moneyline_input.json" --latest-ledger "$RUNNER_TEMP/sea_capture_latest.json"

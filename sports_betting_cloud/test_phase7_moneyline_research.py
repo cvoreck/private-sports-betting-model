@@ -176,3 +176,103 @@ class CompactProvenanceTests(unittest.TestCase):
         cap['forecast']['raw_home_probability']=.99
         self.assertEqual(next(iter(saved.values()))['forecast']['raw_home_probability'],.55)
         self.assertEqual(paired['forecast']['raw_home_probability'],.55)
+
+
+class DurableFixtureTests(unittest.TestCase):
+    def signed(self,sport='icehockey_nhl'):
+        f,c,t,g=capture_fixture(sport)
+        keys={k:('synthetic-fixture-'+k).encode() for k in ('training','eligibility','odds','prediction')}
+        training={k:f[k] for k in ('sport','model_version','training_cutoff')}
+        eligibility={k:f[k] for k in ('sport','event_id','espn_event_id','home_team','away_team','event_start')}
+        eligibility.update(regular_season=True,ap_top25_required=sport in ('americanfootball_ncaaf','basketball_ncaab'))
+        odds={k:c[k] for k in ('sport','collected_at','events_sha256')}
+        receipts={role:m.fixture_receipt(role,payload,keys[role]) for role,payload in [('training',training),('eligibility',eligibility),('odds',odds)]}
+        f['training_receipt_sha256']=m.audit.sha256_json(receipts['training'])
+        f['eligibility_receipt_sha256']=m.audit.sha256_json(receipts['eligibility'])
+        c['source_receipt_sha256']=m.audit.sha256_json(receipts['odds'])
+        receipts['prediction']=m.fixture_receipt('prediction',dict(forecast=f,captured_at=t,cache_receipt=c['source_receipt_sha256']),keys['prediction'])
+        final_key=b'synthetic-final-only'
+        final_receipt=m.fixture_receipt('final',{k:v for k,v in g.items() if k!='source_receipt_sha256'},final_key)
+        g['source_receipt_sha256']=m.audit.sha256_json(final_receipt)
+        return f,c,t,g,receipts,keys,final_receipt,final_key
+
+    def paired(self,sport='icehockey_nhl'):
+        f,c,t,g,r,k,fr,fk=self.signed(sport)
+        cap=m.fixture_capture(f,c,t,r,k)
+        return cap,m.fixture_grade(cap,g,fr,fk)
+
+    def test_authenticated_receipts_fail_closed(self):
+        for role in ('training','eligibility','odds','prediction'):
+            f,c,t,g,r,k,fr,fk=self.signed()
+            r[role]['signature']='0'*64
+            with self.assertRaises(ValueError):m.fixture_capture(f,c,t,r,k)
+        f,c,t,g,r,k,fr,fk=self.signed()
+        f['raw_home_probability']=.75
+        with self.assertRaises(ValueError):m.fixture_capture(f,c,t,r,k)
+
+    def test_final_receipt_authentication(self):
+        f,c,t,g,r,k,fr,fk=self.signed()
+        cap=m.fixture_capture(f,c,t,r,k)
+        g['home_score']=5
+        with self.assertRaises(ValueError):m.fixture_grade(cap,g,fr,fk)
+
+    def test_persistence_restart_replay_and_grade_lock(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'fixture.sqlite'
+            cap,paired=self.paired()
+            db=m.FixtureStore(p)
+            self.assertTrue(db.save(cap))
+            self.assertTrue(db.grade(paired))
+            db.close()
+            db=m.FixtureStore(p)
+            self.assertFalse(db.save(cap))
+            self.assertFalse(db.grade(paired))
+            conflict=copy.deepcopy(paired)
+            conflict['grade']['home_score']=5
+            conflict['grade_sha256']=m.audit.sha256_json(conflict['grade'])
+            with self.assertRaises(ValueError):db.grade(conflict)
+            self.assertEqual(db.conn.execute('SELECT count(*) FROM grades').fetchone()[0],1)
+            db.close()
+
+    def test_sql_mutation_and_replace_refused(self):
+        import sqlite3
+        db=m.FixtureStore(':memory:')
+        cap,paired=self.paired()
+        db.save(cap);db.grade(paired)
+        for sql in ('UPDATE forecasts SET body=body','DELETE FROM forecasts','UPDATE grades SET body=body','DELETE FROM grades',
+                    'INSERT OR REPLACE INTO forecasts SELECT * FROM forecasts'):
+            with self.assertRaises(sqlite3.IntegrityError):
+                with db.conn:db.conn.execute(sql)
+        db.close()
+
+    def test_forecast_conflict_and_orphan_grade(self):
+        db=m.FixtureStore(':memory:')
+        cap,paired=self.paired()
+        with self.assertRaises(ValueError):db.grade(paired)
+        db.save(cap)
+        conflict=copy.deepcopy(cap)
+        conflict['forecast']['raw_home_probability']=.7
+        conflict['forecast_sha256']=m.audit.sha256_json(conflict['forecast'])
+        with self.assertRaises(ValueError):db.save(conflict)
+        db.close()
+
+    def test_measure_serialization_and_storage(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'fixture.sqlite'
+            db=m.FixtureStore(p)
+            sizes=[]
+            for sport in m.SPORTS:
+                cap,paired=self.paired(sport)
+                self.assertTrue(db.save(cap));self.assertTrue(db.grade(paired))
+                forecast=len(m.canonical_bytes(cap))
+                grade=len(m.canonical_bytes(dict(grade=paired['grade'],grade_sha256=paired['grade_sha256'])))
+                self.assertLessEqual(forecast,2048);self.assertLessEqual(grade,1024)
+                sizes.append(dict(sport=sport,forecast_bytes=forecast,grade_bytes=grade))
+            db.close()
+            import json
+            print('SEA_FIXTURE_SIZE '+json.dumps(dict(records=sizes,sqlite_bytes=p.stat().st_size,
+                  forecast_count=6,grade_count=6),sort_keys=True))

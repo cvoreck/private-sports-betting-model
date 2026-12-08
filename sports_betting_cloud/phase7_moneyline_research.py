@@ -141,6 +141,111 @@ def paired_moneyline(rows):
         out.append(r)
     return out
 
+
+# Offline interface: caller must authenticate the exact source cache, model and
+# final receipts independently. These local hashes cannot authenticate sources.
+def receipt_digest(value):
+    return isinstance(value,str) and len(value)==64 and all(c in '0123456789abcdef' for c in value)
+
+def compact_capture(forecast, cache, *, captured_at):
+    """Pure fixture seam; cache is an independently authenticated source input."""
+    f=dict(forecast)
+    if set(f)!={'sport','event_id','espn_event_id','market','scope','model_version',
+                'home_team','away_team','bookmaker','event_start','prediction_at',
+                'training_cutoff','raw_home_probability','home_odds','away_odds',
+                'training_receipt_sha256','eligibility_receipt_sha256'}:
+        raise ValueError('unexpected capture fields')
+    if f['sport'] not in SPORTS or f['market']!='h2h' or f['scope']!='all_eligible_shadow':
+        raise ValueError('invalid scope')
+    for field in ('event_id','espn_event_id','model_version','home_team','away_team','bookmaker'):
+        if not isinstance(f[field],str) or not f[field].strip() or len(f[field])>160:
+            raise ValueError('invalid identity')
+    if f['home_team']==f['away_team'] or not probability(f['raw_home_probability']):
+        raise ValueError('invalid identity or probability')
+    if not all(receipt_digest(f[k]) for k in ('training_receipt_sha256','eligibility_receipt_sha256')):
+        raise ValueError('missing training or eligibility receipt')
+    if cache['sport']!=f['sport'] or not receipt_digest(cache['source_receipt_sha256']):
+        raise ValueError('cache source mismatch')
+    if audit.sha256_json(cache['events'])!=cache['events_sha256']:
+        raise ValueError('cache hash mismatch')
+    start=audit.timestamp(f['event_start'])
+    freeze=audit.timestamp(captured_at)
+    pred=audit.timestamp(f['prediction_at'])
+    trained=audit.timestamp(f['training_cutoff'])
+    cached=audit.timestamp(cache['collected_at'])
+    if not (trained<=pred<=freeze and cached<=pred and start-freeze>=dt.timedelta(minutes=30)):
+        raise ValueError('invalid capture chronology')
+    events=[e for e in cache['events'] if e.get('id')==f['event_id']]
+    if len(events)!=1:
+        raise ValueError('missing or ambiguous event')
+    e=events[0]
+    if (e['home_team'],e['away_team'],audit.timestamp(e['commence_time']))!=(f['home_team'],f['away_team'],start):
+        raise ValueError('event identity mismatch')
+    books=[b for b in e['bookmakers'] if b.get('key')==f['bookmaker']]
+    if len(books)!=1:
+        raise ValueError('missing or ambiguous bookmaker')
+    b=books[0]
+    markets=[m for m in b['markets'] if m.get('key')=='h2h']
+    if len(markets)!=1:
+        raise ValueError('missing or ambiguous moneyline market')
+    market=markets[0]
+    outcomes=market['outcomes']
+    if len(outcomes)!=2 or {o['name'] for o in outcomes}!={f['home_team'],f['away_team']}:
+        raise ValueError('moneyline sides mismatch')
+    prices={o['name']:o['price'] for o in outcomes}
+    if any(type(v) is not int for v in prices.values()) or prices!={f['home_team']:f['home_odds'],f['away_team']:f['away_odds']}:
+        raise ValueError('price mismatch')
+    overround=implied(f['home_odds'])+implied(f['away_odds'])
+    if not 1<=overround<=1.25:
+        raise ValueError('invalid two-sided market')
+    quote=audit.timestamp(market['last_update'] if 'last_update' in market else b['last_update'])
+    if not (quote<=cached<=pred and freeze-quote<=dt.timedelta(hours=24)):
+        raise ValueError('stale or future quote')
+    f.update(frozen_at=freeze.isoformat(),quote_at=quote.isoformat(),cache_at=cached.isoformat(),
+             cache_events_sha256=cache['events_sha256'],source_receipt_sha256=cache['source_receipt_sha256'])
+    out=dict(forecast=f,forecast_sha256=audit.sha256_json(f))
+    if len(json.dumps(out,sort_keys=True,separators=(',',':'),allow_nan=False).encode())>2048:
+        raise ValueError('capture byte cap')
+    return out
+
+def pair_completed(capture, final):
+    """Pure exact-ID final pairing. No inference of unknown first-known time."""
+    f=capture['forecast']
+    if audit.sha256_json(f)!=capture['forecast_sha256']:
+        raise ValueError('frozen capture hash mismatch')
+    if (final['sport'],final['espn_event_id'],final['home_team'],final['away_team'])!=(f['sport'],f['espn_event_id'],f['home_team'],f['away_team']):
+        raise ValueError('final identity mismatch')
+    start=audit.timestamp(f['event_start'])
+    played=audit.timestamp(final['played_at'])
+    known=audit.timestamp(final['known_at'])
+    if (final['completed'] is not True or final['season_type']!=2 or
+            abs(played-start)>dt.timedelta(hours=18) or known<max(start+dt.timedelta(hours=24),played) or
+            not receipt_digest(final['source_receipt_sha256'])):
+        raise ValueError('final provenance mismatch')
+    h,a=final['home_score'],final['away_score']
+    if any(type(x) is not int or x<0 for x in (h,a)) or h==a:
+        raise ValueError('invalid or tied final score')
+    g=dict(sport=f['sport'],event_id=f['event_id'],final_event_id=f['espn_event_id'],
+           known_at=known.isoformat(),home_score=h,away_score=a,
+           final_receipt_sha256=final['source_receipt_sha256'])
+    return dict(capture,grade=g,grade_sha256=audit.sha256_json(g))
+
+def append_capture(existing, capture):
+    """Return a new in-memory mapping; never mutate or overwrite a frozen row."""
+    f=capture['forecast']
+    if audit.sha256_json(f)!=capture['forecast_sha256']:
+        raise ValueError('capture hash mismatch')
+    key=(f['sport'],f['event_id'],f['model_version'])
+    if key in existing:
+        if existing[key]!=capture:
+            raise ValueError('attempted frozen overwrite')
+        return dict(existing)
+    if any((v['forecast']['sport'],v['forecast']['espn_event_id'],v['forecast']['model_version'])==
+           (f['sport'],f['espn_event_id'],f['model_version']) for v in existing.values()):
+        raise ValueError('duplicate physical event')
+    return dict(existing) | {key:capture}
+
+
 def capture_delta(baseline, latest):
     """Progress-only comparison, never score or tune the frozen candidate."""
     old={r['record']['key']:r['record'] for r in audit.validate_ledger(baseline)}

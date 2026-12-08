@@ -2,7 +2,7 @@
 import json, os
 from datetime import datetime, timezone
 from urllib.request import Request, urlopen
-from sea_publisher_recovery import PT, decision, timestamp
+from sea_publisher_recovery import PT, decision, timestamp, eligible_schedule
 
 PRIMARY='daily-top5.yml'
 LEGACY='daily-top5-fixed.yml'
@@ -59,10 +59,27 @@ def gate(now,env,fetch,card_exists):
     rid=env.get('GH_RUN_ID','')
     if not rid.isdigit():raise ValueError('missing run ID')
     if env.get('EVENT_NAME')=='workflow_dispatch':
-        # Existing explicit manual dispatch semantics; never provide optional key.
+        # A manual replacement must use the same same-day spend and duplicate gates.
+        # No optional-provider calls, even if manually dispatched in the morning.
         mode=env.get('RUN_MODE')
         if mode not in ('cached','full'):raise ValueError('invalid manual mode')
-        d=dict(run=True,collect=mode=='full',optional=False,reason='MANUAL_'+mode.upper())
+        meta=fetch('/actions/runs/'+rid)
+        if (env.get('GITHUB_ACTOR')!='cvoreck' or env.get('GITHUB_TRIGGERING_ACTOR')!='cvoreck'
+            or str(meta.get('id'))!=rid or meta.get('head_sha')!=env.get('GITHUB_SHA')
+            or meta.get('head_branch')!='main' or meta.get('event')!='workflow_dispatch'
+            or meta.get('path') not in ('.github/workflows/'+PRIMARY,'.github/workflows/'+PRIMARY+'@refs/heads/main')
+            or meta.get('status')!='in_progress' or meta.get('run_attempt')!=1 or env.get('GITHUB_RUN_ATTEMPT')!='1'
+            or (meta.get('repository') or {}).get('full_name')!=REPOSITORY
+            or (meta.get('actor') or {}).get('login')!='cvoreck'):
+            raise ValueError('unverified manual run')
+        window=eligible_schedule(now,meta.get('created_at'),1)
+        if window not in ('MORNING','LATE_RECOVERY'):
+            return dict(run=False,collect=False,optional=False,reason=window)
+        rows,jobs=history(now,rid,fetch)
+        d=decision(now,meta.get('created_at'),1,rows,jobs,rid)
+        d['collect']=d['collect'] and mode=='full'
+        d['optional']=False
+        d['reason']='MANUAL_'+mode.upper()+':'+d['reason']
     elif env.get('EVENT_NAME')=='schedule':
         meta=fetch('/actions/runs/'+rid)
         if (str(meta.get('id'))!=rid or meta.get('head_sha')!=env.get('GITHUB_SHA') or meta.get('head_branch')!='main'
@@ -70,7 +87,6 @@ def gate(now,env,fetch,card_exists):
             or meta.get('status')!='in_progress' or meta.get('run_attempt')!=1 or env.get('GITHUB_RUN_ATTEMPT')!='1'
             or (meta.get('repository') or {}).get('full_name')!=REPOSITORY):
             raise ValueError('unverified scheduled run')
-        from sea_publisher_recovery import eligible_schedule
         window=eligible_schedule(now,meta.get('created_at'),1)
         if window not in ('MORNING','LATE_RECOVERY'):
             return dict(run=False,collect=False,optional=False,reason=window)
@@ -86,7 +102,11 @@ def main():
     import psycopg
     now=datetime.now(timezone.utc)
     def card_exists(day):
-        with psycopg.connect(os.environ['DATABASE_URL'],connect_timeout=15,options='-c statement_timeout=5000 -c default_transaction_read_only=on') as conn:
+        with psycopg.connect(os.environ['DATABASE_URL'],connect_timeout=5) as conn:
+            conn.execute('SET TRANSACTION READ ONLY')
+            conn.execute("SET LOCAL statement_timeout='5s'")
+            conn.execute("SET LOCAL lock_timeout='500ms'")
+            conn.execute("SET LOCAL idle_in_transaction_session_timeout='10s'")
             return bool(conn.execute("SELECT EXISTS (SELECT 1 FROM picks WHERE date=%s AND kind='Hypothetical' AND rank IS NOT NULL)",(day,)).fetchone()[0])
     try:
         d=gate(now,os.environ,get_json,card_exists)
@@ -95,7 +115,7 @@ def main():
         d=dict(run=False,collect=False,optional=False,reason='GATE_UNVERIFIED')
     # Refuse a run whose metadata work crosses the allowed day/window boundary.
     local=datetime.now(timezone.utc).astimezone(PT)
-    if local.date()!=now.astimezone(PT).date() or (os.environ.get('EVENT_NAME')=='schedule' and d['run'] and local.hour>=18):
+    if local.date()!=now.astimezone(PT).date() or (d['run'] and local.hour>=18):
         d=dict(run=False,collect=False,optional=False,reason='GATE_EXPIRED')
     if local.hour>=8: d['optional']=False
     with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf-8') as f:

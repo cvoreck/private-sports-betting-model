@@ -1,0 +1,32 @@
+name: SEA six-sport moneyline research offline
+on:
+  pull_request:
+    paths:
+      - 'sports_betting_cloud/phase7_moneyline_research.py'
+      - 'sports_betting_cloud/test_phase7_moneyline_research.py'
+      - '.github/workflows/sea-moneyline-research.yml'
+permissions:
+  contents: read
+jobs:
+  research:
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/phase7-moneyline-calibration-20261206'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Offline research tests
+        run: python -m unittest discover -s sports_betting_cloud -p test_phase7_moneyline_research.py -v
+      - name: Reuse exact existing immutable ledger
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin 2d0db0db2e1e12c87cdf4dfc469b8069b050001a
+          git show 2d0db0db2e1e12c87cdf4dfc469b8069b050001a:phase6b_shadow_ledger.json > "$RUNNER_TEMP/sea_moneyline_input.json"
+          git fetch --no-tags --depth=1 origin 02d8999e844b2e08c5bfe8e7dfb9ad6aabfba28a
+          git show 02d8999e844b2e08c5bfe8e7dfb9ad6aabfba28a:phase6b_shadow_ledger.json > "$RUNNER_TEMP/sea_capture_latest.json"
+          python sports_betting_cloud/phase7_moneyline_research.py --ledger "$RUNNER_TEMP/sea_moneyline_input.json" --latest-ledger "$RUNNER_TEMP/sea_capture_latest.json"

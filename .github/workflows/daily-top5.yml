@@ -29,10 +29,13 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    environment: sea-propline-production
     timeout-minutes: 20
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -83,8 +86,15 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python sports_betting_cloud/update_compact_history.py
 
+      - name: Load pinned optional runtime
+        id: private-release
+        if: steps.gate.outputs.run == 'true' && steps.gate.outputs.optional == 'true' && vars.SEA_PROPLINE_ENABLED == 'true'
+        env:
+          SEA_PRIVATE_SOURCE_TOKEN: ${{ secrets.SEA_PRIVATE_SOURCE_TOKEN }}
+        run: python sports_betting_cloud/sea_private_release.py prepare
+
       - name: Generate predictions
-        if: steps.gate.outputs.run == 'true'
+        if: steps.gate.outputs.run == 'true' && steps.private-release.outputs.ready != 'true'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           CANONICAL_HISTORY: '1'
@@ -95,6 +105,19 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           REQUIRE_SIX_AM: '0'
-          # Preserve the existing morning-only legacy fallback. No late or manual optional calls.
-          PROPLINE_API_KEY: ${{ steps.gate.outputs.optional == 'true' && github.event_name == 'schedule' && github.run_attempt == '1' && secrets.PROPLINE_API_KEY || '' }}
-        run: python sports_betting_cloud/daily_top5.py
+          CANONICAL_HISTORY: '1'
+          # Primary-only until protected cutover. No unaccounted legacy requests.
+          PROPLINE_API_KEY: ''
+          SEA_PRIVATE_RUNTIME_DIR: ${{ steps.private-release.outputs.path }}
+          SEA_PROPLINE_OPTIONAL: ${{ steps.private-release.outputs.ready == 'true' && steps.gate.outputs.optional == 'true' && 'true' || 'false' }}
+          SEA_PROPLINE_RUNTIME_KEY: ${{ steps.private-release.outputs.ready == 'true' && secrets.SEA_PROPLINE_RUNTIME_KEY || '' }}
+          SEA_PROPLINE_LEDGER_DSN: ${{ steps.private-release.outputs.ready == 'true' && secrets.SEA_PROPLINE_LEDGER_DSN || '' }}
+          SEA_PROPLINE_CONTROL_RECEIPT: ${{ steps.private-release.outputs.ready == 'true' && secrets.SEA_PROPLINE_CONTROL_RECEIPT || '' }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
+        run: |
+          if [ "$SEA_PROPLINE_OPTIONAL" = true ]; then
+            python sports_betting_cloud/sea_private_release.py run
+          else
+            python sports_betting_cloud/daily_top5.py
+          fi

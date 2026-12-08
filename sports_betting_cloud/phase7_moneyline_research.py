@@ -6,6 +6,7 @@ research accepts only separately authorized frozen pregame ML records.
 """
 import argparse
 import collections
+import copy
 import datetime as dt
 import hashlib
 import json
@@ -228,7 +229,7 @@ def pair_completed(capture, final):
     g=dict(sport=f['sport'],event_id=f['event_id'],final_event_id=f['espn_event_id'],
            known_at=known.isoformat(),home_score=h,away_score=a,
            final_receipt_sha256=final['source_receipt_sha256'])
-    return dict(capture,grade=g,grade_sha256=audit.sha256_json(g))
+    return dict(copy.deepcopy(capture),grade=g,grade_sha256=audit.sha256_json(g))
 
 def append_capture(existing, capture):
     """Return a new in-memory mapping; never mutate or overwrite a frozen row."""
@@ -239,11 +240,11 @@ def append_capture(existing, capture):
     if key in existing:
         if existing[key]!=capture:
             raise ValueError('attempted frozen overwrite')
-        return dict(existing)
+        return copy.deepcopy(existing)
     if any((v['forecast']['sport'],v['forecast']['espn_event_id'],v['forecast']['model_version'])==
            (f['sport'],f['espn_event_id'],f['model_version']) for v in existing.values()):
         raise ValueError('duplicate physical event')
-    return dict(existing) | {key:capture}
+    return copy.deepcopy(dict(existing) | {key:capture})
 
 
 def capture_delta(baseline, latest):

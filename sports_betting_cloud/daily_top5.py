@@ -594,8 +594,9 @@ def main():
         return
     today = local.date()
     scheduled = os.environ.get('GITHUB_EVENT_NAME') == 'schedule'
-    if scheduled and not 6 <= local.hour < 18:
-        raise RuntimeError('Scheduled publication outside approved recovery window')
+    managed_run = os.environ.get('GITHUB_EVENT_NAME') in ('schedule','workflow_dispatch')
+    if managed_run and not 6 <= local.hour < 18:
+        raise RuntimeError('Publication outside approved recovery window')
     database_url = os.environ['DATABASE_URL']
     
     with psycopg.connect(database_url, row_factory=dict_row, connect_timeout=15) as conn:
@@ -639,6 +640,9 @@ def main():
                 if existing:
                     logging.info('Another run already published %s picks; preserving card', existing)
                     return
+                final_local = (datetime.now(timezone.utc) + timedelta(minutes=2)).astimezone(PT)
+                if final_local.date() != today or (managed_run and final_local.hour >= 18):
+                    raise RuntimeError('Publication window expired; rolling back zero-card receipt')
                 record_card_run(conn, today, status, len(candidates), 0)
             return
         if len(top) < 5:
@@ -706,7 +710,7 @@ def main():
                                  c['adjusted_edge_pp'], c['edge_pp'], units)
             final_now = datetime.now(timezone.utc)
             final_local = (final_now + timedelta(minutes=2)).astimezone(PT)
-            if final_local.date() != today or (scheduled and final_local.hour >= 18):
+            if final_local.date() != today or (managed_run and final_local.hour >= 18):
                 raise RuntimeError('Publication window expired; rolling back entire card')
             if top and len(upcoming_at_publication(top, today, final_now)) != len(top):
                 raise RuntimeError('Publication freshness expired; rolling back entire card')

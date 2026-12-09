@@ -248,7 +248,8 @@ def archive_odds(conn, now, stats):
                           day.isoformat(),{'remaining':known_remaining,'last':last,'observed_at':now.isoformat()})
                     conn.commit()
                 except ValueError:
-                    logging.warning('Unparseable provider remaining-credit header: %s', remaining)
+                    logging.warning('Unparseable provider remaining-credit header; refusing subsequent paid requests')
+                    known_remaining = None
             logging.info('Odds %s: events=%d estimated_daily_spend=%d vendor_last=%s vendor_remaining=%s',
                          sport,len(events),used,last,remaining)
             if known_remaining is None or known_remaining < 3 + effective_reserve:
@@ -268,12 +269,18 @@ def main():
     logging.basicConfig(level=logging.INFO, format='%(levelname)s %(message)s')
     now = datetime.now(timezone.utc)
     today = now.astimezone(PT).date()
+    if os.getenv('GITHUB_EVENT_NAME') in ('schedule','workflow_dispatch'):
+        if os.getenv('SEA_COLLECTION_DAY') != today.isoformat() or not 6 <= now.astimezone(PT).hour < 18:
+            raise RuntimeError('Collection window or approved day expired')
     stats = {'games': 0, 'boxscores': 0, 'odds_events': 0, 'prop_events': 0, 'errors': []}
     with psycopg.connect(os.environ['DATABASE_URL'], connect_timeout=20) as conn:
         conn.execute(SCHEMA)
-        conn.execute('''INSERT INTO historical_collection_runs(run_date,started_at,status)
-          VALUES(%s,%s,'running') ON CONFLICT(run_date) DO UPDATE SET
-          started_at=EXCLUDED.started_at,status='running' ''', (today, now))
+        # First writer claims the existing daily row durably before any vendor I/O.
+        # Never recycle a failed, partial, or running claim automatically.
+        claim = conn.execute('''INSERT INTO historical_collection_runs(run_date,started_at,status)
+          VALUES(%s,%s,'running') ON CONFLICT(run_date) DO NOTHING RETURNING run_date''', (today, now)).fetchone()
+        if claim is None:
+            raise RuntimeError('Daily collection already claimed; refusing vendor requests')
         conn.commit()
         try:
             archive_espn(conn, now, today, stats)

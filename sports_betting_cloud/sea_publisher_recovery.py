@@ -56,6 +56,14 @@ def eligible_schedule(now, created_at, attempt):
     return 'MORNING' if local.hour < 8 else 'LATE_RECOVERY'
 
 
+def never_executed(job):
+    """Complete GitHub job-attempt record proves a skipped job had no active step."""
+    steps = job.get('steps')
+    return (job.get('name') == 'publish' and job.get('status') == 'completed'
+            and job.get('conclusion') == 'skipped' and isinstance(steps, list)
+            and all(isinstance(s, dict) and s.get('conclusion') == 'skipped' for s in steps))
+
+
 def prior_attempts(runs, jobs_by_id, run_id, now):
     """Caller supplies complete same-day history, all job attempts, trusted metadata.
     Missing/uncertain step receipts block automatic full collection. Queued runs have not executed.
@@ -86,6 +94,8 @@ def prior_attempts(runs, jobs_by_id, run_id, now):
         for job in jobs:
             if job.get('name')!='publish' or job.get('status')!='completed':
                 return 'REFUSED_METADATA'
+            if never_executed(job):
+                continue
             steps=job.get('steps')
             if not isinstance(steps,list):
                 return 'REFUSED_METADATA'

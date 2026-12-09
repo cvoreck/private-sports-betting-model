@@ -2,7 +2,8 @@
 import json, os
 from datetime import datetime, timezone
 from urllib.request import Request, urlopen
-from sea_publisher_recovery import PT, decision, timestamp, eligible_schedule
+from sea_publisher_recovery import PT, decision, timestamp, eligible_schedule, never_executed
+from sea_guarded_retry import schedule_kind, guarded_schedule, refuse
 
 PRIMARY='daily-top5.yml'
 LEGACY='daily-top5-fixed.yml'
@@ -53,7 +54,7 @@ def history(now, run_id, fetch):
     return rows,jobs
 
 
-def gate(now,env,fetch,card_exists):
+def gate(now,env,fetch,card_exists,collection_exists=None):
     if env.get('GH_REPOSITORY')!=REPOSITORY or env.get('GITHUB_REF')!='refs/heads/main':
         raise ValueError('wrong repository/ref')
     rid=env.get('GH_RUN_ID','')
@@ -79,8 +80,14 @@ def gate(now,env,fetch,card_exists):
         d=decision(now,meta.get('created_at'),1,rows,jobs,rid)
         d['collect']=d['collect'] and mode=='full'
         d['optional']=False
+        d['settle']=d['run'] and all(never_executed(j) or any(s.get('name')=='Settle unresolved picks from previous days (ESPN only)' and s.get('conclusion')=='skipped' for s in (j.get('steps') or [])) for group in jobs.values() for j in group)
         d['reason']='MANUAL_'+mode.upper()+':'+d['reason']
     elif env.get('EVENT_NAME')=='schedule':
+        kind=schedule_kind(env,now.astimezone(PT))
+        if kind is None:
+            return refuse('DISABLED_OR_UNKNOWN_SCHEDULE')
+        if not callable(collection_exists):
+            return refuse('COLLECTION_STATE_UNVERIFIED')
         meta=fetch('/actions/runs/'+rid)
         if (str(meta.get('id'))!=rid or meta.get('head_sha')!=env.get('GITHUB_SHA') or meta.get('head_branch')!='main'
             or meta.get('event')!='schedule' or meta.get('path') not in ('.github/workflows/'+PRIMARY,'.github/workflows/'+PRIMARY+'@refs/heads/main')
@@ -92,34 +99,47 @@ def gate(now,env,fetch,card_exists):
             return dict(run=False,collect=False,optional=False,reason=window)
         rows,jobs=history(now,rid,fetch)
         d=decision(now,meta.get('created_at'),1,rows,jobs,rid)
+        return guarded_schedule(d,kind,rows,jobs,rid,now.astimezone(PT).date().isoformat(),card_exists,collection_exists)
     else:raise ValueError('unsupported trigger')
     if d['run'] and card_exists(now.astimezone(PT).date().isoformat()):
-        return dict(run=False,collect=False,optional=False,reason='ALREADY_PRESENT')
+        return refuse('ALREADY_PRESENT')
     return d
 
 
 def main():
     import psycopg
     now=datetime.now(timezone.utc)
-    def card_exists(day):
+    state={}
+    def read_state(day):
+        if day in state: return state[day]
         with psycopg.connect(os.environ['DATABASE_URL'],connect_timeout=5) as conn:
             conn.execute('SET TRANSACTION READ ONLY')
             conn.execute("SET LOCAL statement_timeout='5s'")
             conn.execute("SET LOCAL lock_timeout='500ms'")
             conn.execute("SET LOCAL idle_in_transaction_session_timeout='10s'")
-            return bool(conn.execute("SELECT EXISTS (SELECT 1 FROM picks WHERE date=%s AND kind='Hypothetical' AND rank IS NOT NULL)",(day,)).fetchone()[0])
+            row=conn.execute("""SELECT (EXISTS (SELECT 1 FROM picks WHERE date=%s AND kind='Hypothetical' AND rank IS NOT NULL) OR EXISTS (SELECT 1 FROM daily_card_runs WHERE card_date=%s::date)), (EXISTS (SELECT 1 FROM historical_collection_runs WHERE run_date=%s::date) OR EXISTS (SELECT 1 FROM historical_snapshots WHERE source='the-odds-api' AND category='daily_odds_cache' AND item_key=%s))""",(day,day,day,day)).fetchone()
+            if row is None or len(row)!=2 or any(type(v) is not bool for v in row): raise ValueError('unverified database state')
+            state[day]=row
+            return row
+    def card_exists(day): return read_state(day)[0]
+    def collection_exists(day): return read_state(day)[1]
     try:
-        d=gate(now,os.environ,get_json,card_exists)
+        d=gate(now,os.environ,get_json,card_exists,collection_exists)
+        # A manual full collection is also subject to the durable daily state check.
+        if d['collect'] and collection_exists(now.astimezone(PT).date().isoformat()):
+            d=refuse('COLLECTION_CLAIM_EXISTS')
+        if 'settle' not in d: d['settle']=False
     except Exception:
         # Never log arbitrary upstream error messages or response contents.
-        d=dict(run=False,collect=False,optional=False,reason='GATE_UNVERIFIED')
+        d=refuse('GATE_UNVERIFIED')
     # Refuse a run whose metadata work crosses the allowed day/window boundary.
     local=datetime.now(timezone.utc).astimezone(PT)
     if local.date()!=now.astimezone(PT).date() or (d['run'] and local.hour>=18):
-        d=dict(run=False,collect=False,optional=False,reason='GATE_EXPIRED')
+        d=refuse('GATE_EXPIRED')
     if local.hour>=8: d['optional']=False
     with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf-8') as f:
-        for key in ('run','collect','optional'):f.write(f'{key}={str(d[key]).lower()}\n')
+        for key in ('run','collect','optional','settle'):f.write(f'{key}={str(d.get(key,False)).lower()}\n')
+        f.write('day='+now.astimezone(PT).date().isoformat()+'\n')
         f.write('reason='+d['reason']+'\n')
     print('Run publishing pipeline:',d['run'],'; reason:',d['reason'])
     if not d['run'] and d['reason'] not in ('EARLY_SKIP','ALREADY_PRESENT') and 'DUPLICATE_PUBLISH_ATTEMPT' not in d['reason']:

@@ -16,7 +16,8 @@ PT = ZoneInfo("America/Los_Angeles")
 class LatePublishingRecoveryTests(unittest.TestCase):
     def fixture(self, hour, minute=0, *, month=11, manual=False, mode="cached",
                 existing=False, prior=None, legacy_disabled=True, incomplete=False,
-                attempt=1, wrong_actor=False, wrong_sha=False):
+                attempt=1, wrong_actor=False, wrong_sha=False, recovery=False,
+                enabled=True, claim=False, prior_settle='skipped'):
         now = dt.datetime(2026, month, 28, hour, minute, tzinfo=PT)
         event = "workflow_dispatch" if manual else "schedule"
         current = dict(id=10, head_sha="fixture", head_branch="main", event=event,
@@ -25,6 +26,8 @@ class LatePublishingRecoveryTests(unittest.TestCase):
                        actor={"login": "cvoreck"}, created_at=now.isoformat())
         env = dict(GH_REPOSITORY=REPOSITORY, GITHUB_REF="refs/heads/main",
                    GH_RUN_ID="10", EVENT_NAME=event, RUN_MODE=mode,
+                   SCHEDULE_CRON='37 7 * * *' if recovery else '7 6 * * *',
+                   SEA_PUBLISHER_RECOVERY_ENABLED='true' if enabled else 'false',
                    GITHUB_SHA="wrong" if wrong_sha else "fixture",
                    GITHUB_RUN_ATTEMPT=str(attempt),
                    GITHUB_ACTOR="other" if wrong_actor else "cvoreck",
@@ -47,13 +50,14 @@ class LatePublishingRecoveryTests(unittest.TestCase):
             if path == "/actions/runs/9/jobs?filter=all&per_page=100":
                 steps = [{"name": name, "conclusion": status}
                          for name, status in zip(REQUIRED_STEPS, prior)]
+                steps.append(dict(name='Settle unresolved picks from previous days (ESPN only)', conclusion=prior_settle))
                 return {"total_count": 1, "jobs": [
                     {"name": "publish", "status": "completed", "steps": steps}]}
             raise AssertionError(path)
         def card(day):
             reads.append(day)
             return existing
-        return gate(now, env, fetch, card), reads, calls
+        return gate(now, env, fetch, card, lambda _: claim), reads, calls
 
     def assert_flags(self, actual, run, collect, optional):
         self.assertEqual({k: actual[k] for k in ("run", "collect", "optional")},
@@ -61,15 +65,16 @@ class LatePublishingRecoveryTests(unittest.TestCase):
 
     def test_scheduled_window_boundaries_and_dst(self):
         for month in (7, 11):
-            for h, m in ((6,0),(6,7),(7,59)):
-                self.assert_flags(self.fixture(h,m,month=month)[0], True, True, True)
+            for h, m in ((6,7),(7,59)):
+                self.assert_flags(self.fixture(h,m,month=month)[0], True, True, False)
+            self.assert_flags(self.fixture(6,0,month=month)[0], False, False, False)
             for h,m in ((8,0),(12,47),(17,59)):
                 self.assert_flags(self.fixture(h,m,month=month)[0], True, True, False)
             for h,m in ((5,59),(18,0),(23,59)):
                 d, reads, calls = self.fixture(h,m,month=month)
                 self.assert_flags(d, False, False, False)
                 self.assertEqual(reads, [])
-                self.assertEqual(len(calls), 1)
+                self.assertLessEqual(len(calls), 1)
 
     def test_prior_success_blocks_even_empty_card(self):
         for h in (6,7,12):
@@ -79,13 +84,13 @@ class LatePublishingRecoveryTests(unittest.TestCase):
 
     def test_prior_skipped_job_allows_recovery(self):
         d, reads, _ = self.fixture(7, prior=("skipped","skipped","skipped"))
-        self.assert_flags(d, True, True, True)
+        self.assert_flags(d, True, True, False)
         self.assertEqual(len(reads), 1)
 
-    def test_prior_spend_forces_cached_only(self):
+    def test_scheduled_prior_spend_refuses_automatic_replay(self):
         for status in ("success", "failure", "cancelled"):
             d, _, _ = self.fixture(7, prior=(status,"skipped","skipped"))
-            self.assert_flags(d, True, False, False)
+            self.assert_flags(d, False, False, False)
 
     def test_existing_card_and_unavailable_metadata_fail_closed(self):
         self.assert_flags(self.fixture(7, existing=True)[0], False, False, False)
@@ -104,24 +109,39 @@ class LatePublishingRecoveryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.fixture(7,manual=True,wrong_actor=True)
 
-    def test_single_pacific_schedule_exact_six_oh_seven(self):
+    def test_two_pacific_schedules_primary_unchanged(self):
         workflow = (ROOT / ".github/workflows/daily-top5.yml").read_text()
         schedule = workflow.split("  schedule:",1)[1].split("\npermissions:",1)[0]
-        self.assertEqual(re.findall(r"- cron: '([^']+)'", schedule), ["7 6 * * *"])
-        self.assertEqual(re.findall(r"timezone: '([^']+)'", schedule), ["America/Los_Angeles"])
+        self.assertEqual(re.findall(r"- cron: '([^']+)'", schedule), ["7 6 * * *", "37 7 * * *"])
+        self.assertEqual(re.findall(r"timezone: '([^']+)'", schedule), ["America/Los_Angeles", "America/Los_Angeles"])
         self.assertIn("run: python sports_betting_cloud/sea_publisher_gate.py", workflow)
         for month, utc_hour in ((7,13),(11,14)):
             utc = dt.datetime(2026,month,28,utc_hour,7,tzinfo=dt.timezone.utc)
             local = utc.astimezone(PT)
             self.assertEqual((local.hour,local.minute),(6,7))
             self.assert_flags(self.fixture(local.hour,local.minute,month=month)[0],
-                              True, True, True)
+                              True, True, False)
 
-    def test_original_settlement_independent_of_publish_gate(self):
+    def test_settlement_requires_explicit_gate(self):
         workflow = (ROOT / ".github/workflows/daily-top5.yml").read_text()
         settle = workflow.split("- name: Settle unresolved picks from previous days (ESPN only)",1)[1].split("- name:",1)[0]
-        self.assertNotIn("if:", settle)
+        self.assertIn("if: steps.gate.outputs.settle == 'true'", settle)
         self.assertIn("run: python sports_betting_cloud/settle_picks.py", settle)
+
+    def test_recovery_enable_time_and_durable_claim(self):
+        self.assert_flags(self.fixture(7,36,recovery=True)[0],False,False,False)
+        self.assert_flags(self.fixture(7,37,recovery=True,enabled=False)[0],False,False,False)
+        d=self.fixture(7,37,recovery=True)[0]
+        self.assert_flags(d,True,True,False)
+        self.assertTrue(d['settle'])
+        self.assert_flags(self.fixture(7,37,recovery=True,claim=True)[0],False,False,False)
+        self.assert_flags(self.fixture(8,0,claim=True)[0],False,False,False)
+
+    def test_recovery_never_repeats_prior_settlement_or_failed_publish(self):
+        d=self.fixture(7,37,recovery=True,prior=('skipped','skipped','skipped'),prior_settle='failure')[0]
+        self.assert_flags(d,True,True,False)
+        self.assertFalse(d['settle'])
+        self.assert_flags(self.fixture(7,37,recovery=True,prior=('skipped','skipped','failure'))[0],False,False,False)
 
     def test_publication_filter_rejects_elapsed_near_start_and_stale(self):
         source = (ROOT / "sports_betting_cloud/daily_top5.py").read_text()

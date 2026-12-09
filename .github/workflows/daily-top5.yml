@@ -26,8 +26,8 @@ permissions:
 
 jobs:
   publish:
-    # Disabled recovery is skipped before joining the publisher concurrency group.
-    if: github.event_name != 'schedule' || github.event.schedule == '7 6 * * *' || (github.event.schedule == '37 7 * * *' && vars.SEA_PUBLISHER_RECOVERY_ENABLED == 'true')
+    # Recovery enabled by default under owner authorization; explicit false disables before concurrency.
+    if: github.event_name != 'schedule' || github.event.schedule == '7 6 * * *' || (github.event.schedule == '37 7 * * *' && (vars.SEA_PUBLISHER_RECOVERY_ENABLED == '' || vars.SEA_PUBLISHER_RECOVERY_ENABLED == 'true'))
     concurrency:
       group: sports-edge-daily-top5
       cancel-in-progress: false
@@ -54,7 +54,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           RUN_MODE: ${{ inputs.run_mode }}
           SCHEDULE_CRON: ${{ github.event.schedule }}
-          SEA_PUBLISHER_RECOVERY_ENABLED: ${{ vars.SEA_PUBLISHER_RECOVERY_ENABLED }}
+          SEA_PUBLISHER_RECOVERY_ENABLED: ${{ vars.SEA_PUBLISHER_RECOVERY_ENABLED || 'true' }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           GH_TOKEN: ${{ github.token }}
           GH_REPOSITORY: ${{ github.repository }}

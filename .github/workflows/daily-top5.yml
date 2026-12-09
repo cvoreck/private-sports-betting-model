@@ -13,21 +13,24 @@ on:
           - cached
           - full
   schedule:
-    # One Pacific-local trigger, offset from the congested top of the hour.
+    # Primary trigger unchanged; recovery is a second delivery opportunity, not a separate publisher.
     # GitHub handles PST/PDT; the existing gate handles delayed execution.
     - cron: '7 6 * * *'
+      timezone: 'America/Los_Angeles'
+    - cron: '37 7 * * *'
       timezone: 'America/Los_Angeles'
 
 permissions:
   contents: read
   actions: read
 
-concurrency:
-  group: sports-edge-daily-top5
-  cancel-in-progress: false
-
 jobs:
   publish:
+    # Disabled recovery is skipped before joining the publisher concurrency group.
+    if: github.event_name != 'schedule' || github.event.schedule == '7 6 * * *' || (github.event.schedule == '37 7 * * *' && vars.SEA_PUBLISHER_RECOVERY_ENABLED == 'true')
+    concurrency:
+      group: sports-edge-daily-top5
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     environment: sea-propline-production
     timeout-minutes: 20
@@ -50,6 +53,8 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           RUN_MODE: ${{ inputs.run_mode }}
+          SCHEDULE_CRON: ${{ github.event.schedule }}
+          SEA_PUBLISHER_RECOVERY_ENABLED: ${{ vars.SEA_PUBLISHER_RECOVERY_ENABLED }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           GH_TOKEN: ${{ github.token }}
           GH_REPOSITORY: ${{ github.repository }}
@@ -59,10 +64,10 @@ jobs:
         shell: bash
         run: python sports_betting_cloud/sea_publisher_gate.py
 
-      # Settlement is independent of whether today's card needs publishing.
-      # This runs on scheduled and manual (including cached) invocations,
-      # even when the gate suppresses duplicate publishing.
+      # Scheduled recovery never repeats a prior settlement attempt.
+      # Explicit owner manual mode retains its existing settlement behavior.
       - name: Settle unresolved picks from previous days (ESPN only)
+        if: steps.gate.outputs.settle == 'true'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python sports_betting_cloud/settle_picks.py
@@ -72,10 +77,12 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          SEA_COLLECTION_DAY: ${{ steps.gate.outputs.day }}
           ESPN_BACKFILL_DAYS: '7'
           MAX_PROP_EVENT_REQUESTS: '0'
           ODDS_MONTHLY_RESERVE: '50'
           ODDS_MONTHLY_LIMIT: '500'
+          ODDS_DAILY_BUDGET: '16'
           # Verify this matches your actual Odds API billing reset day.
           ODDS_RESET_DAY: '1'
         run: python sports_betting_cloud/historical_collector.py

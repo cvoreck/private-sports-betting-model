@@ -2,7 +2,7 @@
 import json, os
 from datetime import datetime, timezone
 from urllib.request import Request, urlopen
-from sea_publisher_recovery import PT, decision, timestamp, eligible_schedule
+from sea_publisher_recovery import PT, decision, timestamp, eligible_schedule, never_executed
 from sea_guarded_retry import schedule_kind, guarded_schedule, refuse
 
 PRIMARY='daily-top5.yml'
@@ -80,6 +80,7 @@ def gate(now,env,fetch,card_exists,collection_exists=None):
         d=decision(now,meta.get('created_at'),1,rows,jobs,rid)
         d['collect']=d['collect'] and mode=='full'
         d['optional']=False
+        d['settle']=d['run'] and all(never_executed(j) or any(s.get('name')=='Settle unresolved picks from previous days (ESPN only)' and s.get('conclusion')=='skipped' for s in (j.get('steps') or [])) for group in jobs.values() for j in group)
         d['reason']='MANUAL_'+mode.upper()+':'+d['reason']
     elif env.get('EVENT_NAME')=='schedule':
         kind=schedule_kind(env,now.astimezone(PT))
@@ -101,7 +102,7 @@ def gate(now,env,fetch,card_exists,collection_exists=None):
         return guarded_schedule(d,kind,rows,jobs,rid,now.astimezone(PT).date().isoformat(),card_exists,collection_exists)
     else:raise ValueError('unsupported trigger')
     if d['run'] and card_exists(now.astimezone(PT).date().isoformat()):
-        return dict(run=False,collect=False,optional=False,reason='ALREADY_PRESENT')
+        return refuse('ALREADY_PRESENT')
     return d
 
 
@@ -127,7 +128,7 @@ def main():
         # A manual full collection is also subject to the durable daily state check.
         if d['collect'] and collection_exists(now.astimezone(PT).date().isoformat()):
             d=refuse('COLLECTION_CLAIM_EXISTS')
-        if 'settle' not in d: d['settle']=os.environ.get('EVENT_NAME')=='workflow_dispatch'
+        if 'settle' not in d: d['settle']=False
     except Exception:
         # Never log arbitrary upstream error messages or response contents.
         d=refuse('GATE_UNVERIFIED')

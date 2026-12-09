@@ -1,7 +1,7 @@
 {
   "accuracy_comparisons_exclude_abstentions": true,
   "candidate_screening": {
-    "valid_capture_candidates": 10
+    "valid_capture_candidates": 6
   },
   "capture_source_counts": {
     "americanfootball_nfl": {
@@ -13,39 +13,38 @@
     "basketball_nba": {
       "counts": {
         "ambiguous_event_metadata": 9,
-        "future_events_with_quotes": 1,
+        "future_events_with_quotes": 0,
         "late_or_inconsistent_last_update": 4844,
         "non_pregame_snapshots": 2,
-        "outside_future_window": 252,
-        "shadow_market_outputs": 2,
+        "outside_future_window": 253,
         "snapshot_rows": 420,
         "stale_snapshot_observations": 147
       },
-      "status": "SHADOW_ONLY"
+      "status": "NO_FUTURE_PRICED_GAMES"
     },
     "icehockey_nhl": {
       "counts": {
         "ambiguous_event_metadata": 6,
-        "future_events_with_quotes": 4,
+        "future_events_with_quotes": 3,
         "late_or_inconsistent_last_update": 5044,
         "non_pregame_snapshots": 2,
-        "outside_future_window": 234,
-        "shadow_market_outputs": 8,
+        "outside_future_window": 235,
+        "shadow_market_outputs": 6,
         "snapshot_rows": 358
       },
       "status": "SHADOW_ONLY"
     }
   },
   "capture_this_run": {
-    "already_frozen": 0,
+    "already_frozen": 6,
     "duplicate_matchup_filtered": 0,
-    "new": 10
+    "new": 0
   },
   "capture_window_hours_before_start": 72,
   "database_writes": 0,
   "evaluation_mode": "IMMUTABLE_PROSPECTIVE_SHADOW_GRADING",
   "first_capture_per_sport_event_market_version": true,
-  "generated_at": "2026-12-09T01:44:06.490203+00:00",
+  "generated_at": "2026-12-09T17:42:55.208799+00:00",
   "github_branch_write": true,
   "grading_database_read_counts": {
     "americanfootball_nfl": {
@@ -69,10 +68,9 @@
   },
   "grading_this_run": {
     "counts": {
-      "already_graded": 503,
+      "already_graded": 515,
       "awaiting_result_lag": 10,
-      "later_quote_observed": 61,
-      "newly_graded": 12
+      "later_quote_observed": 61
     },
     "pending_reasons": {}
   },

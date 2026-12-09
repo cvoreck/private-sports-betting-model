@@ -122,13 +122,15 @@ c.main()
 
 
 class QuotaTests(unittest.TestCase):
-    def run_fixture(self,header,probe='500',now=NOW):
+    def run_fixture(self,header,probe='500',now=NOW,boards=None,seen_params=None):
         requests=[]
         def get(url,params):
             if url.endswith('/v4/sports/'):
                 return Mock(headers={'x-requests-remaining':probe})
             if 'scoreboard' in url:
-                return Mock(**{'json.return_value':{'events':[{'status':{'type':{'completed':False}}}]}})
+                if seen_params is not None: seen_params.append((url,params))
+                events = boards(url,params) if boards else [{'date':(now+dt.timedelta(hours=1)).isoformat(),'status':{'type':{'completed':False,'state':'pre'}}}]
+                return Mock(**{'json.return_value':{'events':events}})
             if url.endswith('/odds/'):
                 requests.append(url)
                 return Mock(headers={} if header is None else {'x-requests-remaining':header,'x-requests-last':'3'},**{'json.return_value':[]})
@@ -141,6 +143,24 @@ class QuotaTests(unittest.TestCase):
     def test_malformed_header_stops(self): self.assertEqual(self.run_fixture('invalid'),1)
     def test_low_reserve_stops(self): self.assertEqual(self.run_fixture('50'),1)
     def test_unverified_probe_refuses(self): self.assertEqual(self.run_fixture('499',probe='invalid'),0)
+    def test_tomorrow_only_no_charged_requests(self):
+        boards=lambda url,params:[{'date':(NOW+dt.timedelta(days=1)).isoformat(),'status':{'type':{'completed':False,'state':'pre'}}}]
+        self.assertEqual(self.run_fixture('470',boards=boards),0)
+    def test_same_day_late_start_on_adjacent_scoreboard_and_cbb_full_groups(self):
+        seen=[]
+        def boards(url,params):
+            if 'mens-college-basketball' in url and params['dates']=='20261210':
+                return [{'date':'2026-12-10T07:30:00Z','status':{'type':{'completed':False,'state':'pre'}}}]
+            return []
+        self.assertEqual(self.run_fixture('470',boards=boards,seen_params=seen),1)
+        self.assertTrue(all(p['groups']=='50' and p['limit']==500 for u,p in seen if 'mens-college-basketball' in u))
+    def test_upcoming_gate_rejects_invalid_completed_postponed_and_started(self):
+        cases=[{}, {'date':'2026-12-09T17:00:00'}, {'date':'2026-12-09T14:00:00Z'}, {'date':'2026-12-10T09:00:00Z'}]
+        for e in cases:
+            e['status']={'type':{'completed':False,'state':'pre'}}
+            self.assertFalse(collector.is_same_day_upcoming(e,NOW))
+        for status in [{'completed':True},{'completed':False,'state':'in'},{'completed':False,'name':'STATUS_POSTPONED'}]:
+            self.assertFalse(collector.is_same_day_upcoming({'date':'2026-12-09T20:00:00Z','status':{'type':status}},NOW))
     def test_daily_cap(self):
         now=dt.datetime(2026,12,29,15,45,tzinfo=dt.timezone.utc)
         self.assertLessEqual(self.run_fixture('480',now=now)*3,16)

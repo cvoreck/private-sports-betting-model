@@ -39,6 +39,37 @@ class CollegeCoverageTests(unittest.TestCase):
         self.assertIsNone(lookup(idx, "Kansas Jayhawks", "UNLV Rebels",
                                  datetime(2026, 11, 18, 4, tzinfo=timezone.utc)))
 
+    def test_retained_michigan_state_short_name_with_mascot(self):
+        # Exact name/ID/start evidence from retained Dec 9 run ESPN event 401921886.
+        game = event("401921886", "Maryland Terrapins", "Michigan State Spartans", "2026-12-10T01:30Z")
+        home, away = game["competitions"][0]["competitors"]
+        home["team"] = dict(id="120", displayName="Maryland Terrapins", shortDisplayName="Maryland", location="Maryland", name="Terrapins")
+        away["team"] = dict(id="127", displayName="Michigan State Spartans", shortDisplayName="Michigan St", location="Michigan State", name="Spartans")
+        start = datetime(2026, 12, 10, 1, 30, tzinfo=timezone.utc)
+        idx = build_index([game])
+        self.assertEqual(lookup(idx, "Maryland Terrapins", "Michigan St Spartans", start)[0]["id"], "401921886")
+        self.assertIsNone(lookup(idx, "Michigan St Spartans", "Maryland Terrapins", start))
+        self.assertIsNone(lookup(idx, "Maryland Terrapins", "Spartans", start))
+        self.assertIsNone(lookup(idx, "Maryland Terrapins", "Michigan St Spartans", datetime(2026,12,10,8,tzinfo=timezone.utc)))
+
+    def test_source_alias_conflicting_team_ids_fails_closed(self):
+        first = event("1", away="School State Bears")
+        first["competitions"][0]["competitors"][1]["team"].update(id="1",shortDisplayName="School St",name="Bears")
+        second = event("2", home="Different Eagles", away="Another School Bears")
+        second["competitions"][0]["competitors"][1]["team"].update(id="2",shortDisplayName="School St",name="Bears")
+        idx = build_index([first,second])
+        start = datetime(2026,11,17,21,tzinfo=timezone.utc)
+        self.assertIsNone(lookup(idx,"Kansas Jayhawks","School St Bears",start))
+        self.assertIsNotNone(lookup(idx,"Kansas Jayhawks","School State Bears",start))
+
+    def test_alias_without_team_id_or_school_is_refused(self):
+        game = event("1")
+        team = game["competitions"][0]["competitors"][1]["team"]
+        team.update(id=None,shortDisplayName="Example",name="Rebels")
+        self.assertIsNone(lookup(build_index([game]),"Kansas Jayhawks","Example Rebels"))
+        team.update(id="2439",shortDisplayName="Rebels")
+        self.assertIsNone(lookup(build_index([game]),"Kansas Jayhawks","Rebels Rebels"))
+
     def test_ambiguous_event_fails_closed(self):
         idx = build_index([event("1"), event("2")])
         start = datetime(2026, 11, 17, 21, tzinfo=timezone.utc)

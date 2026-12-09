@@ -26,10 +26,42 @@ def _start(event):
         return None
 
 
+def _source_alias(team):
+    """ESPN-supplied school short name plus mascot, never guessed abbreviations."""
+    short, mascot = team.get('shortDisplayName'), team.get('name')
+    if not team.get('id') or not short or not mascot:
+        return None
+    school, nick = norm(short), norm(mascot)
+    if not school or not nick or school == nick or school.endswith(nick):
+        return None
+    key = norm(f'{short} {mascot}')
+    return key if len(key) >= 7 else None
+
+
 def build_index(events):
     """Deduplicate repeated scoreboard days by ESPN event ID."""
     index = {}
     seen = set()
+    # An added alias must belong to exactly one team ID throughout the supplied
+    # scoreboard, including conflicts with existing complete-name keys.
+    events = list(events)
+    owners = {}
+    for event in events:
+        for comp in (event.get('competitions') or [{}])[0].get('competitors') or []:
+            team = comp.get('team') or {}
+            keys = team_keys(team)
+            alias = _source_alias(team)
+            if alias:
+                keys.add(alias)
+            for key in keys:
+                owners.setdefault(key, set()).add(str(team.get('id') or 'unknown'))
+    def keys_for(team):
+        keys = team_keys(team)
+        alias = _source_alias(team)
+        if alias and owners.get(alias) == {str(team['id'])}:
+            keys.add(alias)
+        return keys
+
     for event in events:
         event_id = str(event.get('id') or '')
         if not event_id or event_id in seen:
@@ -40,8 +72,8 @@ def build_index(events):
         away = next((c for c in comps if c.get('homeAway') == 'away'), None)
         if not home or not away:
             continue
-        for hk in team_keys(home.get('team') or {}):
-            for ak in team_keys(away.get('team') or {}):
+        for hk in keys_for(home.get('team') or {}):
+            for ak in keys_for(away.get('team') or {}):
                 index.setdefault((hk, ak), []).append((event, home, away))
     return index
 

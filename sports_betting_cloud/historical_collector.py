@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 
 import psycopg
 import requests
+from espn_event_match import scoreboard_params
 
 PT = ZoneInfo('America/Los_Angeles')
 SPORTS = {
@@ -97,6 +98,26 @@ def archive_espn(conn, now, today, stats):
                     stats['errors'].append(f'boxscore {sport} {eid}: {exc}')
                 time.sleep(0.04)
         conn.commit()
+
+
+def is_same_day_upcoming(event, now):
+    """Only future, same-Pacific-date scheduled events qualify an odds request."""
+    try:
+        raw = event.get('date')
+        if not isinstance(raw, str):
+            return False
+        start = datetime.fromisoformat(raw.replace('Z', '+00:00'))
+        status = (event.get('status') or {}).get('type') or {}
+        if start.tzinfo is None or status.get('completed') is not False:
+            return False
+        if status.get('state') not in (None, 'pre'):
+            return False
+        state_name = str(status.get('name') or '').upper()
+        if any(s in state_name for s in ('CANCEL', 'POSTPON', 'SUSPEND', 'DELAY')):
+            return False
+        return start > now and start.astimezone(PT).date() == now.astimezone(PT).date()
+    except (TypeError, ValueError, AttributeError):
+        return False
 
 
 def archive_odds(conn, now, stats):
@@ -189,8 +210,9 @@ def archive_odds(conn, now, stats):
     logging.info('HARD CAP quota plan: reset_day=%s days_left=%s provider_remaining=%s effective_reserve=%s daily_budget=%s',
                  reset_day, days_left, known_remaining, effective_reserve, budget)
     used = 0
-    # Only ask for odds for sports with upcoming games in the next 36h.
-    # ESPN's schedule is a free filter, not a guarantee that Odds API has prices.
+    # Spend only on sports with future games on the current Pacific date.
+    # Check today and the adjacent scoreboard day for late Pacific starts.
+    # Keep the paid request, full returned payload, and archive schema unchanged.
     for sport in priority:
         if used + 3 > budget or known_remaining is None or known_remaining < 3 + effective_reserve:
             logging.info('HARD CAP: stopping before request (budget=%s used=%s remaining=%s reserve=%s)',
@@ -202,16 +224,16 @@ def archive_odds(conn, now, stats):
             date_key = (day + timedelta(days=delta)).strftime('%Y%m%d')
             try:
                 board = get(f'https://site.api.espn.com/apis/site/v2/sports/{domain}/{league}/scoreboard',
-                            {'dates':date_key,'limit':300}).json()
+                            scoreboard_params(league, date_key, limit=300)).json()
                 for e in board.get('events') or []:
-                    if not (e.get('status') or {}).get('type',{}).get('completed',False):
+                    if is_same_day_upcoming(e, now):
                         upcoming = True
                         break
             except (requests.RequestException, ValueError) as exc:
                 logging.warning('Schedule precheck %s: %s',sport,exc)
             if upcoming: break
         if not upcoming:
-            logging.info('Skip %s: no upcoming ESPN events', sport)
+            logging.info('Skip %s: no verified future ESPN events today Pacific', sport)
             continue
         existing = conn.execute("""SELECT 1 FROM historical_snapshots
             WHERE source='the-odds-api' AND sport=%s AND category='daily_odds_cache'

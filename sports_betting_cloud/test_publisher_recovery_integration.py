@@ -151,10 +151,13 @@ class WorkflowTests(unittest.TestCase):
     def test_yaml_parse_and_semantics(self):
         w=yaml.load((ROOT/'.github/workflows/daily-top5.yml').read_text(),Loader=yaml.BaseLoader)
         self.assertEqual(w['on']['schedule'],[{'cron':'7 6 * * *','timezone':'America/Los_Angeles'},{'cron':'37 7 * * *','timezone':'America/Los_Angeles'}])
-        j=w['jobs']['publish'];self.assertIn("vars.SEA_PUBLISHER_RECOVERY_ENABLED == 'true'",j['if'])
+        j=w['jobs']['publish']
+        self.assertEqual(j['if'], "github.event_name != 'schedule' || github.event.schedule == '7 6 * * *' || (github.event.schedule == '37 7 * * *' && (vars.SEA_PUBLISHER_RECOVERY_ENABLED == '' || vars.SEA_PUBLISHER_RECOVERY_ENABLED == 'true'))")
         self.assertEqual(j['concurrency'],{'group':'sports-edge-daily-top5','cancel-in-progress':'false'})
         self.assertEqual(w['permissions'],{'contents':'read','actions':'read'})
         steps={s['name']:s for s in j['steps']}
+        gate=steps['Check Pacific schedule and skip existing card']
+        self.assertEqual(gate['env']['SEA_PUBLISHER_RECOVERY_ENABLED'], "${{ vars.SEA_PUBLISHER_RECOVERY_ENABLED || 'true' }}")
         c=steps['Archive historical game, player and market data']
         self.assertEqual(c['if'],"steps.gate.outputs.collect == 'true'")
         self.assertEqual(c['env']['ODDS_DAILY_BUDGET'],'16')

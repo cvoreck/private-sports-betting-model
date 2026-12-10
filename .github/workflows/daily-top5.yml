@@ -12,6 +12,8 @@ on:
         options:
           - cached
           - full
+  issue_comment:
+    types: [created]
   schedule:
     # Explicit UTC delivery slots: 06:07 Pacific primary, 07:37 Pacific backup.
     # Python zoneinfo selects the correct DST/standard-time slot; the other
@@ -27,8 +29,9 @@ permissions:
 
 jobs:
   publish:
-    # Recovery enabled by default under owner authorization; explicit false disables before concurrency.
-    if: github.event_name != 'schedule' || github.event.schedule == '7 13 * * *' || github.event.schedule == '7 14 * * *' || ((github.event.schedule == '37 14 * * *' || github.event.schedule == '37 15 * * *') && (vars.SEA_PUBLISHER_RECOVERY_ENABLED == '' || vars.SEA_PUBLISHER_RECOVERY_ENABLED == 'true'))
+    # Only the owner-authenticated, designated PR comment may enter the publisher.
+    # External event and both cron paths share the same concurrency and daily claim.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'issue_comment' && github.actor == 'cvoreck' && github.event.comment.user.login == 'cvoreck' && github.event.comment.author_association == 'OWNER' && github.event.issue.number == 54 && github.event.issue.pull_request && (github.event.comment.body == 'SEA_PUBLISHER_PROBE' || startsWith(github.event.comment.body, 'SEA_PUBLISHER_RUN '))) || (github.event_name == 'schedule' && (github.event.schedule == '7 13 * * *' || github.event.schedule == '7 14 * * *' || ((github.event.schedule == '37 14 * * *' || github.event.schedule == '37 15 * * *') && (vars.SEA_PUBLISHER_RECOVERY_ENABLED == '' || vars.SEA_PUBLISHER_RECOVERY_ENABLED == 'true'))))
     concurrency:
       group: sports-edge-daily-top5
       cancel-in-progress: false

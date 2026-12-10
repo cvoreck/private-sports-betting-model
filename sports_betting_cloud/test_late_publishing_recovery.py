@@ -18,9 +18,10 @@ class LatePublishingRecoveryTests(unittest.TestCase):
     def fixture(self, hour, minute=0, *, month=11, manual=False, mode="cached",
                 existing=False, prior=None, legacy_disabled=True, incomplete=False,
                 attempt=1, wrong_actor=False, wrong_sha=False, recovery=False,
-                enabled=True, claim=False, prior_settle='skipped', cron=None):
+                enabled=True, claim=False, prior_settle='skipped', cron=None,
+                external=False, probe=False, bad_payload=None, prior_external=False):
         now = dt.datetime(2026, month, 28, hour, minute, tzinfo=PT)
-        event = "workflow_dispatch" if manual else "schedule"
+        event = "issue_comment" if external else ("workflow_dispatch" if manual else "schedule")
         current = dict(id=10, head_sha="fixture", head_branch="main", event=event,
                        path=".github/workflows/" + PRIMARY, status="in_progress",
                        run_attempt=attempt, repository={"full_name": REPOSITORY},
@@ -37,15 +38,25 @@ class LatePublishingRecoveryTests(unittest.TestCase):
         rows = [current]
         if prior:
             rows.append(dict(current, id=9, status="completed",
+                             event='issue_comment' if prior_external else event,
                              created_at=(now-dt.timedelta(minutes=1)).isoformat()))
+        payload=dict(action='created',repository={'full_name':REPOSITORY},
+                     issue={'number':54,'pull_request':{}},sender={'login':'cvoreck'},
+                     comment={'id':1,'user':{'login':'cvoreck'},'author_association':'OWNER',
+                              'created_at':now.isoformat(),
+                              'body':'SEA_PUBLISHER_PROBE' if probe else 'SEA_PUBLISHER_RUN '+now.date().isoformat()})
+        if bad_payload:
+            bad_payload(payload)
         def fetch(path):
             calls.append(path)
             if path == "/actions/runs/10":
                 return current
             if path == "/actions/workflows/" + LEGACY:
                 return {"state": "disabled_manually" if legacy_disabled else "active"}
-            if path == "/actions/workflows/" + PRIMARY + "/runs?per_page=50":
-                return {"workflow_runs": rows, "total_count": len(rows) + int(incomplete)}
+            if path.startswith("/actions/workflows/" + PRIMARY + "/runs?per_page=50&event="):
+                event_filter=path.split('&event=')[1].split('&')[0]
+                selected=[row for row in rows if row['event']==event_filter]
+                return {"workflow_runs": selected, "total_count": len(selected) + int(incomplete)}
             if path == "/actions/workflows/" + LEGACY + "/runs?per_page=50":
                 return {"workflow_runs": [], "total_count": 0}
             if path == "/actions/runs/9/jobs?filter=all&per_page=100":
@@ -58,11 +69,47 @@ class LatePublishingRecoveryTests(unittest.TestCase):
         def card(day):
             reads.append(day)
             return existing
-        return gate(now, env, fetch, card, lambda _: claim), reads, calls
+        return gate(now, env, fetch, card, lambda _: claim, payload if external else None), reads, calls
 
     def assert_flags(self, actual, run, collect, optional):
         self.assertEqual({k: actual[k] for k in ("run", "collect", "optional")},
                          dict(run=run, collect=collect, optional=optional))
+
+    def test_independent_owner_signal_at_six_and_probe_no_io(self):
+        d,reads,calls=self.fixture(6,0,external=True)
+        self.assert_flags(d,True,True,False)
+        self.assertEqual(d['reason'],'GUARDED_EXTERNAL:FIRST_COLLECTION')
+        self.assertTrue(d['settle'])
+        self.assertEqual(len(reads),1)
+        d,reads,calls=self.fixture(10,0,external=True,probe=True)
+        self.assertEqual(d['reason'],'EXTERNAL_TRANSPORT_PROBE')
+        self.assert_flags(d,False,False,False)
+        self.assertEqual(reads,[])
+        self.assertEqual(calls,['/actions/runs/10'])
+
+    def test_external_signal_wrong_identity_date_thread_or_action_refused(self):
+        bad=[lambda p:p.update(action='edited'),
+             lambda p:p['issue'].update(number=27),
+             lambda p:p['issue'].pop('pull_request'),
+             lambda p:p['sender'].update(login='other'),
+             lambda p:p['comment']['user'].update(login='other'),
+             lambda p:p['comment'].update(author_association='CONTRIBUTOR'),
+             lambda p:p['comment'].update(body='SEA_PUBLISHER_RUN 2026-01-01'),
+             lambda p:p['comment'].update(body='SEA_PUBLISHER_RUN 2026-11-28; arbitrary'),
+             lambda p:p['comment'].update(created_at='2026-11-27T14:00:00Z')]
+        for mutate in bad:
+            d,reads,calls=self.fixture(6,0,external=True,bad_payload=mutate)
+            self.assert_flags(d,False,False,False)
+            self.assertEqual(d['reason'],'UNAUTHORIZED_CONTROL_SIGNAL')
+            self.assertEqual((reads,calls),([],[]))
+        self.assert_flags(self.fixture(6,0,external=True,wrong_actor=True)[0],False,False,False)
+        self.assert_flags(self.fixture(5,59,external=True)[0],False,False,False)
+
+    def test_external_and_cron_share_same_day_duplicate_guards(self):
+        for kw in (dict(claim=True),dict(existing=True),dict(prior=('success','success','success')),dict(prior=('failure','skipped','skipped'))):
+            self.assert_flags(self.fixture(7,0,external=True,**kw)[0],False,False,False)
+        self.assert_flags(self.fixture(7,0,prior=('success','success','success'),prior_external=True)[0],False,False,False)
+        self.assert_flags(self.fixture(7,0,prior=('skipped','skipped','skipped'),prior_external=True)[0],True,True,False)
 
     def test_scheduled_window_boundaries_and_dst(self):
         for month in (7, 11):

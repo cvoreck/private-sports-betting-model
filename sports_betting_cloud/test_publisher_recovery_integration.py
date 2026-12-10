@@ -171,8 +171,9 @@ class WorkflowTests(unittest.TestCase):
     def test_yaml_parse_and_semantics(self):
         w=yaml.load((ROOT/'.github/workflows/daily-top5.yml').read_text(),Loader=yaml.BaseLoader)
         self.assertEqual(w['on']['schedule'],[{'cron':'7 13 * * *'},{'cron':'7 14 * * *'},{'cron':'37 14 * * *'},{'cron':'37 15 * * *'}])
+        self.assertEqual(w['on']['issue_comment'],{'types':['created']})
         j=w['jobs']['publish']
-        self.assertEqual(j['if'], "github.event_name != 'schedule' || github.event.schedule == '7 13 * * *' || github.event.schedule == '7 14 * * *' || ((github.event.schedule == '37 14 * * *' || github.event.schedule == '37 15 * * *') && (vars.SEA_PUBLISHER_RECOVERY_ENABLED == '' || vars.SEA_PUBLISHER_RECOVERY_ENABLED == 'true'))")
+        self.assertEqual(j['if'], "github.event_name == 'workflow_dispatch' || (github.event_name == 'issue_comment' && github.actor == 'cvoreck' && github.event.comment.user.login == 'cvoreck' && github.event.comment.author_association == 'OWNER' && github.event.issue.number == 54 && github.event.issue.pull_request && (github.event.comment.body == 'SEA_PUBLISHER_PROBE' || startsWith(github.event.comment.body, 'SEA_PUBLISHER_RUN '))) || (github.event_name == 'schedule' && (github.event.schedule == '7 13 * * *' || github.event.schedule == '7 14 * * *' || ((github.event.schedule == '37 14 * * *' || github.event.schedule == '37 15 * * *') && (vars.SEA_PUBLISHER_RECOVERY_ENABLED == '' || vars.SEA_PUBLISHER_RECOVERY_ENABLED == 'true'))))")
         self.assertEqual(j['concurrency'],{'group':'sports-edge-daily-top5','cancel-in-progress':'false'})
         self.assertEqual(w['permissions'],{'contents':'read','actions':'read'})
         steps={s['name']:s for s in j['steps']}

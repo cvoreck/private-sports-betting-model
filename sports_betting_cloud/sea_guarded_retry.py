@@ -41,7 +41,8 @@ def schedule_kind(env, local):
 def unexpected_refusal(reason):
     """Do not label a missing or unverifiable scheduled publication successful."""
     return reason in ('SCHEDULE_TOO_EARLY', 'UNKNOWN_SCHEDULE', 'MISSED_WINDOW',
-                      'GATE_UNVERIFIED', 'GATE_EXPIRED', 'COLLECTION_STATE_UNVERIFIED')
+                      'GATE_UNVERIFIED', 'GATE_EXPIRED', 'COLLECTION_STATE_UNVERIFIED',
+                      'UNAUTHORIZED_CONTROL_SIGNAL', 'EXTERNAL_SIGNAL_EXPIRED')
 
 
 def guarded_schedule(decision, kind, rows, jobs, run_id, day, card_exists, collection_exists):
@@ -51,7 +52,7 @@ def guarded_schedule(decision, kind, rows, jobs, run_id, day, card_exists, colle
     vendor work blocks automated replay. A durable claim is still required in
     the collector itself before network I/O. Callbacks must raise on errors.
     """
-    if kind not in ('primary', 'recovery') or not decision['run']:
+    if kind not in ('primary', 'recovery', 'external') or not decision['run']:
         return refuse('SCHEDULE_REFUSED:' + decision['reason'])
     if not decision['collect']:
         return refuse('PRIOR_COLLECTION_OR_UNCERTAIN')

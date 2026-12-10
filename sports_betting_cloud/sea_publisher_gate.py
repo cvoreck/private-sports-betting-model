@@ -1,6 +1,6 @@
 """Review-only runner glue; do not run against production without approval."""
 import json, os
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from urllib.request import Request, urlopen
 from sea_publisher_recovery import PT, decision, timestamp, eligible_schedule, never_executed
 from sea_guarded_retry import schedule_slot, guarded_schedule, refuse, unexpected_refusal
@@ -9,6 +9,8 @@ PRIMARY='daily-top5.yml'
 LEGACY='daily-top5-fixed.yml'
 REPOSITORY='cvoreck/private-sports-betting-model'
 MAX_METADATA_BYTES=2*1024*1024
+CONTROL_PR=54
+CONTROL_OWNER='cvoreck'
 
 
 def get_json(path):
@@ -25,12 +27,20 @@ def get_json(path):
 
 
 def history(now, run_id, fetch):
-    """Maximum two workflow listings and 8 prior-job requests. No pagination guessing."""
+    """Bounded four workflow listings and eight prior-job requests. No pagination guessing.
+
+    Owner-only event filter prevents arbitrary public comments from occupying the
+    trusted same-day history budget. Schedule/manual histories remain separate.
+    """
     if fetch('/actions/workflows/'+LEGACY).get('state') != 'disabled_manually':
         raise ValueError('legacy duplicate workflow not confirmed disabled')
     rows=[]; jobs={}
-    for workflow,tag in [(PRIMARY,'primary'),(LEGACY,'legacy')]:
-        response=fetch('/actions/workflows/'+workflow+'/runs?per_page=50')
+    listings=[(PRIMARY,'primary','&event=schedule'),
+              (PRIMARY,'primary','&event=workflow_dispatch'),
+              (PRIMARY,'primary','&event=issue_comment&actor='+CONTROL_OWNER),
+              (LEGACY,'legacy','')]
+    for workflow,tag,query in listings:
+        response=fetch('/actions/workflows/'+workflow+'/runs?per_page=50'+query)
         batch=response.get('workflow_runs')
         if not isinstance(batch,list) or len(batch)>50 or type(response.get('total_count')) is not int or response['total_count']<len(batch):
             raise ValueError('missing run history')
@@ -42,8 +52,12 @@ def history(now, run_id, fetch):
         for row,t in zip(batch,times):
             if t.astimezone(PT).date()!=now.astimezone(PT).date(): continue
             rid=str(row.get('id',''))
-            if not rid.isdigit() or row.get('head_branch')!='main' or row.get('event') not in ('schedule','workflow_dispatch'):
+            if not rid.isdigit() or row.get('head_branch')!='main' or row.get('event') not in ('schedule','workflow_dispatch','issue_comment'):
                 raise ValueError('untrusted run history')
+            if query and row.get('event') != query.split('&')[1].split('=')[1]:
+                raise ValueError('unexpected history event')
+            if row.get('event')=='issue_comment' and (tag!='primary' or (row.get('actor') or {}).get('login')!=CONTROL_OWNER):
+                raise ValueError('untrusted external run history')
             rows.append(dict(row,_workflow=tag))
             if rid==run_id or row.get('status')!='completed':continue
             if len(jobs)>=8: raise ValueError('prior-job request budget exceeded')
@@ -54,7 +68,30 @@ def history(now, run_id, fetch):
     return rows,jobs
 
 
-def gate(now,env,fetch,card_exists,collection_exists=None):
+def control_signal(now, env, event):
+    """Exact dated owner command from trusted GitHub event file; no shell expansion."""
+    if not isinstance(event,dict):
+        return None
+    issue, comment, sender = event.get('issue') or {}, event.get('comment') or {}, event.get('sender') or {}
+    if (event.get('action')!='created' or (event.get('repository') or {}).get('full_name')!=REPOSITORY
+        or issue.get('number')!=CONTROL_PR or not isinstance(issue.get('pull_request'),dict)
+        or env.get('GITHUB_ACTOR')!=CONTROL_OWNER or env.get('GITHUB_TRIGGERING_ACTOR')!=CONTROL_OWNER
+        or sender.get('login')!=CONTROL_OWNER or (comment.get('user') or {}).get('login')!=CONTROL_OWNER
+        or comment.get('author_association')!='OWNER' or type(comment.get('id')) is not int or comment['id']<=0):
+        return None
+    created=timestamp(comment.get('created_at'))
+    if created is None or created>now or created.astimezone(PT).date()!=now.astimezone(PT).date():
+        return None
+    body=comment.get('body')
+    if body=='SEA_PUBLISHER_PROBE':
+        return 'probe'
+    if (body=='SEA_PUBLISHER_RUN '+now.astimezone(PT).date().isoformat()
+        and 6<=created.astimezone(PT).hour<18):
+        return 'run'
+    return None
+
+
+def gate(now,env,fetch,card_exists,collection_exists=None,event_payload=None):
     if env.get('GH_REPOSITORY')!=REPOSITORY or env.get('GITHUB_REF')!='refs/heads/main':
         raise ValueError('wrong repository/ref')
     rid=env.get('GH_RUN_ID','')
@@ -82,18 +119,35 @@ def gate(now,env,fetch,card_exists,collection_exists=None):
         d['optional']=False
         d['settle']=d['run'] and all(never_executed(j) or any(s.get('name')=='Settle unresolved picks from previous days (ESPN only)' and s.get('conclusion')=='skipped' for s in (j.get('steps') or [])) for group in jobs.values() for j in group)
         d['reason']='MANUAL_'+mode.upper()+':'+d['reason']
-    elif env.get('EVENT_NAME')=='schedule':
-        kind, reason=schedule_slot(env,now.astimezone(PT))
-        if kind is None:
-            return refuse(reason)
+    elif env.get('EVENT_NAME') in ('schedule','issue_comment'):
+        event_name=env['EVENT_NAME']
+        signal=None
+        if event_name=='issue_comment':
+            signal=control_signal(now,env,event_payload)
+            if signal is None:
+                return refuse('UNAUTHORIZED_CONTROL_SIGNAL')
+            kind='external'
+        else:
+            kind, reason=schedule_slot(env,now.astimezone(PT))
+            if kind is None:
+                return refuse(reason)
         if not callable(collection_exists):
             return refuse('COLLECTION_STATE_UNVERIFIED')
         meta=fetch('/actions/runs/'+rid)
         if (str(meta.get('id'))!=rid or meta.get('head_sha')!=env.get('GITHUB_SHA') or meta.get('head_branch')!='main'
-            or meta.get('event')!='schedule' or meta.get('path') not in ('.github/workflows/'+PRIMARY,'.github/workflows/'+PRIMARY+'@refs/heads/main')
+            or meta.get('event')!=event_name or meta.get('path') not in ('.github/workflows/'+PRIMARY,'.github/workflows/'+PRIMARY+'@refs/heads/main')
             or meta.get('status')!='in_progress' or meta.get('run_attempt')!=1 or env.get('GITHUB_RUN_ATTEMPT')!='1'
             or (meta.get('repository') or {}).get('full_name')!=REPOSITORY):
             raise ValueError('unverified scheduled run')
+        if event_name=='issue_comment':
+            if (meta.get('actor') or {}).get('login')!=CONTROL_OWNER:
+                raise ValueError('unverified external actor')
+            if signal=='probe':
+                return refuse('EXTERNAL_TRANSPORT_PROBE')
+            sent=timestamp(event_payload['comment']['created_at'])
+            created=timestamp(meta.get('created_at'))
+            if created is None or not timedelta(0)<=created-sent<=timedelta(hours=2):
+                return refuse('EXTERNAL_SIGNAL_EXPIRED')
         window=eligible_schedule(now,meta.get('created_at'),1)
         if window not in ('MORNING','LATE_RECOVERY'):
             return dict(run=False,collect=False,optional=False,reason=window)
@@ -124,7 +178,14 @@ def main():
     def card_exists(day): return read_state(day)[0]
     def collection_exists(day): return read_state(day)[1]
     try:
-        d=gate(now,os.environ,get_json,card_exists,collection_exists)
+        event_payload=None
+        if os.environ.get('EVENT_NAME')=='issue_comment':
+            with open(os.environ['GITHUB_EVENT_PATH'],'rb') as event_file:
+                raw=event_file.read(MAX_METADATA_BYTES+1)
+            if len(raw)>MAX_METADATA_BYTES:
+                raise ValueError('oversized event file')
+            event_payload=json.loads(raw)
+        d=gate(now,os.environ,get_json,card_exists,collection_exists,event_payload)
         # A manual full collection is also subject to the durable daily state check.
         if d['collect'] and collection_exists(now.astimezone(PT).date().isoformat()):
             d=refuse('COLLECTION_CLAIM_EXISTS')
@@ -148,7 +209,7 @@ def main():
         with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf-8') as f:
             f.write(f'### SEA publication gate\nPacific: {local.isoformat()}\n\nDecision: `{d["reason"]}`. This is not a committed publication receipt.\n')
 
-    if os.environ.get('EVENT_NAME')=='schedule' and unexpected_refusal(d['reason']):
+    if os.environ.get('EVENT_NAME') in ('schedule','issue_comment') and unexpected_refusal(d['reason']):
         raise SystemExit(1)
 
 if __name__=='__main__':main()

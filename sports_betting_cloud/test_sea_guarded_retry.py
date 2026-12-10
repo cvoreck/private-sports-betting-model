@@ -1,5 +1,5 @@
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from sea_guarded_retry import *
 
@@ -36,11 +36,28 @@ class Tests(unittest.TestCase):
     def test_prior_running(self): self.assertFalse(self.run_gate(rows=[dict(self.prior,status='in_progress'),self.current])['run'])
     def test_queued_unstarted(self): self.assertTrue(self.run_gate(rows=[dict(self.prior,status='queued',run_attempt=1),self.current])['run'])
     def test_queued_uncertain(self): self.assertFalse(self.run_gate(rows=[dict(self.prior,status='queued',run_attempt=2),self.current])['run'])
-    def test_disabled_recovery(self): self.assertIsNone(schedule_kind({'SCHEDULE_CRON':RECOVERY_CRON},datetime(2026,12,9,7,37,tzinfo=ZoneInfo('America/Los_Angeles'))))
+    def test_disabled_recovery(self): self.assertIsNone(schedule_kind({'SCHEDULE_CRON':RECOVERY_CRONS[timedelta(hours=-8)]},datetime(2026,12,9,7,37,tzinfo=ZoneInfo('America/Los_Angeles'))))
     def test_recovery_boundary(self):
-        e={'SCHEDULE_CRON':RECOVERY_CRON,'SEA_PUBLISHER_RECOVERY_ENABLED':'true'}; z=ZoneInfo('America/Los_Angeles'); self.assertIsNone(schedule_kind(e,datetime(2026,12,9,7,36,tzinfo=z))); self.assertEqual(schedule_kind(e,datetime(2026,12,9,7,37,tzinfo=z)),'recovery')
+        e={'SCHEDULE_CRON':RECOVERY_CRONS[timedelta(hours=-8)],'SEA_PUBLISHER_RECOVERY_ENABLED':'true'}; z=ZoneInfo('America/Los_Angeles'); self.assertIsNone(schedule_kind(e,datetime(2026,12,9,7,36,tzinfo=z))); self.assertEqual(schedule_kind(e,datetime(2026,12,9,7,37,tzinfo=z)),'recovery')
     def test_primary_boundary(self):
-        e={'SCHEDULE_CRON':PRIMARY_CRON}; z=ZoneInfo('America/Los_Angeles'); self.assertIsNone(schedule_kind(e,datetime(2026,7,9,6,6,tzinfo=z))); self.assertEqual(schedule_kind(e,datetime(2026,7,9,6,7,tzinfo=z)),'primary')
+        e={'SCHEDULE_CRON':PRIMARY_CRONS[timedelta(hours=-7)]}; z=ZoneInfo('America/Los_Angeles'); self.assertIsNone(schedule_kind(e,datetime(2026,7,9,6,6,tzinfo=z))); self.assertEqual(schedule_kind(e,datetime(2026,7,9,6,7,tzinfo=z)),'primary')
+    def test_both_seasonal_slots_and_dst_transition(self):
+        z=ZoneInfo('America/Los_Angeles')
+        for month, day, offset in ((3,7,-8),(3,8,-7),(7,9,-7),(11,1,-8),(12,10,-8)):
+            local=datetime(2026,month,day,6,7,tzinfo=z)
+            self.assertEqual(local.utcoffset(),timedelta(hours=offset))
+            for hours in (-8,-7):
+                env={'SCHEDULE_CRON':PRIMARY_CRONS[timedelta(hours=hours)]}
+                self.assertEqual(schedule_slot(env,local),('primary','ACTIVE') if hours==offset else (None,'INACTIVE_SEASON'))
+            local=local.replace(hour=7,minute=37)
+            for hours in (-8,-7):
+                env={'SCHEDULE_CRON':RECOVERY_CRONS[timedelta(hours=hours)],'SEA_PUBLISHER_RECOVERY_ENABLED':'true'}
+                self.assertEqual(schedule_slot(env,local),('recovery','ACTIVE') if hours==offset else (None,'INACTIVE_SEASON'))
+    def test_unexpected_refusals_fail_but_expected_noops_do_not(self):
+        for reason in ('MISSED_WINDOW','SCHEDULE_TOO_EARLY','UNKNOWN_SCHEDULE','GATE_UNVERIFIED','GATE_EXPIRED'):
+            self.assertTrue(unexpected_refusal(reason))
+        for reason in ('INACTIVE_SEASON','RECOVERY_DISABLED','CARD_RECEIPT_EXISTS_OR_UNCERTAIN','COLLECTION_CLAIM_EXISTS_OR_UNCERTAIN'):
+            self.assertFalse(unexpected_refusal(reason))
     def test_unknown_trigger(self): self.assertIsNone(schedule_kind({'SCHEDULE_CRON':'0 8 * * *'},datetime(2026,12,9,9,tzinfo=ZoneInfo('America/Los_Angeles'))))
     def test_gate_failed(self): self.assertFalse(self.run_gate(decision=dict(self.d,run=False))['settle'])
     def test_database_error(self):

@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 from sea_publisher_gate import gate, PRIMARY, LEGACY, REPOSITORY
 from sea_publisher_recovery import quote_current, REQUIRED_STEPS
+from sea_guarded_retry import PRIMARY_CRONS, RECOVERY_CRONS
 
 ROOT = Path(__file__).resolve().parents[1]
 PT = ZoneInfo("America/Los_Angeles")
@@ -17,7 +18,7 @@ class LatePublishingRecoveryTests(unittest.TestCase):
     def fixture(self, hour, minute=0, *, month=11, manual=False, mode="cached",
                 existing=False, prior=None, legacy_disabled=True, incomplete=False,
                 attempt=1, wrong_actor=False, wrong_sha=False, recovery=False,
-                enabled=True, claim=False, prior_settle='skipped'):
+                enabled=True, claim=False, prior_settle='skipped', cron=None):
         now = dt.datetime(2026, month, 28, hour, minute, tzinfo=PT)
         event = "workflow_dispatch" if manual else "schedule"
         current = dict(id=10, head_sha="fixture", head_branch="main", event=event,
@@ -26,7 +27,7 @@ class LatePublishingRecoveryTests(unittest.TestCase):
                        actor={"login": "cvoreck"}, created_at=now.isoformat())
         env = dict(GH_REPOSITORY=REPOSITORY, GITHUB_REF="refs/heads/main",
                    GH_RUN_ID="10", EVENT_NAME=event, RUN_MODE=mode,
-                   SCHEDULE_CRON='37 7 * * *' if recovery else '7 6 * * *',
+                   SCHEDULE_CRON=cron or (RECOVERY_CRONS if recovery else PRIMARY_CRONS)[now.utcoffset()],
                    SEA_PUBLISHER_RECOVERY_ENABLED='true' if enabled else 'false',
                    GITHUB_SHA="wrong" if wrong_sha else "fixture",
                    GITHUB_RUN_ATTEMPT=str(attempt),
@@ -109,11 +110,11 @@ class LatePublishingRecoveryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.fixture(7,manual=True,wrong_actor=True)
 
-    def test_two_pacific_schedules_primary_unchanged(self):
+    def test_explicit_utc_slots_keep_pacific_times(self):
         workflow = (ROOT / ".github/workflows/daily-top5.yml").read_text()
         schedule = workflow.split("  schedule:",1)[1].split("\npermissions:",1)[0]
-        self.assertEqual(re.findall(r"- cron: '([^']+)'", schedule), ["7 6 * * *", "37 7 * * *"])
-        self.assertEqual(re.findall(r"timezone: '([^']+)'", schedule), ["America/Los_Angeles", "America/Los_Angeles"])
+        self.assertEqual(re.findall(r"- cron: '([^']+)'", schedule), ["7 13 * * *", "7 14 * * *", "37 14 * * *", "37 15 * * *"])
+        self.assertEqual(re.findall(r"timezone: '([^']+)'", schedule), [])
         self.assertIn("run: python sports_betting_cloud/sea_publisher_gate.py", workflow)
         for month, utc_hour in ((7,13),(11,14)):
             utc = dt.datetime(2026,month,28,utc_hour,7,tzinfo=dt.timezone.utc)
@@ -122,6 +123,16 @@ class LatePublishingRecoveryTests(unittest.TestCase):
             self.assert_flags(self.fixture(local.hour,local.minute,month=month)[0],
                               True, True, False)
 
+    def test_inactive_season_no_io_and_observed_evening_miss(self):
+        for month, cron in ((7,'7 14 * * *'),(11,'7 13 * * *')):
+            d,reads,calls=self.fixture(7,7,month=month,cron=cron)
+            self.assertEqual(d['reason'],'INACTIVE_SEASON')
+            self.assertFalse(d['run'])
+            self.assertEqual((reads,calls),([],[]))
+        d,reads,calls=self.fixture(21,0,month=12,cron='7 14 * * *')
+        self.assertEqual(d['reason'],'MISSED_WINDOW')
+        self.assertFalse(d['run'])
+        self.assertEqual(reads,[])
     def test_settlement_requires_explicit_gate(self):
         workflow = (ROOT / ".github/workflows/daily-top5.yml").read_text()
         settle = workflow.split("- name: Settle unresolved picks from previous days (ESPN only)",1)[1].split("- name:",1)[0]

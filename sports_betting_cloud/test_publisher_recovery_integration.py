@@ -170,9 +170,9 @@ class QuotaTests(unittest.TestCase):
 class WorkflowTests(unittest.TestCase):
     def test_yaml_parse_and_semantics(self):
         w=yaml.load((ROOT/'.github/workflows/daily-top5.yml').read_text(),Loader=yaml.BaseLoader)
-        self.assertEqual(w['on']['schedule'],[{'cron':'7 6 * * *','timezone':'America/Los_Angeles'},{'cron':'37 7 * * *','timezone':'America/Los_Angeles'}])
+        self.assertEqual(w['on']['schedule'],[{'cron':'7 13 * * *'},{'cron':'7 14 * * *'},{'cron':'37 14 * * *'},{'cron':'37 15 * * *'}])
         j=w['jobs']['publish']
-        self.assertEqual(j['if'], "github.event_name != 'schedule' || github.event.schedule == '7 6 * * *' || (github.event.schedule == '37 7 * * *' && (vars.SEA_PUBLISHER_RECOVERY_ENABLED == '' || vars.SEA_PUBLISHER_RECOVERY_ENABLED == 'true'))")
+        self.assertEqual(j['if'], "github.event_name != 'schedule' || github.event.schedule == '7 13 * * *' || github.event.schedule == '7 14 * * *' || ((github.event.schedule == '37 14 * * *' || github.event.schedule == '37 15 * * *') && (vars.SEA_PUBLISHER_RECOVERY_ENABLED == '' || vars.SEA_PUBLISHER_RECOVERY_ENABLED == 'true'))")
         self.assertEqual(j['concurrency'],{'group':'sports-edge-daily-top5','cancel-in-progress':'false'})
         self.assertEqual(w['permissions'],{'contents':'read','actions':'read'})
         steps={s['name']:s for s in j['steps']}

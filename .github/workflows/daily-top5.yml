@@ -13,12 +13,13 @@ on:
           - cached
           - full
   schedule:
-    # Primary trigger unchanged; recovery is a second delivery opportunity, not a separate publisher.
-    # GitHub handles PST/PDT; the existing gate handles delayed execution.
-    - cron: '7 6 * * *'
-      timezone: 'America/Los_Angeles'
-    - cron: '37 7 * * *'
-      timezone: 'America/Los_Angeles'
+    # Explicit UTC delivery slots: 06:07 Pacific primary, 07:37 Pacific backup.
+    # Python zoneinfo selects the correct DST/standard-time slot; the other
+    # season's triggers are harmless no-ops before any vendor or database I/O.
+    - cron: '7 13 * * *'
+    - cron: '7 14 * * *'
+    - cron: '37 14 * * *'
+    - cron: '37 15 * * *'
 
 permissions:
   contents: read
@@ -27,7 +28,7 @@ permissions:
 jobs:
   publish:
     # Recovery enabled by default under owner authorization; explicit false disables before concurrency.
-    if: github.event_name != 'schedule' || github.event.schedule == '7 6 * * *' || (github.event.schedule == '37 7 * * *' && (vars.SEA_PUBLISHER_RECOVERY_ENABLED == '' || vars.SEA_PUBLISHER_RECOVERY_ENABLED == 'true'))
+    if: github.event_name != 'schedule' || github.event.schedule == '7 13 * * *' || github.event.schedule == '7 14 * * *' || ((github.event.schedule == '37 14 * * *' || github.event.schedule == '37 15 * * *') && (vars.SEA_PUBLISHER_RECOVERY_ENABLED == '' || vars.SEA_PUBLISHER_RECOVERY_ENABLED == 'true'))
     concurrency:
       group: sports-edge-daily-top5
       cancel-in-progress: false

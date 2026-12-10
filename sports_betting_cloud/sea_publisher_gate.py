@@ -3,7 +3,7 @@ import json, os
 from datetime import datetime, timezone
 from urllib.request import Request, urlopen
 from sea_publisher_recovery import PT, decision, timestamp, eligible_schedule, never_executed
-from sea_guarded_retry import schedule_kind, guarded_schedule, refuse
+from sea_guarded_retry import schedule_slot, guarded_schedule, refuse, unexpected_refusal
 
 PRIMARY='daily-top5.yml'
 LEGACY='daily-top5-fixed.yml'
@@ -83,9 +83,9 @@ def gate(now,env,fetch,card_exists,collection_exists=None):
         d['settle']=d['run'] and all(never_executed(j) or any(s.get('name')=='Settle unresolved picks from previous days (ESPN only)' and s.get('conclusion')=='skipped' for s in (j.get('steps') or [])) for group in jobs.values() for j in group)
         d['reason']='MANUAL_'+mode.upper()+':'+d['reason']
     elif env.get('EVENT_NAME')=='schedule':
-        kind=schedule_kind(env,now.astimezone(PT))
+        kind, reason=schedule_slot(env,now.astimezone(PT))
         if kind is None:
-            return refuse('DISABLED_OR_UNKNOWN_SCHEDULE')
+            return refuse(reason)
         if not callable(collection_exists):
             return refuse('COLLECTION_STATE_UNVERIFIED')
         meta=fetch('/actions/runs/'+rid)
@@ -147,5 +147,8 @@ def main():
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf-8') as f:
             f.write(f'### SEA publication gate\nPacific: {local.isoformat()}\n\nDecision: `{d["reason"]}`. This is not a committed publication receipt.\n')
+
+    if os.environ.get('EVENT_NAME')=='schedule' and unexpected_refusal(d['reason']):
+        raise SystemExit(1)
 
 if __name__=='__main__':main()

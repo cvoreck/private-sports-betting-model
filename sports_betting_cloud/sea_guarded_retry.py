@@ -1,9 +1,9 @@
 """Review-only schedule recovery policy; no I/O or vendor calls."""
-from datetime import time
+from datetime import time, timedelta
 from sea_publisher_recovery import never_executed
 
-PRIMARY_CRON = '7 6 * * *'
-RECOVERY_CRON = '37 7 * * *'
+PRIMARY_CRONS = {timedelta(hours=-7): '7 13 * * *', timedelta(hours=-8): '7 14 * * *'}
+RECOVERY_CRONS = {timedelta(hours=-7): '37 14 * * *', timedelta(hours=-8): '37 15 * * *'}
 SETTLEMENT = 'Settle unresolved picks from previous days (ESPN only)'
 COLLECTION = 'Archive historical game, player and market data'
 PUBLISH = 'Publish Top 5 once'
@@ -13,14 +13,35 @@ def refuse(reason):
     return dict(run=False, collect=False, optional=False, settle=False, reason=reason)
 
 
-def schedule_kind(env, local):
+def schedule_slot(env, local):
+    """Recognize only the correct UTC slot for the current Pacific offset."""
     cron = env.get('SCHEDULE_CRON')
-    if cron == PRIMARY_CRON:
-        return 'primary' if local.time() >= time(6, 7) else None
-    if cron == RECOVERY_CRON:
-        if env.get('SEA_PUBLISHER_RECOVERY_ENABLED') == 'true' and local.time() >= time(7, 37):
-            return 'recovery'
-    return None
+    offset = local.utcoffset()
+    if cron in PRIMARY_CRONS.values():
+        if cron != PRIMARY_CRONS.get(offset):
+            return None, 'INACTIVE_SEASON'
+        if local.time() < time(6, 7):
+            return None, 'SCHEDULE_TOO_EARLY'
+        return 'primary', 'ACTIVE'
+    if cron in RECOVERY_CRONS.values():
+        if env.get('SEA_PUBLISHER_RECOVERY_ENABLED') != 'true':
+            return None, 'RECOVERY_DISABLED'
+        if cron != RECOVERY_CRONS.get(offset):
+            return None, 'INACTIVE_SEASON'
+        if local.time() < time(7, 37):
+            return None, 'SCHEDULE_TOO_EARLY'
+        return 'recovery', 'ACTIVE'
+    return None, 'UNKNOWN_SCHEDULE'
+
+
+def schedule_kind(env, local):
+    return schedule_slot(env, local)[0]
+
+
+def unexpected_refusal(reason):
+    """Do not label a missing or unverifiable scheduled publication successful."""
+    return reason in ('SCHEDULE_TOO_EARLY', 'UNKNOWN_SCHEDULE', 'MISSED_WINDOW',
+                      'GATE_UNVERIFIED', 'GATE_EXPIRED', 'COLLECTION_STATE_UNVERIFIED')
 
 
 def guarded_schedule(decision, kind, rows, jobs, run_id, day, card_exists, collection_exists):

@@ -569,8 +569,13 @@ def team_logo(sport, team):
     # than professional-league abbreviation URLs. This also handles future
     # ranked teams without maintaining a manual college-team list.
     if sport in ('College Football', 'College Basketball'):
-        logos = espn_team_logos(sport)
         normalized = _team_key(team)
+        # The feed may abbreviate State as St; use the verified school ID
+        # for these exact Michigan State aliases, even if the directory fails.
+        if normalized in ('michiganstatespartans', 'michiganstspartans',
+                          'michiganstate', 'michiganst'):
+            return 'https://a.espncdn.com/i/teamlogos/ncaa/500/127.png'
+        logos = espn_team_logos(sport)
         matched = logos.get(normalized)
         if matched:
             return matched

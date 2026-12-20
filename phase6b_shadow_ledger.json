@@ -52953,6 +52953,102 @@
       "latest_observed_pregame_quote": null
     },
     {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": -7.206,
+        "anchored_shift": 0.294,
+        "away_team": "houston rockets",
+        "baseline_forecast": -5.3527,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-20T20:40:00+00:00",
+        "home_team": "toronto raptors",
+        "market": "spreads",
+        "market_reference": -7.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "b6dbc24afd9de9febdc6ca54794f18b1",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -112,
+            "market_no_vig_conditional": 0.50433,
+            "point": -7.5,
+            "shadow_conditional_nonpush": 0.496481,
+            "shadow_unconditional_win": 0.496481
+          },
+          "home": {
+            "american_odds": -108,
+            "market_no_vig_conditional": 0.49567,
+            "point": 7.5,
+            "shadow_conditional_nonpush": 0.503519,
+            "shadow_unconditional_win": 0.503519
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": -4.5595,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "3665cdc47c8e8fb175f543c50969988dce92319a254fc8bc55c4164aab694c96",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|b6dbc24afd9de9febdc6ca54794f18b1|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 223.7004,
+        "anchored_shift": 0.2004,
+        "away_team": "houston rockets",
+        "baseline_forecast": 226.4086,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-20T20:40:00+00:00",
+        "home_team": "toronto raptors",
+        "market": "totals",
+        "market_reference": 223.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "b6dbc24afd9de9febdc6ca54794f18b1",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": -107,
+            "market_no_vig_conditional": 0.493504,
+            "point": 223.5,
+            "shadow_conditional_nonpush": 0.49772,
+            "shadow_unconditional_win": 0.49772
+          },
+          "under": {
+            "american_odds": -113,
+            "market_no_vig_conditional": 0.506496,
+            "point": 223.5,
+            "shadow_conditional_nonpush": 0.50228,
+            "shadow_unconditional_win": 0.50228
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 227.508,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "90b0c78a3673dc18525b2c31cdf93d08f3da5f92ab0f1acdde966e4edeb6f116",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|b6dbc24afd9de9febdc6ca54794f18b1|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
       "first_recorded_at": "2026-12-18T10:23:58.321135+00:00",
       "forecast": {
         "abstain_reason": null,
@@ -53046,6 +53142,102 @@
       "grade": null,
       "grade_sha256": null,
       "key": "americanfootball_nfl|d8cd12e7684fa2aa39f5b188ef6e62e0|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 4.4176,
+        "anchored_shift": -0.0824,
+        "away_team": "phoenix suns",
+        "baseline_forecast": 0.4912,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-20T21:10:00+00:00",
+        "home_team": "memphis grizzlies",
+        "market": "spreads",
+        "market_reference": 4.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "f8ac339a665eda5683d45e0493363148",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -103,
+            "market_no_vig_conditional": 0.483839,
+            "point": 4.5,
+            "shadow_conditional_nonpush": 0.48604,
+            "shadow_unconditional_win": 0.48604
+          },
+          "home": {
+            "american_odds": -118,
+            "market_no_vig_conditional": 0.516161,
+            "point": -4.5,
+            "shadow_conditional_nonpush": 0.51396,
+            "shadow_unconditional_win": 0.51396
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 3.6755,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "d282df18d003967f67be86d17b9ce9531cc222e55c5e989df73a6fe981c7987a",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|f8ac339a665eda5683d45e0493363148|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 220.6643,
+        "anchored_shift": 0.1643,
+        "away_team": "phoenix suns",
+        "baseline_forecast": 223.9402,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-20T21:10:00+00:00",
+        "home_team": "memphis grizzlies",
+        "market": "totals",
+        "market_reference": 220.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "f8ac339a665eda5683d45e0493363148",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": -115,
+            "market_no_vig_conditional": 0.510834,
+            "point": 220.5,
+            "shadow_conditional_nonpush": 0.51429,
+            "shadow_unconditional_win": 0.51429
+          },
+          "under": {
+            "american_odds": -105,
+            "market_no_vig_conditional": 0.489166,
+            "point": 220.5,
+            "shadow_conditional_nonpush": 0.48571,
+            "shadow_unconditional_win": 0.48571
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 223.7853,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "267729b562ced5d64ec4f157ea1acf3fa055a9aae171276c7911fbebd7c867e4",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|f8ac339a665eda5683d45e0493363148|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": null
     },
     {
@@ -53241,6 +53433,1254 @@
       "latest_observed_pregame_quote": null
     },
     {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": -1.414,
+        "anchored_shift": 0.086,
+        "away_team": "dallas stars",
+        "baseline_forecast": -0.0553,
+        "bookmaker": "mybookieag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-20T22:10:00+00:00",
+        "home_team": "winnipeg jets",
+        "market": "spreads",
+        "market_reference": -1.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "637f2797c6ca6469791faa1ab511cbee",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": 197,
+            "market_no_vig_conditional": 0.320867,
+            "point": -1.5,
+            "shadow_conditional_nonpush": 0.307619,
+            "shadow_unconditional_win": 0.307619
+          },
+          "home": {
+            "american_odds": -248,
+            "market_no_vig_conditional": 0.679133,
+            "point": 1.5,
+            "shadow_conditional_nonpush": 0.692381,
+            "shadow_unconditional_win": 0.692381
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "icehockey_nhl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 0.22,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "3347d25a25e2d933b911922583d2cfb3024ddc727e4d71fd68a1cd6b6cf264ac",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "icehockey_nhl|637f2797c6ca6469791faa1ab511cbee|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 5.5375,
+        "anchored_shift": 0.0375,
+        "away_team": "dallas stars",
+        "baseline_forecast": 6.0586,
+        "bookmaker": "mybookieag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-20T22:10:00+00:00",
+        "home_team": "winnipeg jets",
+        "market": "totals",
+        "market_reference": 5.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "637f2797c6ca6469791faa1ab511cbee",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": -120,
+            "market_no_vig_conditional": 0.51928,
+            "point": 5.5,
+            "shadow_conditional_nonpush": 0.525738,
+            "shadow_unconditional_win": 0.525738
+          },
+          "under": {
+            "american_odds": -102,
+            "market_no_vig_conditional": 0.48072,
+            "point": 5.5,
+            "shadow_conditional_nonpush": 0.474262,
+            "shadow_unconditional_win": 0.474262
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "icehockey_nhl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 6.2498,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "a1723e2d0b91c25299298582ba901220319156ce421e5488845822e0411a6ec0",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "icehockey_nhl|637f2797c6ca6469791faa1ab511cbee|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": -1.4121,
+        "anchored_shift": 0.0879,
+        "away_team": "tampa bay lightning",
+        "baseline_forecast": -0.0281,
+        "bookmaker": "mybookieag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-20T22:10:00+00:00",
+        "home_team": "detroit red wings",
+        "market": "spreads",
+        "market_reference": -1.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "8656fcbe77822d6ef8d0f33ed0424fda",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": 192,
+            "market_no_vig_conditional": 0.326137,
+            "point": -1.5,
+            "shadow_conditional_nonpush": 0.312602,
+            "shadow_unconditional_win": 0.312602
+          },
+          "home": {
+            "american_odds": -242,
+            "market_no_vig_conditional": 0.673863,
+            "point": 1.5,
+            "shadow_conditional_nonpush": 0.687398,
+            "shadow_unconditional_win": 0.687398
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "icehockey_nhl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 0.2572,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "feca36ea2147e075ead9bff14dae9c60472369eafc9e08adb5f692fffdedfaad",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "icehockey_nhl|8656fcbe77822d6ef8d0f33ed0424fda|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 6.0048,
+        "anchored_shift": 0.0048,
+        "away_team": "tampa bay lightning",
+        "baseline_forecast": 5.8116,
+        "bookmaker": "mybookieag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-20T22:10:00+00:00",
+        "home_team": "detroit red wings",
+        "market": "totals",
+        "market_reference": 6.0,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "8656fcbe77822d6ef8d0f33ed0424fda",
+        "push_probability_status": "NOT_ESTIMATED",
+        "selections": {
+          "over": {
+            "american_odds": -114,
+            "market_no_vig_conditional": 0.506407,
+            "point": 6.0,
+            "shadow_conditional_nonpush": 0.507241,
+            "shadow_unconditional_win": null
+          },
+          "under": {
+            "american_odds": -108,
+            "market_no_vig_conditional": 0.493593,
+            "point": 6.0,
+            "shadow_conditional_nonpush": 0.492759,
+            "shadow_unconditional_win": null
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "icehockey_nhl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 6.0969,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "b8b2bf715a23575266e79b8734af926a2218abcdaedaed6bbb1e4da9176addcf",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "icehockey_nhl|8656fcbe77822d6ef8d0f33ed0424fda|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 13.2555,
+        "anchored_shift": -0.2445,
+        "away_team": "sacramento kings",
+        "baseline_forecast": 7.5197,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-20T23:10:00+00:00",
+        "home_team": "miami heat",
+        "market": "spreads",
+        "market_reference": 13.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "4d243c3c96b31d13fc381239e6cec042",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -105,
+            "market_no_vig_conditional": 0.489166,
+            "point": 13.5,
+            "shadow_conditional_nonpush": 0.495691,
+            "shadow_unconditional_win": 0.495691
+          },
+          "home": {
+            "american_odds": -115,
+            "market_no_vig_conditional": 0.510834,
+            "point": -13.5,
+            "shadow_conditional_nonpush": 0.504309,
+            "shadow_unconditional_win": 0.504309
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 11.0551,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "4e0507449f7e7bcf7a71e506bb5fc8a9c776b7063d8d036f1d40b2e3f7061465",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|4d243c3c96b31d13fc381239e6cec042|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 232.1869,
+        "anchored_shift": -0.3131,
+        "away_team": "sacramento kings",
+        "baseline_forecast": 225.9724,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-20T23:10:00+00:00",
+        "home_team": "miami heat",
+        "market": "totals",
+        "market_reference": 232.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "4d243c3c96b31d13fc381239e6cec042",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": -111,
+            "market_no_vig_conditional": 0.502165,
+            "point": 232.5,
+            "shadow_conditional_nonpush": 0.495577,
+            "shadow_unconditional_win": 0.495577
+          },
+          "under": {
+            "american_odds": -109,
+            "market_no_vig_conditional": 0.497835,
+            "point": 232.5,
+            "shadow_conditional_nonpush": 0.504423,
+            "shadow_unconditional_win": 0.504423
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 226.2376,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "5b5343bfe5241eb20c5fa140493349481a98966d88dfbda3b3d561c983193ab8",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|4d243c3c96b31d13fc381239e6cec042|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 6.8405,
+        "anchored_shift": -0.6595,
+        "away_team": "utah jazz",
+        "baseline_forecast": -0.5957,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-20T23:10:00+00:00",
+        "home_team": "cleveland cavaliers",
+        "market": "spreads",
+        "market_reference": 7.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "63710a92da97008a76f8505525594146",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -114,
+            "market_no_vig_conditional": 0.508664,
+            "point": 7.5,
+            "shadow_conditional_nonpush": 0.526262,
+            "shadow_unconditional_win": 0.526262
+          },
+          "home": {
+            "american_odds": -106,
+            "market_no_vig_conditional": 0.491336,
+            "point": -7.5,
+            "shadow_conditional_nonpush": 0.473738,
+            "shadow_unconditional_win": 0.473738
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 0.9049,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "6a92e22a8371bd575c7efcecd7b252fc80c0cf7fc16761604cbda7bc465b3bc0",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|63710a92da97008a76f8505525594146|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 236.3901,
+        "anchored_shift": -0.1099,
+        "away_team": "utah jazz",
+        "baseline_forecast": 233.4348,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-20T23:10:00+00:00",
+        "home_team": "cleveland cavaliers",
+        "market": "totals",
+        "market_reference": 236.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "63710a92da97008a76f8505525594146",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": -115,
+            "market_no_vig_conditional": 0.510834,
+            "point": 236.5,
+            "shadow_conditional_nonpush": 0.508522,
+            "shadow_unconditional_win": 0.508522
+          },
+          "under": {
+            "american_odds": -105,
+            "market_no_vig_conditional": 0.489166,
+            "point": 236.5,
+            "shadow_conditional_nonpush": 0.491478,
+            "shadow_unconditional_win": 0.491478
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 234.3023,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "77c6cb519769371e8cb46cbc23b13cbb735f7dcbdc61f19e9d201040c25c0ee2",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|63710a92da97008a76f8505525594146|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 1.4475,
+        "anchored_shift": -0.0525,
+        "away_team": "los angeles kings",
+        "baseline_forecast": 0.3053,
+        "bookmaker": "mybookieag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-20T23:10:00+00:00",
+        "home_team": "buffalo sabres",
+        "market": "spreads",
+        "market_reference": 1.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "e96c4d5944e90114f3106aeea7eb74db",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -184,
+            "market_no_vig_conditional": 0.617333,
+            "point": 1.5,
+            "shadow_conditional_nonpush": 0.625426,
+            "shadow_unconditional_win": 0.625426
+          },
+          "home": {
+            "american_odds": 149,
+            "market_no_vig_conditional": 0.382667,
+            "point": -1.5,
+            "shadow_conditional_nonpush": 0.374574,
+            "shadow_unconditional_win": 0.374574
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "icehockey_nhl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 0.4495,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "4e7cb29687161b04de75d0c5768643f88fa695d7776f7af66927477a492b59a1",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "icehockey_nhl|e96c4d5944e90114f3106aeea7eb74db|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 6.4858,
+        "anchored_shift": -0.0142,
+        "away_team": "los angeles kings",
+        "baseline_forecast": 6.2897,
+        "bookmaker": "mybookieag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-20T23:10:00+00:00",
+        "home_team": "buffalo sabres",
+        "market": "totals",
+        "market_reference": 6.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "e96c4d5944e90114f3106aeea7eb74db",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": 101,
+            "market_no_vig_conditional": 0.474236,
+            "point": 6.5,
+            "shadow_conditional_nonpush": 0.471783,
+            "shadow_unconditional_win": 0.471783
+          },
+          "under": {
+            "american_odds": -123,
+            "market_no_vig_conditional": 0.525764,
+            "point": 6.5,
+            "shadow_conditional_nonpush": 0.528217,
+            "shadow_unconditional_win": 0.528217
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "icehockey_nhl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 6.2153,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "ebab0b14fa19ce3c7198f56292e5c0e6b1c11a86f1b0d846b39a86ff2952c430",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "icehockey_nhl|e96c4d5944e90114f3106aeea7eb74db|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": -9.8955,
+        "anchored_shift": 0.6045,
+        "away_team": "san antonio spurs",
+        "baseline_forecast": -4.1729,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-21T00:10:00+00:00",
+        "home_team": "new orleans pelicans",
+        "market": "spreads",
+        "market_reference": -10.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "7368856be3f6d4491e4926d982f05ff8",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -104,
+            "market_no_vig_conditional": 0.486002,
+            "point": -10.5,
+            "shadow_conditional_nonpush": 0.469872,
+            "shadow_unconditional_win": 0.469872
+          },
+          "home": {
+            "american_odds": -117,
+            "market_no_vig_conditional": 0.513998,
+            "point": 10.5,
+            "shadow_conditional_nonpush": 0.530128,
+            "shadow_unconditional_win": 0.530128
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": -4.4552,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "be604d7ae6a895f541db1f7214c89cbe0609c57daedfaf5f51d6dc8e26f56e8c",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|7368856be3f6d4491e4926d982f05ff8|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 225.4245,
+        "anchored_shift": -0.0755,
+        "away_team": "san antonio spurs",
+        "baseline_forecast": 223.103,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-21T00:10:00+00:00",
+        "home_team": "new orleans pelicans",
+        "market": "totals",
+        "market_reference": 225.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "7368856be3f6d4491e4926d982f05ff8",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": -115,
+            "market_no_vig_conditional": 0.510834,
+            "point": 225.5,
+            "shadow_conditional_nonpush": 0.509246,
+            "shadow_unconditional_win": 0.509246
+          },
+          "under": {
+            "american_odds": -105,
+            "market_no_vig_conditional": 0.489166,
+            "point": 225.5,
+            "shadow_conditional_nonpush": 0.490754,
+            "shadow_unconditional_win": 0.490754
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 223.99,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "731f6c3130e10a1e1d273ea84230dbafc3a8d8c085a25427e5aaf51701592aae",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|7368856be3f6d4491e4926d982f05ff8|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": -1.079,
+        "anchored_shift": 0.421,
+        "away_team": "oklahoma city thunder",
+        "baseline_forecast": 0.1483,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-21T00:10:00+00:00",
+        "home_team": "atlanta hawks",
+        "market": "spreads",
+        "market_reference": -1.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "f619028bc3348673fa24593a827e1b4f",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -104,
+            "market_no_vig_conditional": 0.486993,
+            "point": -1.5,
+            "shadow_conditional_nonpush": 0.475756,
+            "shadow_unconditional_win": 0.475756
+          },
+          "home": {
+            "american_odds": -116,
+            "market_no_vig_conditional": 0.513007,
+            "point": 1.5,
+            "shadow_conditional_nonpush": 0.524244,
+            "shadow_unconditional_win": 0.524244
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 2.7104,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "1d32879fa06a461efca61bbe414f86de320805b2974e217498f6c5840873e7c8",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|f619028bc3348673fa24593a827e1b4f|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 225.5119,
+        "anchored_shift": 0.0119,
+        "away_team": "oklahoma city thunder",
+        "baseline_forecast": 224.9706,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-21T00:10:00+00:00",
+        "home_team": "atlanta hawks",
+        "market": "totals",
+        "market_reference": 225.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "f619028bc3348673fa24593a827e1b4f",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": -105,
+            "market_no_vig_conditional": 0.489166,
+            "point": 225.5,
+            "shadow_conditional_nonpush": 0.489415,
+            "shadow_unconditional_win": 0.489415
+          },
+          "under": {
+            "american_odds": -115,
+            "market_no_vig_conditional": 0.510834,
+            "point": 225.5,
+            "shadow_conditional_nonpush": 0.510585,
+            "shadow_unconditional_win": 0.510585
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 225.7374,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "c591ada9d45b15dc7e14741f0c13501eecc51b5bc8f033ba28167bba7315cdf0",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|f619028bc3348673fa24593a827e1b4f|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 1.4605,
+        "anchored_shift": -0.0395,
+        "away_team": "anaheim ducks",
+        "baseline_forecast": 0.4848,
+        "bookmaker": "mybookieag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-21T00:10:00+00:00",
+        "home_team": "edmonton oilers",
+        "market": "spreads",
+        "market_reference": 1.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "06068cec02adbdc76deb0ffdaf3ed39c",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -200,
+            "market_no_vig_conditional": 0.635036,
+            "point": 1.5,
+            "shadow_conditional_nonpush": 0.641122,
+            "shadow_unconditional_win": 0.641122
+          },
+          "home": {
+            "american_odds": 161,
+            "market_no_vig_conditional": 0.364964,
+            "point": -1.5,
+            "shadow_conditional_nonpush": 0.358878,
+            "shadow_unconditional_win": 0.358878
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "icehockey_nhl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 0.71,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "f8653c6051fea9f00714f4c2920964238871e9937c5046cbbeba954561445c37",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "icehockey_nhl|06068cec02adbdc76deb0ffdaf3ed39c|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 6.4941,
+        "anchored_shift": -0.0059,
+        "away_team": "anaheim ducks",
+        "baseline_forecast": 6.262,
+        "bookmaker": "mybookieag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-21T00:10:00+00:00",
+        "home_team": "edmonton oilers",
+        "market": "totals",
+        "market_reference": 6.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "06068cec02adbdc76deb0ffdaf3ed39c",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": -110,
+            "market_no_vig_conditional": 0.498925,
+            "point": 6.5,
+            "shadow_conditional_nonpush": 0.497907,
+            "shadow_unconditional_win": 0.497907
+          },
+          "under": {
+            "american_odds": -111,
+            "market_no_vig_conditional": 0.501075,
+            "point": 6.5,
+            "shadow_conditional_nonpush": 0.502093,
+            "shadow_unconditional_win": 0.502093
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "icehockey_nhl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 6.3818,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "ecc976a7acd42b5e183745ae450b0cc450ddb606f13c3c361be86c8f90e72e56",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "icehockey_nhl|06068cec02adbdc76deb0ffdaf3ed39c|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 1.4692,
+        "anchored_shift": -0.0308,
+        "away_team": "nashville predators",
+        "baseline_forecast": 0.9439,
+        "bookmaker": "mybookieag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-21T00:10:00+00:00",
+        "home_team": "new jersey devils",
+        "market": "spreads",
+        "market_reference": 1.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "124c32e5f826762c85287a696d138fc0",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -184,
+            "market_no_vig_conditional": 0.617333,
+            "point": 1.5,
+            "shadow_conditional_nonpush": 0.622086,
+            "shadow_unconditional_win": 0.622086
+          },
+          "home": {
+            "american_odds": 149,
+            "market_no_vig_conditional": 0.382667,
+            "point": -1.5,
+            "shadow_conditional_nonpush": 0.377914,
+            "shadow_unconditional_win": 0.377914
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "icehockey_nhl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 0.883,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "7676345e7e256a98b778c8b6b52134630ff08199db9bd7ce559dc62fb63c7d90",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "icehockey_nhl|124c32e5f826762c85287a696d138fc0|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 6.4964,
+        "anchored_shift": -0.0036,
+        "away_team": "nashville predators",
+        "baseline_forecast": 7.0033,
+        "bookmaker": "mybookieag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-21T00:10:00+00:00",
+        "home_team": "new jersey devils",
+        "market": "totals",
+        "market_reference": 6.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "124c32e5f826762c85287a696d138fc0",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": 100,
+            "market_no_vig_conditional": 0.47548,
+            "point": 6.5,
+            "shadow_conditional_nonpush": 0.474858,
+            "shadow_unconditional_win": 0.474858
+          },
+          "under": {
+            "american_odds": -123,
+            "market_no_vig_conditional": 0.52452,
+            "point": 6.5,
+            "shadow_conditional_nonpush": 0.525142,
+            "shadow_unconditional_win": 0.525142
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "icehockey_nhl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 6.4278,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "7926872fc592f46d0cefd21808eb63dc3a17e7d3a1cf57ce558e38e4c5b62791",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "icehockey_nhl|124c32e5f826762c85287a696d138fc0|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 1.4524,
+        "anchored_shift": -0.0476,
+        "away_team": "new york rangers",
+        "baseline_forecast": 0.4602,
+        "bookmaker": "mybookieag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-21T00:10:00+00:00",
+        "home_team": "new york islanders",
+        "market": "spreads",
+        "market_reference": 1.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "27a2d6685eb0375f9360e0172336885a",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -246,
+            "market_no_vig_conditional": 0.677148,
+            "point": 1.5,
+            "shadow_conditional_nonpush": 0.684478,
+            "shadow_unconditional_win": 0.684478
+          },
+          "home": {
+            "american_odds": 195,
+            "market_no_vig_conditional": 0.322852,
+            "point": -1.5,
+            "shadow_conditional_nonpush": 0.315522,
+            "shadow_unconditional_win": 0.315522
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "icehockey_nhl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 0.5485,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "b735971c46a6f275767bea41f8182bd08f30194d4086339f78adb659bf7d228a",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "icehockey_nhl|27a2d6685eb0375f9360e0172336885a|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 6.0029,
+        "anchored_shift": 0.0029,
+        "away_team": "new york rangers",
+        "baseline_forecast": 5.7952,
+        "bookmaker": "mybookieag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-21T00:10:00+00:00",
+        "home_team": "new york islanders",
+        "market": "totals",
+        "market_reference": 6.0,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "27a2d6685eb0375f9360e0172336885a",
+        "push_probability_status": "NOT_ESTIMATED",
+        "selections": {
+          "over": {
+            "american_odds": -107,
+            "market_no_vig_conditional": 0.492472,
+            "point": 6.0,
+            "shadow_conditional_nonpush": 0.492969,
+            "shadow_unconditional_win": null
+          },
+          "under": {
+            "american_odds": -114,
+            "market_no_vig_conditional": 0.507528,
+            "point": 6.0,
+            "shadow_conditional_nonpush": 0.507031,
+            "shadow_unconditional_win": null
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "icehockey_nhl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 6.0576,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "fba9730419a88a1526b8e81e5595c5ef63630fe0b6831eb3a6e0dbc59365658e",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "icehockey_nhl|27a2d6685eb0375f9360e0172336885a|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": -4.8667,
+        "anchored_shift": 0.6333,
+        "away_team": "golden state warriors",
+        "baseline_forecast": -2.015,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-21T01:10:00+00:00",
+        "home_team": "milwaukee bucks",
+        "market": "spreads",
+        "market_reference": -5.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "b1721a91fff98ad0e9ea93c9efdff72e",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -111,
+            "market_no_vig_conditional": 0.502165,
+            "point": -5.5,
+            "shadow_conditional_nonpush": 0.485265,
+            "shadow_unconditional_win": 0.485265
+          },
+          "home": {
+            "american_odds": -109,
+            "market_no_vig_conditional": 0.497835,
+            "point": 5.5,
+            "shadow_conditional_nonpush": 0.514735,
+            "shadow_unconditional_win": 0.514735
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 0.8331,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "9c049684123eade3c3fcdc14806ff7c413a85b819b4d87a9a91d16730b6e65e8",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|b1721a91fff98ad0e9ea93c9efdff72e|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 232.4369,
+        "anchored_shift": -0.0631,
+        "away_team": "golden state warriors",
+        "baseline_forecast": 230.9183,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-21T01:10:00+00:00",
+        "home_team": "milwaukee bucks",
+        "market": "totals",
+        "market_reference": 232.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "b1721a91fff98ad0e9ea93c9efdff72e",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": -108,
+            "market_no_vig_conditional": 0.49567,
+            "point": 232.5,
+            "shadow_conditional_nonpush": 0.494343,
+            "shadow_unconditional_win": 0.494343
+          },
+          "under": {
+            "american_odds": -112,
+            "market_no_vig_conditional": 0.50433,
+            "point": 232.5,
+            "shadow_conditional_nonpush": 0.505657,
+            "shadow_unconditional_win": 0.505657
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 231.2382,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "e7e3bd5629a2fa75610c1b6d136beaf79ac5ac1387c1102959300845bc372290",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|b1721a91fff98ad0e9ea93c9efdff72e|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 7.4057,
+        "anchored_shift": -0.0943,
+        "away_team": "detroit pistons",
+        "baseline_forecast": 4.1821,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-21T01:10:00+00:00",
+        "home_team": "boston celtics",
+        "market": "spreads",
+        "market_reference": 7.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "e58faf763286daa4529f08c169a0f70a",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -110,
+            "market_no_vig_conditional": 0.5,
+            "point": 7.5,
+            "shadow_conditional_nonpush": 0.502517,
+            "shadow_unconditional_win": 0.502517
+          },
+          "home": {
+            "american_odds": -110,
+            "market_no_vig_conditional": 0.5,
+            "point": -7.5,
+            "shadow_conditional_nonpush": 0.497483,
+            "shadow_unconditional_win": 0.497483
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 6.5569,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "613857891512594d7777c5ce93674db34afd7f74843afa55ea4909ded7ee2477",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|e58faf763286daa4529f08c169a0f70a|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 213.6616,
+        "anchored_shift": 0.1616,
+        "away_team": "detroit pistons",
+        "baseline_forecast": 217.5669,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-21T01:10:00+00:00",
+        "home_team": "boston celtics",
+        "market": "totals",
+        "market_reference": 213.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "e58faf763286daa4529f08c169a0f70a",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": -112,
+            "market_no_vig_conditional": 0.50433,
+            "point": 213.5,
+            "shadow_conditional_nonpush": 0.50773,
+            "shadow_unconditional_win": 0.50773
+          },
+          "under": {
+            "american_odds": -108,
+            "market_no_vig_conditional": 0.49567,
+            "point": 213.5,
+            "shadow_conditional_nonpush": 0.49227,
+            "shadow_unconditional_win": 0.49227
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 216.7323,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "9629171a5fefd4df63447a775ac237264eb147c22846fdfffd6f103c241fb737",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|e58faf763286daa4529f08c169a0f70a|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 1.4534,
+        "anchored_shift": -0.0466,
+        "away_team": "seattle kraken",
+        "baseline_forecast": 0.3839,
+        "bookmaker": "mybookieag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-21T01:10:00+00:00",
+        "home_team": "colorado avalanche",
+        "market": "spreads",
+        "market_reference": 1.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "7aa1b5aba0bb154f10d794755bfea518",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": 114,
+            "market_no_vig_conditional": 0.444774,
+            "point": 1.5,
+            "shadow_conditional_nonpush": 0.451952,
+            "shadow_unconditional_win": 0.451952
+          },
+          "home": {
+            "american_odds": -140,
+            "market_no_vig_conditional": 0.555226,
+            "point": -1.5,
+            "shadow_conditional_nonpush": 0.548048,
+            "shadow_unconditional_win": 0.548048
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "icehockey_nhl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 0.5683,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "1e64ac0ce6e07347bd8aade6db4bbbadf41cf6052db2b5e022cda9d80f327583",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "icehockey_nhl|7aa1b5aba0bb154f10d794755bfea518|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 6.4992,
+        "anchored_shift": -0.0008,
+        "away_team": "seattle kraken",
+        "baseline_forecast": 6.7332,
+        "bookmaker": "mybookieag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-21T01:10:00+00:00",
+        "home_team": "colorado avalanche",
+        "market": "totals",
+        "market_reference": 6.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "7aa1b5aba0bb154f10d794755bfea518",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": -124,
+            "market_no_vig_conditional": 0.526667,
+            "point": 6.5,
+            "shadow_conditional_nonpush": 0.526528,
+            "shadow_unconditional_win": 0.526528
+          },
+          "under": {
+            "american_odds": 101,
+            "market_no_vig_conditional": 0.473333,
+            "point": 6.5,
+            "shadow_conditional_nonpush": 0.473472,
+            "shadow_unconditional_win": 0.473472
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "icehockey_nhl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 6.4838,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "28b21ffd4bc5c0aa592ecc68a768a7348eb0ee9bbe7e8dd5c92f91cf8d0a2e88",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "icehockey_nhl|7aa1b5aba0bb154f10d794755bfea518|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
       "first_recorded_at": "2026-12-18T10:23:58.321135+00:00",
       "forecast": {
         "abstain_reason": null,
@@ -53334,6 +54774,102 @@
       "grade": null,
       "grade_sha256": null,
       "key": "americanfootball_nfl|b34897a0368d570291d44e176c0c2331|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": -4.5489,
+        "anchored_shift": -0.0489,
+        "away_team": "indiana pacers",
+        "baseline_forecast": -6.1239,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-21T03:10:00+00:00",
+        "home_team": "los angeles clippers",
+        "market": "spreads",
+        "market_reference": -4.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "0f149fbe9cee55717a879f879613bbc2",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -108,
+            "market_no_vig_conditional": 0.49567,
+            "point": -4.5,
+            "shadow_conditional_nonpush": 0.496976,
+            "shadow_unconditional_win": 0.496976
+          },
+          "home": {
+            "american_odds": -112,
+            "market_no_vig_conditional": 0.50433,
+            "point": 4.5,
+            "shadow_conditional_nonpush": 0.503024,
+            "shadow_unconditional_win": 0.503024
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": -4.9893,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "6ab9cfc8694f98c443ce87df4ccb3017c8b3d421d30207e516e75642d0436e3b",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|0f149fbe9cee55717a879f879613bbc2|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-20T19:51:20.871543+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 223.4821,
+        "anchored_shift": -0.0179,
+        "away_team": "indiana pacers",
+        "baseline_forecast": 222.4463,
+        "bookmaker": "draftkings",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-21T03:10:00+00:00",
+        "home_team": "los angeles clippers",
+        "market": "totals",
+        "market_reference": 223.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "0f149fbe9cee55717a879f879613bbc2",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": -110,
+            "market_no_vig_conditional": 0.5,
+            "point": 223.5,
+            "shadow_conditional_nonpush": 0.499624,
+            "shadow_unconditional_win": 0.499624
+          },
+          "under": {
+            "american_odds": -110,
+            "market_no_vig_conditional": 0.5,
+            "point": 223.5,
+            "shadow_conditional_nonpush": 0.500376,
+            "shadow_unconditional_win": 0.500376
+          }
+        },
+        "source_quote_captured_at": "2026-12-20T14:04:18.220294+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-20T19:50:52.513347+00:00",
+        "source_report_generated_at": "2026-12-20T19:50:53.193161+00:00",
+        "sport": "basketball_nba",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 223.1425,
+        "training_latest_eligible_start": "2026-12-19T14:04:18.220294+00:00"
+      },
+      "forecast_sha256": "dea72abe7f4450aafc7f3b50524493d7b03d05971408d4a5c52c99982ee4bead",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "basketball_nba|0f149fbe9cee55717a879f879613bbc2|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": null
     },
     {
@@ -53434,5 +54970,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-20T09:58:21.014764+00:00"
+  "updated_at": "2026-12-20T19:51:20.871543+00:00"
 }

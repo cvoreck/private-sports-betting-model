@@ -61739,8 +61739,1064 @@
       "grade_sha256": null,
       "key": "americanfootball_nfl|3f226ec5402c6ec4d84a59be80c2fa67|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
       "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-24T21:07:30.018910+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 3.6502,
+        "anchored_shift": 0.1502,
+        "away_team": "green bay packers",
+        "baseline_forecast": 2.1555,
+        "bookmaker": "betonlineag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-25T18:00:00+00:00",
+        "home_team": "chicago bears",
+        "market": "spreads",
+        "market_reference": 3.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "2828c07018dfafbe96aba205809cc7ac",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -117,
+            "market_no_vig_conditional": 0.515184,
+            "point": 3.5,
+            "shadow_conditional_nonpush": 0.51043,
+            "shadow_unconditional_win": 0.51043
+          },
+          "home": {
+            "american_odds": -103,
+            "market_no_vig_conditional": 0.484816,
+            "point": -3.5,
+            "shadow_conditional_nonpush": 0.48957,
+            "shadow_unconditional_win": 0.48957
+          }
+        },
+        "source_quote_captured_at": "2026-12-24T15:05:12.021507+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-24T21:07:21.711035+00:00",
+        "source_report_generated_at": "2026-12-24T21:07:22.252992+00:00",
+        "sport": "americanfootball_nfl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 5.0016,
+        "training_latest_eligible_start": "2026-12-23T15:05:12.021507+00:00"
+      },
+      "forecast_sha256": "cfee93ae4b645a414df9b8e67cda6d77d711da2cb70a120c0336ad3218ca490d",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "americanfootball_nfl|2828c07018dfafbe96aba205809cc7ac|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-24T21:07:30.018910+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 48.0389,
+        "anchored_shift": 0.0389,
+        "away_team": "green bay packers",
+        "baseline_forecast": 49.3681,
+        "bookmaker": "betonlineag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-25T18:00:00+00:00",
+        "home_team": "chicago bears",
+        "market": "totals",
+        "market_reference": 48.0,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "2828c07018dfafbe96aba205809cc7ac",
+        "push_probability_status": "NOT_ESTIMATED",
+        "selections": {
+          "over": {
+            "american_odds": -110,
+            "market_no_vig_conditional": 0.5,
+            "point": 48.0,
+            "shadow_conditional_nonpush": 0.501124,
+            "shadow_unconditional_win": null
+          },
+          "under": {
+            "american_odds": -110,
+            "market_no_vig_conditional": 0.5,
+            "point": 48.0,
+            "shadow_conditional_nonpush": 0.498876,
+            "shadow_unconditional_win": null
+          }
+        },
+        "source_quote_captured_at": "2026-12-24T15:05:12.021507+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-24T21:07:21.711035+00:00",
+        "source_report_generated_at": "2026-12-24T21:07:22.252992+00:00",
+        "sport": "americanfootball_nfl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 48.777,
+        "training_latest_eligible_start": "2026-12-23T15:05:12.021507+00:00"
+      },
+      "forecast_sha256": "160ba0c93ffb1e7370e8893f24e1be4ac8c2938c7d112405f8d18beaa6482af2",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "americanfootball_nfl|2828c07018dfafbe96aba205809cc7ac|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-24T21:07:30.018910+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": -2.8153,
+        "anchored_shift": 0.1847,
+        "away_team": "buffalo bills",
+        "baseline_forecast": -1.9839,
+        "bookmaker": "betonlineag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-25T21:30:00+00:00",
+        "home_team": "denver broncos",
+        "market": "spreads",
+        "market_reference": -3.0,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "126f27c71e8130ef87de0d137e833d9b",
+        "push_probability_status": "NOT_ESTIMATED",
+        "selections": {
+          "away": {
+            "american_odds": -120,
+            "market_no_vig_conditional": 0.521739,
+            "point": -3.0,
+            "shadow_conditional_nonpush": 0.515892,
+            "shadow_unconditional_win": null
+          },
+          "home": {
+            "american_odds": 100,
+            "market_no_vig_conditional": 0.478261,
+            "point": 3.0,
+            "shadow_conditional_nonpush": 0.484108,
+            "shadow_unconditional_win": null
+          }
+        },
+        "source_quote_captured_at": "2026-12-24T15:05:12.021507+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-24T21:07:21.711035+00:00",
+        "source_report_generated_at": "2026-12-24T21:07:22.252992+00:00",
+        "sport": "americanfootball_nfl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": -1.1531,
+        "training_latest_eligible_start": "2026-12-23T15:05:12.021507+00:00"
+      },
+      "forecast_sha256": "2e4de86131581a68f5b753931e35693416c021e9bc3029bc03c0e39770e5089b",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "americanfootball_nfl|126f27c71e8130ef87de0d137e833d9b|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-24T21:07:30.018910+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 52.3092,
+        "anchored_shift": -0.1908,
+        "away_team": "buffalo bills",
+        "baseline_forecast": 47.3121,
+        "bookmaker": "betonlineag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-25T21:30:00+00:00",
+        "home_team": "denver broncos",
+        "market": "totals",
+        "market_reference": 52.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "126f27c71e8130ef87de0d137e833d9b",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": -115,
+            "market_no_vig_conditional": 0.510834,
+            "point": 52.5,
+            "shadow_conditional_nonpush": 0.505318,
+            "shadow_unconditional_win": 0.505318
+          },
+          "under": {
+            "american_odds": -105,
+            "market_no_vig_conditional": 0.489166,
+            "point": 52.5,
+            "shadow_conditional_nonpush": 0.494682,
+            "shadow_unconditional_win": 0.494682
+          }
+        },
+        "source_quote_captured_at": "2026-12-24T15:05:12.021507+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-24T21:07:21.711035+00:00",
+        "source_report_generated_at": "2026-12-24T21:07:22.252992+00:00",
+        "sport": "americanfootball_nfl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 48.685,
+        "training_latest_eligible_start": "2026-12-23T15:05:12.021507+00:00"
+      },
+      "forecast_sha256": "5b60cce2f23a10b547764a6743d56a89b016c4267520ef23bd202719e5313509",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "americanfootball_nfl|126f27c71e8130ef87de0d137e833d9b|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-24T21:07:30.018910+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 3.5536,
+        "anchored_shift": 0.0536,
+        "away_team": "los angeles rams",
+        "baseline_forecast": 1.9642,
+        "bookmaker": "betonlineag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-26T01:15:00+00:00",
+        "home_team": "seattle seahawks",
+        "market": "spreads",
+        "market_reference": 3.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "f1af9705dbd2bbe4f1555f080ad06ba2",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -107,
+            "market_no_vig_conditional": 0.493504,
+            "point": 3.5,
+            "shadow_conditional_nonpush": 0.491808,
+            "shadow_unconditional_win": 0.491808
+          },
+          "home": {
+            "american_odds": -113,
+            "market_no_vig_conditional": 0.506496,
+            "point": -3.5,
+            "shadow_conditional_nonpush": 0.508192,
+            "shadow_unconditional_win": 0.508192
+          }
+        },
+        "source_quote_captured_at": "2026-12-24T15:05:12.021507+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-24T21:07:21.711035+00:00",
+        "source_report_generated_at": "2026-12-24T21:07:22.252992+00:00",
+        "sport": "americanfootball_nfl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 4.0358,
+        "training_latest_eligible_start": "2026-12-23T15:05:12.021507+00:00"
+      },
+      "forecast_sha256": "be3037f0bbe7167f09569cee9fc1375899cb25c2e1efb1c06855c5009e1548f4",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "americanfootball_nfl|f1af9705dbd2bbe4f1555f080ad06ba2|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-24T21:07:30.018910+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 40.164,
+        "anchored_shift": 0.164,
+        "away_team": "los angeles rams",
+        "baseline_forecast": 42.7274,
+        "bookmaker": "betonlineag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-26T01:15:00+00:00",
+        "home_team": "seattle seahawks",
+        "market": "totals",
+        "market_reference": 40.0,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "f1af9705dbd2bbe4f1555f080ad06ba2",
+        "push_probability_status": "NOT_ESTIMATED",
+        "selections": {
+          "over": {
+            "american_odds": -105,
+            "market_no_vig_conditional": 0.489166,
+            "point": 40.0,
+            "shadow_conditional_nonpush": 0.493908,
+            "shadow_unconditional_win": null
+          },
+          "under": {
+            "american_odds": -115,
+            "market_no_vig_conditional": 0.510834,
+            "point": 40.0,
+            "shadow_conditional_nonpush": 0.506092,
+            "shadow_unconditional_win": null
+          }
+        },
+        "source_quote_captured_at": "2026-12-24T15:05:12.021507+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-24T21:07:21.711035+00:00",
+        "source_report_generated_at": "2026-12-24T21:07:22.252992+00:00",
+        "sport": "americanfootball_nfl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 43.2796,
+        "training_latest_eligible_start": "2026-12-23T15:05:12.021507+00:00"
+      },
+      "forecast_sha256": "587c6363357a97ef4cdbd2791b8954414e5802fbbe53c5fb3805e957795a658c",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "americanfootball_nfl|f1af9705dbd2bbe4f1555f080ad06ba2|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-24T21:07:30.018910+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": -7.0904,
+        "anchored_shift": 0.4096,
+        "away_team": "cincinnati bengals",
+        "baseline_forecast": -4.2161,
+        "bookmaker": "betonlineag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-26T21:30:00+00:00",
+        "home_team": "indianapolis colts",
+        "market": "spreads",
+        "market_reference": -7.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "ca8982dccb6c3ae01525800317287f02",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -110,
+            "market_no_vig_conditional": 0.5,
+            "point": -7.5,
+            "shadow_conditional_nonpush": 0.487034,
+            "shadow_unconditional_win": 0.487034
+          },
+          "home": {
+            "american_odds": -110,
+            "market_no_vig_conditional": 0.5,
+            "point": 7.5,
+            "shadow_conditional_nonpush": 0.512966,
+            "shadow_unconditional_win": 0.512966
+          }
+        },
+        "source_quote_captured_at": "2026-12-24T15:05:12.021507+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-24T21:07:21.711035+00:00",
+        "source_report_generated_at": "2026-12-24T21:07:22.252992+00:00",
+        "sport": "americanfootball_nfl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": -3.4038,
+        "training_latest_eligible_start": "2026-12-23T15:05:12.021507+00:00"
+      },
+      "forecast_sha256": "bf21ebec8b505485076eeea1eb9d0c6d189f246e4b1f4e6cdee01affd37bba6c",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "americanfootball_nfl|ca8982dccb6c3ae01525800317287f02|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-24T21:07:30.018910+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 53.0938,
+        "anchored_shift": -0.4062,
+        "away_team": "cincinnati bengals",
+        "baseline_forecast": 46.9754,
+        "bookmaker": "betonlineag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-26T21:30:00+00:00",
+        "home_team": "indianapolis colts",
+        "market": "totals",
+        "market_reference": 53.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "ca8982dccb6c3ae01525800317287f02",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": -115,
+            "market_no_vig_conditional": 0.510834,
+            "point": 53.5,
+            "shadow_conditional_nonpush": 0.499089,
+            "shadow_unconditional_win": 0.499089
+          },
+          "under": {
+            "american_odds": -105,
+            "market_no_vig_conditional": 0.489166,
+            "point": 53.5,
+            "shadow_conditional_nonpush": 0.500911,
+            "shadow_unconditional_win": 0.500911
+          }
+        },
+        "source_quote_captured_at": "2026-12-24T15:05:12.021507+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-24T21:07:21.711035+00:00",
+        "source_report_generated_at": "2026-12-24T21:07:22.252992+00:00",
+        "sport": "americanfootball_nfl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 45.3761,
+        "training_latest_eligible_start": "2026-12-23T15:05:12.021507+00:00"
+      },
+      "forecast_sha256": "1fdd3bda3d72297d9a7dee19605d96358958728145c3d9bd80a265fcbbf50bf8",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "americanfootball_nfl|ca8982dccb6c3ae01525800317287f02|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-24T21:07:30.018910+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 6.6604,
+        "anchored_shift": -0.3396,
+        "away_team": "washington commanders",
+        "baseline_forecast": 1.4455,
+        "bookmaker": "betonlineag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-27T01:00:00+00:00",
+        "home_team": "minnesota vikings",
+        "market": "spreads",
+        "market_reference": 7.0,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "cf5cefa5556bcd0156bd394171ef6c8e",
+        "push_probability_status": "NOT_ESTIMATED",
+        "selections": {
+          "away": {
+            "american_odds": -106,
+            "market_no_vig_conditional": 0.491336,
+            "point": 7.0,
+            "shadow_conditional_nonpush": 0.502087,
+            "shadow_unconditional_win": null
+          },
+          "home": {
+            "american_odds": -114,
+            "market_no_vig_conditional": 0.508664,
+            "point": -7.0,
+            "shadow_conditional_nonpush": 0.497913,
+            "shadow_unconditional_win": null
+          }
+        },
+        "source_quote_captured_at": "2026-12-24T15:05:12.021507+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-24T21:07:21.711035+00:00",
+        "source_report_generated_at": "2026-12-24T21:07:22.252992+00:00",
+        "sport": "americanfootball_nfl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 3.6037,
+        "training_latest_eligible_start": "2026-12-23T15:05:12.021507+00:00"
+      },
+      "forecast_sha256": "1d12a7f4dd0d8e39ba4f14a19885300bae80405fac86bfff04a064171b3cbd9e",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "americanfootball_nfl|cf5cefa5556bcd0156bd394171ef6c8e|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-24T21:07:30.018910+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 42.3026,
+        "anchored_shift": -0.1974,
+        "away_team": "washington commanders",
+        "baseline_forecast": 39.7748,
+        "bookmaker": "betonlineag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-27T01:00:00+00:00",
+        "home_team": "minnesota vikings",
+        "market": "totals",
+        "market_reference": 42.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "cf5cefa5556bcd0156bd394171ef6c8e",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": -116,
+            "market_no_vig_conditional": 0.513007,
+            "point": 42.5,
+            "shadow_conditional_nonpush": 0.507298,
+            "shadow_unconditional_win": 0.507298
+          },
+          "under": {
+            "american_odds": -104,
+            "market_no_vig_conditional": 0.486993,
+            "point": 42.5,
+            "shadow_conditional_nonpush": 0.492702,
+            "shadow_unconditional_win": 0.492702
+          }
+        },
+        "source_quote_captured_at": "2026-12-24T15:05:12.021507+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-24T21:07:21.711035+00:00",
+        "source_report_generated_at": "2026-12-24T21:07:22.252992+00:00",
+        "sport": "americanfootball_nfl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 38.5515,
+        "training_latest_eligible_start": "2026-12-23T15:05:12.021507+00:00"
+      },
+      "forecast_sha256": "c4d5f96df2d1d02b8fdcd5a2c7e4192483e85798d5b73261296afd0a7a457045",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "americanfootball_nfl|cf5cefa5556bcd0156bd394171ef6c8e|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-24T21:07:30.018910+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 2.8931,
+        "anchored_shift": -0.1069,
+        "away_team": "cleveland browns",
+        "baseline_forecast": -1.784,
+        "bookmaker": "betonlineag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-27T18:00:00+00:00",
+        "home_team": "baltimore ravens",
+        "market": "spreads",
+        "market_reference": 3.0,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "0f23afce92c2f0af28973c0a7533763e",
+        "push_probability_status": "NOT_ESTIMATED",
+        "selections": {
+          "away": {
+            "american_odds": -112,
+            "market_no_vig_conditional": 0.50433,
+            "point": 3.0,
+            "shadow_conditional_nonpush": 0.507716,
+            "shadow_unconditional_win": null
+          },
+          "home": {
+            "american_odds": -108,
+            "market_no_vig_conditional": 0.49567,
+            "point": -3.0,
+            "shadow_conditional_nonpush": 0.492284,
+            "shadow_unconditional_win": null
+          }
+        },
+        "source_quote_captured_at": "2026-12-24T15:05:12.021507+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-24T21:07:21.711035+00:00",
+        "source_report_generated_at": "2026-12-24T21:07:22.252992+00:00",
+        "sport": "americanfootball_nfl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 1.9306,
+        "training_latest_eligible_start": "2026-12-23T15:05:12.021507+00:00"
+      },
+      "forecast_sha256": "77f90fc933926cf8e1ec34fc8bbebe0039ec73033497d791e25b88611f7f2cf8",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "americanfootball_nfl|0f23afce92c2f0af28973c0a7533763e|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-24T21:07:30.018910+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 41.1001,
+        "anchored_shift": 0.1001,
+        "away_team": "cleveland browns",
+        "baseline_forecast": 43.0671,
+        "bookmaker": "betonlineag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-27T18:00:00+00:00",
+        "home_team": "baltimore ravens",
+        "market": "totals",
+        "market_reference": 41.0,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "0f23afce92c2f0af28973c0a7533763e",
+        "push_probability_status": "NOT_ESTIMATED",
+        "selections": {
+          "over": {
+            "american_odds": -107,
+            "market_no_vig_conditional": 0.493504,
+            "point": 41.0,
+            "shadow_conditional_nonpush": 0.496398,
+            "shadow_unconditional_win": null
+          },
+          "under": {
+            "american_odds": -113,
+            "market_no_vig_conditional": 0.506496,
+            "point": 41.0,
+            "shadow_conditional_nonpush": 0.503602,
+            "shadow_unconditional_win": null
+          }
+        },
+        "source_quote_captured_at": "2026-12-24T15:05:12.021507+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-24T21:07:21.711035+00:00",
+        "source_report_generated_at": "2026-12-24T21:07:22.252992+00:00",
+        "sport": "americanfootball_nfl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 43.0011,
+        "training_latest_eligible_start": "2026-12-23T15:05:12.021507+00:00"
+      },
+      "forecast_sha256": "6d84550001cf3b35caafcfab644bfcafbe4818fb3c44994be2a2a20409598206",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "americanfootball_nfl|0f23afce92c2f0af28973c0a7533763e|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-24T21:07:30.018910+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 1.8266,
+        "anchored_shift": -0.6734,
+        "away_team": "new england patriots",
+        "baseline_forecast": -5.6178,
+        "bookmaker": "betonlineag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-27T18:00:00+00:00",
+        "home_team": "new york jets",
+        "market": "spreads",
+        "market_reference": 2.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "669a7b568c2a64f9a136dadb0eda1da8",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -103,
+            "market_no_vig_conditional": 0.484816,
+            "point": 2.5,
+            "shadow_conditional_nonpush": 0.504816,
+            "shadow_unconditional_win": 0.504816
+          },
+          "home": {
+            "american_odds": -117,
+            "market_no_vig_conditional": 0.515184,
+            "point": -2.5,
+            "shadow_conditional_nonpush": 0.495184,
+            "shadow_unconditional_win": 0.495184
+          }
+        },
+        "source_quote_captured_at": "2026-12-24T15:05:12.021507+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-24T21:07:21.711035+00:00",
+        "source_report_generated_at": "2026-12-24T21:07:22.252992+00:00",
+        "sport": "americanfootball_nfl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": -4.2337,
+        "training_latest_eligible_start": "2026-12-23T15:05:12.021507+00:00"
+      },
+      "forecast_sha256": "f89ac64b4d49bd4b3e8c93b561d10b03ceb2aba852bdded703dd25867a876e04",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "americanfootball_nfl|669a7b568c2a64f9a136dadb0eda1da8|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-24T21:07:30.018910+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 40.7805,
+        "anchored_shift": 0.2805,
+        "away_team": "new england patriots",
+        "baseline_forecast": 47.3136,
+        "bookmaker": "betonlineag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-27T18:00:00+00:00",
+        "home_team": "new york jets",
+        "market": "totals",
+        "market_reference": 40.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "669a7b568c2a64f9a136dadb0eda1da8",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": -115,
+            "market_no_vig_conditional": 0.510834,
+            "point": 40.5,
+            "shadow_conditional_nonpush": 0.518945,
+            "shadow_unconditional_win": 0.518945
+          },
+          "under": {
+            "american_odds": -105,
+            "market_no_vig_conditional": 0.489166,
+            "point": 40.5,
+            "shadow_conditional_nonpush": 0.481055,
+            "shadow_unconditional_win": 0.481055
+          }
+        },
+        "source_quote_captured_at": "2026-12-24T15:05:12.021507+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-24T21:07:21.711035+00:00",
+        "source_report_generated_at": "2026-12-24T21:07:22.252992+00:00",
+        "sport": "americanfootball_nfl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 46.1093,
+        "training_latest_eligible_start": "2026-12-23T15:05:12.021507+00:00"
+      },
+      "forecast_sha256": "a42de84249a733a503cfa14362bbd09e78b601e761d5795b7b4aac69e022f7bc",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "americanfootball_nfl|669a7b568c2a64f9a136dadb0eda1da8|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-24T21:07:30.018910+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": -2.7619,
+        "anchored_shift": 0.2381,
+        "away_team": "carolina panthers",
+        "baseline_forecast": -0.3234,
+        "bookmaker": "betonlineag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-27T18:00:00+00:00",
+        "home_team": "pittsburgh steelers",
+        "market": "spreads",
+        "market_reference": -3.0,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "74cb0e112d069cdbda1671ae85531f43",
+        "push_probability_status": "NOT_ESTIMATED",
+        "selections": {
+          "away": {
+            "american_odds": -104,
+            "market_no_vig_conditional": 0.486993,
+            "point": -3.0,
+            "shadow_conditional_nonpush": 0.479456,
+            "shadow_unconditional_win": null
+          },
+          "home": {
+            "american_odds": -116,
+            "market_no_vig_conditional": 0.513007,
+            "point": 3.0,
+            "shadow_conditional_nonpush": 0.520544,
+            "shadow_unconditional_win": null
+          }
+        },
+        "source_quote_captured_at": "2026-12-24T15:05:12.021507+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-24T21:07:21.711035+00:00",
+        "source_report_generated_at": "2026-12-24T21:07:22.252992+00:00",
+        "sport": "americanfootball_nfl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": -0.6194,
+        "training_latest_eligible_start": "2026-12-23T15:05:12.021507+00:00"
+      },
+      "forecast_sha256": "3e7b547b49ef818dd7c8a2ef98a18cfb9c9e6b01e258542c7cae2075659ba7ef",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "americanfootball_nfl|74cb0e112d069cdbda1671ae85531f43|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-24T21:07:30.018910+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 43.4645,
+        "anchored_shift": -0.0355,
+        "away_team": "carolina panthers",
+        "baseline_forecast": 44.9814,
+        "bookmaker": "betonlineag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-27T18:00:00+00:00",
+        "home_team": "pittsburgh steelers",
+        "market": "totals",
+        "market_reference": 43.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "74cb0e112d069cdbda1671ae85531f43",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": -105,
+            "market_no_vig_conditional": 0.489166,
+            "point": 43.5,
+            "shadow_conditional_nonpush": 0.488139,
+            "shadow_unconditional_win": 0.488139
+          },
+          "under": {
+            "american_odds": -115,
+            "market_no_vig_conditional": 0.510834,
+            "point": 43.5,
+            "shadow_conditional_nonpush": 0.511861,
+            "shadow_unconditional_win": 0.511861
+          }
+        },
+        "source_quote_captured_at": "2026-12-24T15:05:12.021507+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-24T21:07:21.711035+00:00",
+        "source_report_generated_at": "2026-12-24T21:07:22.252992+00:00",
+        "sport": "americanfootball_nfl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 42.7902,
+        "training_latest_eligible_start": "2026-12-23T15:05:12.021507+00:00"
+      },
+      "forecast_sha256": "569d3699a3859a58abb0006481964975a38799758e4f46e4a10b37127ef4599e",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "americanfootball_nfl|74cb0e112d069cdbda1671ae85531f43|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-24T21:07:30.018910+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 6.718,
+        "anchored_shift": 0.218,
+        "away_team": "arizona cardinals",
+        "baseline_forecast": 6.1056,
+        "bookmaker": "betonlineag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-27T18:00:00+00:00",
+        "home_team": "new orleans saints",
+        "market": "spreads",
+        "market_reference": 6.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "8fd00347b6d77ce384d83cba814430d7",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "away": {
+            "american_odds": -112,
+            "market_no_vig_conditional": 0.50433,
+            "point": 6.5,
+            "shadow_conditional_nonpush": 0.497429,
+            "shadow_unconditional_win": 0.497429
+          },
+          "home": {
+            "american_odds": -108,
+            "market_no_vig_conditional": 0.49567,
+            "point": -6.5,
+            "shadow_conditional_nonpush": 0.502571,
+            "shadow_unconditional_win": 0.502571
+          }
+        },
+        "source_quote_captured_at": "2026-12-24T15:05:12.021507+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-24T21:07:21.711035+00:00",
+        "source_report_generated_at": "2026-12-24T21:07:22.252992+00:00",
+        "sport": "americanfootball_nfl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 8.6798,
+        "training_latest_eligible_start": "2026-12-23T15:05:12.021507+00:00"
+      },
+      "forecast_sha256": "f875ae2f578776aaf431db1ca73ecf311fdd92a68e3de6c3cdf7af092f5122be",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "americanfootball_nfl|8fd00347b6d77ce384d83cba814430d7|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-24T21:07:30.018910+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 44.6901,
+        "anchored_shift": 0.1901,
+        "away_team": "arizona cardinals",
+        "baseline_forecast": 47.481,
+        "bookmaker": "betonlineag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-27T18:00:00+00:00",
+        "home_team": "new orleans saints",
+        "market": "totals",
+        "market_reference": 44.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "8fd00347b6d77ce384d83cba814430d7",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": -110,
+            "market_no_vig_conditional": 0.5,
+            "point": 44.5,
+            "shadow_conditional_nonpush": 0.505498,
+            "shadow_unconditional_win": 0.505498
+          },
+          "under": {
+            "american_odds": -110,
+            "market_no_vig_conditional": 0.5,
+            "point": 44.5,
+            "shadow_conditional_nonpush": 0.494502,
+            "shadow_unconditional_win": 0.494502
+          }
+        },
+        "source_quote_captured_at": "2026-12-24T15:05:12.021507+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-24T21:07:21.711035+00:00",
+        "source_report_generated_at": "2026-12-24T21:07:22.252992+00:00",
+        "sport": "americanfootball_nfl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 48.3023,
+        "training_latest_eligible_start": "2026-12-23T15:05:12.021507+00:00"
+      },
+      "forecast_sha256": "003dd029493b8e24f69047c8b64d261b0f3705ce1751f27dff93c5a843ae87b3",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "americanfootball_nfl|8fd00347b6d77ce384d83cba814430d7|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-24T21:07:30.018910+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": -2.7684,
+        "anchored_shift": 0.2316,
+        "away_team": "tampa bay buccaneers",
+        "baseline_forecast": -2.6131,
+        "bookmaker": "betonlineag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-27T18:00:00+00:00",
+        "home_team": "atlanta falcons",
+        "market": "spreads",
+        "market_reference": -3.0,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "bd13d00f06ad222b0a1b6ea4d0add763",
+        "push_probability_status": "NOT_ESTIMATED",
+        "selections": {
+          "away": {
+            "american_odds": -101,
+            "market_no_vig_conditional": 0.480451,
+            "point": -3.0,
+            "shadow_conditional_nonpush": 0.473117,
+            "shadow_unconditional_win": null
+          },
+          "home": {
+            "american_odds": -119,
+            "market_no_vig_conditional": 0.519549,
+            "point": 3.0,
+            "shadow_conditional_nonpush": 0.526883,
+            "shadow_unconditional_win": null
+          }
+        },
+        "source_quote_captured_at": "2026-12-24T15:05:12.021507+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-24T21:07:21.711035+00:00",
+        "source_report_generated_at": "2026-12-24T21:07:22.252992+00:00",
+        "sport": "americanfootball_nfl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": -0.6835,
+        "training_latest_eligible_start": "2026-12-23T15:05:12.021507+00:00"
+      },
+      "forecast_sha256": "bf1f44a3b05c190deefd4479de6ca665348f7525246454c54f0309b916e3fcd1",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "americanfootball_nfl|bd13d00f06ad222b0a1b6ea4d0add763|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-24T21:07:30.018910+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 42.5457,
+        "anchored_shift": 0.0457,
+        "away_team": "tampa bay buccaneers",
+        "baseline_forecast": 44.7376,
+        "bookmaker": "betonlineag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-27T18:00:00+00:00",
+        "home_team": "atlanta falcons",
+        "market": "totals",
+        "market_reference": 42.5,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "bd13d00f06ad222b0a1b6ea4d0add763",
+        "push_probability_status": "NO_PUSH_POSSIBLE",
+        "selections": {
+          "over": {
+            "american_odds": -110,
+            "market_no_vig_conditional": 0.5,
+            "point": 42.5,
+            "shadow_conditional_nonpush": 0.501323,
+            "shadow_unconditional_win": 0.501323
+          },
+          "under": {
+            "american_odds": -110,
+            "market_no_vig_conditional": 0.5,
+            "point": 42.5,
+            "shadow_conditional_nonpush": 0.498677,
+            "shadow_unconditional_win": 0.498677
+          }
+        },
+        "source_quote_captured_at": "2026-12-24T15:05:12.021507+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-24T21:07:21.711035+00:00",
+        "source_report_generated_at": "2026-12-24T21:07:22.252992+00:00",
+        "sport": "americanfootball_nfl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 43.4146,
+        "training_latest_eligible_start": "2026-12-23T15:05:12.021507+00:00"
+      },
+      "forecast_sha256": "d6b1dc6ae041b391f9e62e3364f8ae5285e5de8ef0a66ee655732fd17d5c8b2e",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "americanfootball_nfl|bd13d00f06ad222b0a1b6ea4d0add763|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-24T21:07:30.018910+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": -3.7883,
+        "anchored_shift": 0.2117,
+        "away_team": "los angeles chargers",
+        "baseline_forecast": -3.394,
+        "bookmaker": "betonlineag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-27T18:00:00+00:00",
+        "home_team": "miami dolphins",
+        "market": "spreads",
+        "market_reference": -4.0,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "fe2eb511d4c2da3a8e88b85b4f4e9f7e",
+        "push_probability_status": "NOT_ESTIMATED",
+        "selections": {
+          "away": {
+            "american_odds": -115,
+            "market_no_vig_conditional": 0.510834,
+            "point": -4.0,
+            "shadow_conditional_nonpush": 0.504133,
+            "shadow_unconditional_win": null
+          },
+          "home": {
+            "american_odds": -105,
+            "market_no_vig_conditional": 0.489166,
+            "point": 4.0,
+            "shadow_conditional_nonpush": 0.495867,
+            "shadow_unconditional_win": null
+          }
+        },
+        "source_quote_captured_at": "2026-12-24T15:05:12.021507+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-24T21:07:21.711035+00:00",
+        "source_report_generated_at": "2026-12-24T21:07:22.252992+00:00",
+        "sport": "americanfootball_nfl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": -1.8832,
+        "training_latest_eligible_start": "2026-12-23T15:05:12.021507+00:00"
+      },
+      "forecast_sha256": "14655078ed656e1c242b67cba992f7b954c6fbce31d4270d66b71f050f8ec73d",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "americanfootball_nfl|fe2eb511d4c2da3a8e88b85b4f4e9f7e|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
+    },
+    {
+      "first_recorded_at": "2026-12-24T21:07:30.018910+00:00",
+      "forecast": {
+        "abstain_reason": null,
+        "anchored_forecast": 41.0737,
+        "anchored_shift": 0.0737,
+        "away_team": "los angeles chargers",
+        "baseline_forecast": 43.4485,
+        "bookmaker": "betonlineag",
+        "conditional_probability_status": "UNVALIDATED_HEURISTIC_NOT_FOR_PUBLISHING",
+        "event_start": "2026-12-27T18:00:00+00:00",
+        "home_team": "miami dolphins",
+        "market": "totals",
+        "market_reference": 41.0,
+        "model_version": "phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+        "odds_event_id": "fe2eb511d4c2da3a8e88b85b4f4e9f7e",
+        "push_probability_status": "NOT_ESTIMATED",
+        "selections": {
+          "over": {
+            "american_odds": -115,
+            "market_no_vig_conditional": 0.510834,
+            "point": 41.0,
+            "shadow_conditional_nonpush": 0.512965,
+            "shadow_unconditional_win": null
+          },
+          "under": {
+            "american_odds": -105,
+            "market_no_vig_conditional": 0.489166,
+            "point": 41.0,
+            "shadow_conditional_nonpush": 0.487035,
+            "shadow_unconditional_win": null
+          }
+        },
+        "source_quote_captured_at": "2026-12-24T15:05:12.021507+00:00",
+        "source_quote_category": "pregame_odds",
+        "source_report_asof": "2026-12-24T21:07:21.711035+00:00",
+        "source_report_generated_at": "2026-12-24T21:07:22.252992+00:00",
+        "sport": "americanfootball_nfl",
+        "status": "SHADOW_ONLY",
+        "trained_forecast": 42.4734,
+        "training_latest_eligible_start": "2026-12-23T15:05:12.021507+00:00"
+      },
+      "forecast_sha256": "39e17446a4ff47ac6b673bef3693879d1c0b111401c8568c68a8513fa5055cd7",
+      "grade": null,
+      "grade_sha256": null,
+      "key": "americanfootball_nfl|fe2eb511d4c2da3a8e88b85b4f4e9f7e|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
+      "latest_observed_pregame_quote": null
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-24T11:14:39.743611+00:00"
+  "updated_at": "2026-12-24T21:07:30.018910+00:00"
 }

@@ -1,27 +1,34 @@
 {
   "accuracy_comparisons_exclude_abstentions": true,
   "candidate_screening": {
-    "valid_capture_candidates": 26
+    "outside_capture_window": 2,
+    "valid_capture_candidates": 22
   },
   "capture_source_counts": {
     "americanfootball_nfl": {
       "counts": {
         "ambiguous_event_metadata": 13,
-        "future_events_with_quotes": 13,
-        "late_or_inconsistent_last_update": 8314,
+        "future_events_with_quotes": 12,
+        "late_or_inconsistent_last_update": 8570,
         "non_pregame_snapshots": 18,
-        "outside_future_window": 123,
-        "shadow_market_outputs": 26,
-        "snapshot_rows": 937,
-        "stale_snapshot_observations": 711
+        "outside_future_window": 124,
+        "shadow_market_outputs": 24,
+        "snapshot_rows": 969,
+        "stale_snapshot_observations": 741
       },
       "status": "SHADOW_ONLY"
     },
     "basketball_nba": {
       "counts": {
-        "freshness_probe_empty": 1
+        "ambiguous_event_metadata": 10,
+        "future_events_with_quotes": 0,
+        "late_or_inconsistent_last_update": 6302,
+        "non_pregame_snapshots": 2,
+        "outside_future_window": 355,
+        "snapshot_rows": 562,
+        "stale_snapshot_observations": 147
       },
-      "status": "NO_RECENT_ODDS_SNAPSHOTS"
+      "status": "NO_FUTURE_PRICED_GAMES"
     },
     "icehockey_nhl": {
       "counts": {
@@ -33,13 +40,13 @@
   "capture_this_run": {
     "already_frozen": 22,
     "duplicate_matchup_filtered": 0,
-    "new": 4
+    "new": 0
   },
   "capture_window_hours_before_start": 72,
   "database_writes": 0,
   "evaluation_mode": "IMMUTABLE_PROSPECTIVE_SHADOW_GRADING",
   "first_capture_per_sport_event_market_version": true,
-  "generated_at": "2026-12-25T11:23:44.480278+00:00",
+  "generated_at": "2026-12-25T21:10:30.526767+00:00",
   "github_branch_write": true,
   "grading_database_read_counts": {
     "americanfootball_nfl": {
@@ -63,10 +70,9 @@
   },
   "grading_this_run": {
     "counts": {
-      "already_graded": 913,
+      "already_graded": 943,
       "awaiting_result_lag": 28,
-      "later_quote_observed": 74,
-      "newly_graded": 30
+      "later_quote_observed": 98
     },
     "pending_reasons": {}
   },
@@ -85,14 +91,14 @@
     "A single matched final uses exact normalized home/away names within 18h of start."
   ],
   "line_movement_deferred_sports": [
-    "basketball_nba",
     "icehockey_nhl"
   ],
   "max_age_of_quote_when_recorded_hours": 24,
   "model_promotions": 0,
   "moneyline_changed": false,
   "odds_history_reads_reused_sports": [
-    "americanfootball_nfl"
+    "americanfootball_nfl",
+    "basketball_nba"
   ],
   "probability_calibrated": false,
   "publisher_changed": false,

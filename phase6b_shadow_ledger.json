@@ -62481,10 +62481,33 @@
         "training_latest_eligible_start": "2026-12-23T15:05:12.021507+00:00"
       },
       "forecast_sha256": "2e4de86131581a68f5b753931e35693416c021e9bc3029bc03c0e39770e5089b",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 1.1847,
+          "baseline": 2.0161,
+          "market": 1.0,
+          "trained": 2.8469
+        },
+        "actual_value": -4.0,
+        "away_score": 24,
+        "canonical_played_at": "2026-12-25T21:30:00+00:00",
+        "final_event_id": "401873142",
+        "graded_at": "2026-12-27T10:59:42.860940+00:00",
+        "home_score": 20,
+        "side_results": {
+          "away": "W",
+          "home": "L"
+        }
+      },
+      "grade_sha256": "e39145af58f9acf846dfd520c1f5e498e0ca32df31e1093cb14108a047302dbe",
       "key": "americanfootball_nfl|126f27c71e8130ef87de0d137e833d9b|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "betonlineag",
+        "captured_at": "2026-12-25T15:00:48.118368+00:00",
+        "delta_from_frozen_reference": 0.0,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": -3.0
+      }
     },
     {
       "first_recorded_at": "2026-12-24T21:07:30.018910+00:00",
@@ -62529,10 +62552,33 @@
         "training_latest_eligible_start": "2026-12-23T15:05:12.021507+00:00"
       },
       "forecast_sha256": "5b60cce2f23a10b547764a6743d56a89b016c4267520ef23bd202719e5313509",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 8.3092,
+          "baseline": 3.3121,
+          "market": 8.5,
+          "trained": 4.685
+        },
+        "actual_value": 44.0,
+        "away_score": 24,
+        "canonical_played_at": "2026-12-25T21:30:00+00:00",
+        "final_event_id": "401873142",
+        "graded_at": "2026-12-27T10:59:42.860940+00:00",
+        "home_score": 20,
+        "side_results": {
+          "over": "L",
+          "under": "W"
+        }
+      },
+      "grade_sha256": "b1ef0734ffa484f1f9ec02674519f39f0f5efd20bc76cfe52e9945d6ef5b09f3",
       "key": "americanfootball_nfl|126f27c71e8130ef87de0d137e833d9b|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "betonlineag",
+        "captured_at": "2026-12-25T15:00:48.118368+00:00",
+        "delta_from_frozen_reference": 0.0,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": 52.5
+      }
     },
     {
       "first_recorded_at": "2026-12-24T21:07:30.018910+00:00",
@@ -62577,10 +62623,33 @@
         "training_latest_eligible_start": "2026-12-23T15:05:12.021507+00:00"
       },
       "forecast_sha256": "be3037f0bbe7167f09569cee9fc1375899cb25c2e1efb1c06855c5009e1548f4",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 3.4464,
+          "baseline": 5.0358,
+          "market": 3.5,
+          "trained": 2.9642
+        },
+        "actual_value": 7.0,
+        "away_score": 13,
+        "canonical_played_at": "2026-12-26T01:15:00+00:00",
+        "final_event_id": "401873143",
+        "graded_at": "2026-12-27T10:59:42.860940+00:00",
+        "home_score": 20,
+        "side_results": {
+          "away": "L",
+          "home": "W"
+        }
+      },
+      "grade_sha256": "098fd1f724c91964f9b3b4f0d1a0e7277c2c903590f0a47a88b928a985fb1b86",
       "key": "americanfootball_nfl|f1af9705dbd2bbe4f1555f080ad06ba2|spreads|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "betonlineag",
+        "captured_at": "2026-12-25T15:00:48.118368+00:00",
+        "delta_from_frozen_reference": 0.0,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": 3.5
+      }
     },
     {
       "first_recorded_at": "2026-12-24T21:07:30.018910+00:00",
@@ -62625,10 +62694,33 @@
         "training_latest_eligible_start": "2026-12-23T15:05:12.021507+00:00"
       },
       "forecast_sha256": "587c6363357a97ef4cdbd2791b8954414e5802fbbe53c5fb3805e957795a658c",
-      "grade": null,
-      "grade_sha256": null,
+      "grade": {
+        "absolute_errors": {
+          "anchored": 7.164,
+          "baseline": 9.7274,
+          "market": 7.0,
+          "trained": 10.2796
+        },
+        "actual_value": 33.0,
+        "away_score": 13,
+        "canonical_played_at": "2026-12-26T01:15:00+00:00",
+        "final_event_id": "401873143",
+        "graded_at": "2026-12-27T10:59:42.860940+00:00",
+        "home_score": 20,
+        "side_results": {
+          "over": "L",
+          "under": "W"
+        }
+      },
+      "grade_sha256": "6caf3b60db1877fe2fbb4fbb8191fceabe07e63aec4fb46b09521e73483cf62e",
       "key": "americanfootball_nfl|f1af9705dbd2bbe4f1555f080ad06ba2|totals|phase6a-market-anchor-v1-SHADOW-NOT-CALIBRATED",
-      "latest_observed_pregame_quote": null
+      "latest_observed_pregame_quote": {
+        "bookmaker": "betonlineag",
+        "captured_at": "2026-12-25T15:00:48.118368+00:00",
+        "delta_from_frozen_reference": -1.0,
+        "description": "latest_observed_same_book_pregame_not_guaranteed_closing",
+        "reference": 39.0
+      }
     },
     {
       "first_recorded_at": "2026-12-26T19:59:10.326728+00:00",
@@ -65416,5 +65508,5 @@
     }
   ],
   "schema_version": 1,
-  "updated_at": "2026-12-26T19:59:10.326728+00:00"
+  "updated_at": "2026-12-27T10:59:42.860940+00:00"
 }
